@@ -3,7 +3,7 @@ body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#1C1F23;background:
 button{font:inherit;color:inherit;cursor:pointer}input,textarea{font:inherit;color:inherit}h1,h2,h3,p{margin:0}
 :focus-visible{outline:3px solid #0E6B73;outline-offset:2px}
 .app{display:flex;flex-wrap:wrap;min-height:100vh}
-.side{flex:1 1 240px;max-width:272px;background:#fff;border-right:1px solid #E3E1DA;padding:22px 14px;display:flex;flex-direction:column;gap:6px}
+.side{flex:1 1 264px;max-width:288px;background:#fff;border-right:1px solid #E3E1DA;padding:22px 14px;display:flex;flex-direction:column;gap:6px}
 .main{flex:999 1 560px;min-width:0;padding:28px 32px 64px;display:flex;flex-direction:column;gap:24px}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;font-size:15px;font-weight:500;text-align:left}
 .nav:hover{background:#F4F3EF}.navon{background:#E1F0F1;color:#0B5258;font-weight:600}
@@ -86,6 +86,26 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 .hcard-row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;margin-top:12px;padding:12px 12px 12px 16px;background:#FAF9F6;border:1px solid #E3E1DA;border-radius:14px}
 .hcard-row .t{font-size:15px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Karten-Raster für Infos und Artikel */
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.gcard{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid #E3E1DA;border-radius:16px;overflow:hidden;transition:box-shadow .15s,border-color .15s,transform .15s}
+.gcard:hover{box-shadow:0 8px 28px rgba(28,31,35,.10);border-color:#CFCCC1}
+.gcard.drop{border-color:#0E6B73;box-shadow:0 0 0 3px #9CCDD1}
+.stretch::after{content:'';position:absolute;inset:0;z-index:1}
+.gcard .acts,.gcard .over{position:relative;z-index:2}
+.clamp2,.clamp3{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.clamp2{-webkit-line-clamp:2}.clamp3{-webkit-line-clamp:3}
+.cover{height:132px;display:flex;align-items:center;justify-content:center;position:relative}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.searchbox{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid #CFCCC1;border-radius:999px;background:#fff;flex:1 1 220px;min-width:0}
+.searchbox input{border:0;outline:0;background:transparent;flex:1;min-width:0;font-size:15px;min-height:40px}
+.searchbox:focus-within{border-color:#0E6B73;box-shadow:0 0 0 3px #CDE6E8}
+.addbar{display:flex;align-items:center;gap:12px;padding:10px 10px 10px 18px;border:2px solid #0E6B73;border-radius:18px;background:#fff;box-shadow:0 6px 22px rgba(14,107,115,.10)}
+.addbar input{flex:1;min-width:0;border:0;outline:0;font-size:17px;min-height:48px;background:transparent}
+.ghost{border:1px solid transparent;border-radius:10px;background:transparent;font-size:17px;font-weight:700;min-height:44px;padding:0 10px;width:100%;min-width:0}
+.ghost:hover{background:#F4F3EF}.ghost:focus{outline:0;background:#fff;border-color:#0E6B73;box-shadow:0 0 0 3px #CDE6E8}
+.srctile{flex:none;width:36px;height:36px;border-radius:10px;background:#0E6B73;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.01em}
 .ttl{font-size:28px;font-weight:700;letter-spacing:-0.02em}
 .topbar,.scrim{display:none}
 .iconbtn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #CFCCC1;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0}

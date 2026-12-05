@@ -150,8 +150,9 @@ const CARD_DEFAULTS = { note: '', status: 'offen', due_date: null, announce_date
 export function validate(d) {
   check(d && typeof d === 'object', 'leer');
   const people = list(d.people, 'people').map((p) => {
-    check(str(p.name, 80, 1) && p.name.trim() && ROLES.includes(p.role) && typeof p.archived === 'boolean', 'Person ungültig');
-    return { id: p.id, name: p.name.trim(), role: p.role, archived: p.archived };
+    const role = p.role === 'Extern' ? 'Ohne Amt' : p.role; // ältere Sicherungen
+    check(str(p.name, 80, 1) && p.name.trim() && ROLES.includes(role) && typeof p.archived === 'boolean', 'Person ungültig');
+    return { id: p.id, name: p.name.trim(), role, archived: p.archived };
   });
   const personIds = uniqueIds(people, 'people');
   check(new Set(people.map((p) => p.name)).size === people.length, 'doppelte Personennamen');

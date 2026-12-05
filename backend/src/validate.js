@@ -26,4 +26,4 @@ export const CARD_FIELDS = {
   converted: bool,
 };
 export const KINDS = ['task', 'ann', 'agenda', 'article', 'info'];
-export const ROLES = ['Ältester', 'DAG', 'Extern'];
+export const ROLES = ['Ältester', 'DAG', 'Ohne Amt'];

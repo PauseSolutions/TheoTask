@@ -1,9 +1,18 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { useApp, Who, Tabs, SectionTitle, Empty, personColor } from '../ctx.jsx';
-import { STATUS, fmt } from '../util.js';
+import { useApp, SectionTitle, Empty, personColor, Chip } from '../ctx.jsx';
+import { Icon, IconButton } from '../icons.jsx';
+import { STATUS, fmt, GREY } from '../util.js';
 
-const ROLES = [['Ältester', 'Älteste'], ['DAG', 'Dienstamtgehilfen (DAG)'], ['Extern', 'Extern und Sonstige']];
+const ROLES = [['Ältester', 'Älteste'], ['DAG', 'Dienstamtgehilfen (DAG)'], ['Ohne Amt', 'Ohne Amt']];
+
+function Role({ value, onChange }) {
+  return (
+    <div className="seg" role="group" aria-label="Aufgabe in der Versammlung">
+      {ROLES.map(([k]) => <button key={k} type="button" className={value === k ? 'on' : ''} aria-pressed={value === k} onClick={() => onChange(k)}>{k}</button>)}
+    </div>
+  );
+}
 
 export default function People() {
   const { people, cards, reload, openCard } = useApp();
@@ -12,10 +21,10 @@ export default function People() {
   const [sel, setSel] = useState(null);
   const [err, setErr] = useState('');
 
-  const run = async (fn) => { setErr(''); try { await fn(); await reload(); } catch (e) { setErr(e.message); } };
+  const run = async (fn) => { setErr(''); try { await fn(); await reload(); return true; } catch (e) { setErr(e.message === 'Gibt es schon.' ? 'Diesen Namen gibt es schon.' : e.message); return false; } };
   const load = (p) => cards.filter((c) => c.person_ids.includes(p.id) && !c.archived).length;
   const cardsOf = (p) => [
-    ['Aufgaben', 'task', (c) => `${STATUS[c.status][0]}${c.due_date ? ' · Wiedervorlage ' + fmt(c.due_date) : ''}`],
+    ['Aufgaben', 'task', (c) => `${STATUS[c.status][0]}${c.due_date ? ' · ' + fmt(c.due_date) : ''}`],
     ['Bekanntmachungen', 'ann', (c) => (c.archived ? 'Angesagt' : `Ansage ${c.announce_date ? fmt(c.announce_date) : 'offen'}`)],
     ['Ältestenbesprechung', 'agenda', (c) => (c.archived ? 'Besprochen' : 'Offen')],
     ['Artikel', 'article', () => ''],
@@ -24,20 +33,25 @@ export default function People() {
   const row = (p) => {
     const groups = sel === p.id ? cardsOf(p) : [];
     const c = personColor(people, p.id);
+    const total = cards.filter((x) => x.person_ids.includes(p.id)).length;
     return (
-      <div key={p.id} className="card" style={{ padding: '10px 18px' }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div className="row" style={{ gap: 12 }}>
-            <span className="av" style={{ width: 34, height: 34, fontSize: 14, background: c[0], color: c[1] }}>{p.name[0]}</span>
-            <div><div style={{ fontSize: 16, fontWeight: 600 }}>{p.name}</div><div className="muted small">{p.archived ? 'Archiviert, bleibt auf alten Karten sichtbar' : `${load(p)} offene Karten`}</div></div>
+      <div key={p.id} className="card" style={{ padding: '10px 14px' }}>
+        <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+          <span className="av" style={{ width: 40, height: 40, fontSize: 16, background: c[0], color: c[1] }}>{p.name[0]}</span>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <input className="ghost" aria-label={`Name von ${p.name}`} defaultValue={p.name} maxLength={80} key={p.name}
+              onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = p.name; e.currentTarget.blur(); } }}
+              onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) run(() => api.patch(`/api/people/${p.id}`, { name: v })).then((ok) => { if (!ok) e.target.value = p.name; }); else e.target.value = p.name; }} />
+            <div className="muted small" style={{ padding: '0 10px' }}>{p.archived ? 'Archiviert, bleibt auf alten Karten sichtbar' : `${load(p)} offene Karten`}</div>
           </div>
-          <div className="row" style={{ gap: 8 }}>
-            <button className="btn" onClick={() => setSel(sel === p.id ? null : p.id)}>{sel === p.id ? 'Karten ausblenden' : 'Alle Karten anzeigen'} · {cards.filter((x) => x.person_ids.includes(p.id)).length}</button>
-            <button className="btn" onClick={() => run(() => api.patch(`/api/people/${p.id}`, { archived: !p.archived }))}>{p.archived ? 'Wiederherstellen' : 'Archivieren'}</button>
+          <Role value={p.role} onChange={(r) => run(() => api.patch(`/api/people/${p.id}`, { role: r }))} />
+          <div className="acts">
+            <IconButton icon="list" label={sel === p.id ? 'Karten ausblenden' : `Alle Karten anzeigen (${total})`} pressed={sel === p.id} onClick={() => setSel(sel === p.id ? null : p.id)} />
+            <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={() => run(() => api.patch(`/api/people/${p.id}`, { archived: !p.archived }))} />
           </div>
         </div>
         {sel === p.id && (
-          <div className="col" style={{ marginTop: 14, paddingTop: 6, borderTop: '1px solid #EEECE6', gap: 14 }}>
+          <div className="col" style={{ marginTop: 12, paddingTop: 6, borderTop: '1px solid #EEECE6', gap: 14 }}>
             {groups.length === 0 && <p className="muted" style={{ fontSize: 15, paddingTop: 8 }}>Keine Karten für diese Person.</p>}
             {groups.map((g) => (
               <div key={g.label}>
@@ -60,13 +74,14 @@ export default function People() {
       <form className="card col" style={{ padding: '16px 20px', gap: 12 }} onSubmit={(e) => { e.preventDefault(); const n = name.trim(); if (n) run(async () => { await api.post('/api/people', { name: n, role }); setName(''); }); }}>
         <h2 style={{ fontSize: 17, fontWeight: 700 }}>Person anlegen</h2>
         <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
-          <input className="inp" aria-label="Name" placeholder="Name oder Kürzel" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-          <button className="btn pri" type="submit" style={{ flex: 'none' }}>Hinzufügen</button>
+          <input className="inp" aria-label="Name" placeholder="Name oder Kürzel, dann Enter" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+          <button className="ib go txt" type="submit" style={{ flex: 'none', minHeight: 48 }} disabled={!name.trim()}><Icon n="plus" size={18} />Hinzufügen</button>
         </div>
-        <div className="row" style={{ gap: 6 }}><Tabs items={ROLES.map(([k, l]) => ({ key: k, label: k, on: role === k, onClick: () => setRole(k) }))} /></div>
+        <div className="row" style={{ gap: 10 }}><span className="muted small" style={{ fontWeight: 600 }}>Aufgabe</span><Role value={role} onChange={setRole} /></div>
         {err && <div className="err" role="alert">{err}</div>}
       </form>
       {people.length === 0 && <Empty>Noch keine Personen angelegt.</Empty>}
+      {people.length > 0 && <p className="muted small" style={{ marginTop: -8 }}>Klick auf einen Namen zum Umbenennen, Enter speichert. Die Aufgabe in der Versammlung wechselst du mit einem Tipp.</p>}
       {ROLES.map(([k, label]) => {
         const list = people.filter((p) => !p.archived && p.role === k);
         return list.length ? <section key={k} className="col" style={{ gap: 10 }}><SectionTitle>{label} · {list.length}</SectionTitle>{list.map(row)}</section> : null;

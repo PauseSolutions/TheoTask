@@ -140,6 +140,7 @@ const CARD_SELECT = `
     COALESCE((SELECT json_agg(person_id ORDER BY person_id) FROM card_people WHERE card_id=c.id), '[]'::json) AS person_ids,
     COALESCE((SELECT json_agg(tag_id ORDER BY tag_id) FROM card_tags WHERE card_id=c.id), '[]'::json) AS tag_ids,
     (SELECT count(*)::int FROM attachments a WHERE a.card_id=c.id) AS attachment_count,
+    COALESCE((SELECT json_agg(json_build_object('id', a.id, 'filename', a.filename, 'mime', a.mime, 'size', a.size) ORDER BY a.id) FROM attachments a WHERE a.card_id=c.id), '[]'::json) AS files,
     (SELECT count(*)::int FROM comments m WHERE m.card_id=c.id AND m.kind='comment') AS comment_count
   FROM cards c`;
 
@@ -170,7 +171,7 @@ app.get('/api/bootstrap', wrap(async (req, res) => {
 }));
 
 // ---------- Personen
-const ROLES = oneOf('Ältester', 'DAG', 'Extern');
+const ROLES = oneOf('Ältester', 'DAG', 'Ohne Amt');
 const cleanName = (v) => (typeof v === 'string' && v.trim() && v.trim().length <= 80 ? v.trim() : undefined);
 app.post('/api/people', wrap(async (req, res) => {
   const name = cleanName(req.body?.name);

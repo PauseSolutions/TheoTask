@@ -44,6 +44,8 @@ const NAV = [
   ['vorlage', 'E-Mail-Vorlage', 'mail', null, true], ['sicherung', 'Sicherung', 'shield', null, true], ['konto', 'Konto', 'user', null, true],
 ];
 const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
+// Suche gibt es nur auf Seiten mit Karten, nicht in der Verwaltung
+const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', 'archiv'];
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
@@ -94,7 +96,7 @@ export default function App() {
       const el = e.target;
       const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
       if (typing || anyModal || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === '/') { e.preventDefault(); setSearching(true); }
+      if (e.key === '/' && SEARCH_VIEWS.includes(view)) { e.preventDefault(); setSearching(true); }
       if (e.key === 'n') { e.preventDefault(); setNewType(TYPE_FOR_VIEW[view] || 'task'); }
     };
     window.addEventListener('keydown', onKey);
@@ -142,6 +144,7 @@ export default function App() {
   const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, vorlage: Template, sicherung: Backup, konto: Account }[view];
   const [title, sub] = HEADS[view];
   const newOfView = () => setNewType(TYPE_FOR_VIEW[view] || 'task');
+  const canSearch = SEARCH_VIEWS.includes(view);
 
   return (
     <Ctx.Provider value={ctx}>
@@ -153,7 +156,7 @@ export default function App() {
             <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>Spandau-<span style={{ color: '#0E6B73' }}>Ost</span></div>
             <div className="muted small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
           </div>
-          <IconButton icon="search" label="Suchen" onClick={() => setSearching(true)} />
+          {canSearch && <IconButton icon="search" label="Suchen" onClick={() => setSearching(true)} />}
           <IconButton icon="plus" label="Neu erfassen" tone="go" onClick={newOfView} size={22} />
         </div>
         {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
@@ -184,12 +187,12 @@ export default function App() {
         </aside>
         <main className="main">
           <header className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
+            <div style={{ flex: '1 1 320px', minWidth: 0 }}>
               <h1 className="ttl">{title}</h1>
               <p className="muted" style={{ marginTop: 4, fontSize: 15 }}>{sub}</p>
             </div>
-            <div className="row hide-m" style={{ gap: 8 }}>
-              <button className="ib txt" onClick={() => setSearching(true)} aria-label="Suchen (Taste /)" title="Suchen (Taste /)"><Icon n="search" size={18} />Suchen <span className="kbd" aria-hidden="true">/</span></button>
+            <div className="row hide-m" style={{ gap: 8, flex: 'none' }}>
+              {canSearch && <button className="ib txt" onClick={() => setSearching(true)} aria-label="Suchen (Taste /)" title="Suchen (Taste /)"><Icon n="search" size={18} />Suchen <span className="kbd" aria-hidden="true">/</span></button>}
               <button className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={newOfView} aria-label="Neu erfassen (Taste n)" title="Neu erfassen (Taste n)"><Icon n="plus" size={20} />Neu erfassen</button>
             </div>
           </header>

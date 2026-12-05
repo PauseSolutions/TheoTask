@@ -34,7 +34,14 @@ const S = {
   lock: <><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" /><path d="M8 10.5V8a4 4 0 018 0v2.5" /></>,
   repeat: <path d="M5 11V9.5A3.5 3.5 0 018.5 6H18M15 3l3 3-3 3M19 13v1.5a3.5 3.5 0 01-3.5 3.5H6M9 21l-3-3 3-3" />,
   edit: <path d="M5 19l1-4L16.5 4.5a2 2 0 012.8 2.8L9 17.5zM14.5 6.5l3 3" />,
-  mic: <><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5" /></>,
+  key: <><circle cx="8" cy="15" r="3.8" /><path d="M10.8 12.2L19.5 3.5M15.5 7.5l2.5 2.5M17.8 5.2l2 2" /></>,
+  wallet: <><path d="M4 7.5A2.5 2.5 0 016.5 5H18v3" /><rect x="3.5" y="7.5" width="17" height="12" rx="2.5" /><path d="M20.5 12.5h-4a1.8 1.8 0 000 3.6h4" /></>,
+  list: <path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
+  external: <path d="M13.5 4.5H19.5v6M19 5l-8 8M18 14v3.5a2 2 0 01-2 2H6.5a2 2 0 01-2-2V8a2 2 0 012-2H10" />,
+  gear: <><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6" /></>,
+  image: <><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.7" /><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" /></>,
+  file: <path d="M6.5 3.5h7l4.5 4.5v11a1.5 1.5 0 01-1.5 1.5h-10A1.5 1.5 0 015 19V5a1.5 1.5 0 011.5-1.5zM13.5 3.5V8H18" />,
+  mic:<><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5" /></>,
 };
 
 export function Icon({ n, size = 20, style }) {

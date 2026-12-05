@@ -36,7 +36,25 @@ export function remaining(end) {
   if (days || !months) parts.push(`${days} ${days === 1 ? 'Tag' : 'Tage'}`);
   return { text: `noch ${parts.join(' und ')}`, warn: n <= 14 };
 }
-export const stamp =(ts) => new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+export function ago(ts) {
+  const d = Math.floor((Date.now() - new Date(ts).getTime()) / 864e5);
+  if (d <= 0) return 'heute';
+  if (d === 1) return 'gestern';
+  if (d < 14) return `vor ${d} Tagen`;
+  if (d < 60) return `vor ${Math.floor(d / 7)} Wochen`;
+  return `vor ${Math.floor(d / 30)} Monaten`;
+}
+// Lesbarer Titel aus einem Link: "wol.jw.org · Ermunternde Hirtenbesuche"
+export function prettyTitle(t) {
+  if (!/^https?:\/\//.test(t)) return t;
+  try {
+    const u = new URL(t);
+    const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '').replace(/[-_]+/g, ' ').trim();
+    const nice = last ? last[0].toUpperCase() + last.slice(1) : '';
+    return nice ? `${u.hostname.replace(/^www\./, '')} · ${nice}` : u.hostname.replace(/^www\./, '');
+  } catch { return t; }
+}
+export const stamp = (ts) => new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 
 export const STATUS = {
   offen: ['Offen', '#ECEBE6', '#3D434B'],

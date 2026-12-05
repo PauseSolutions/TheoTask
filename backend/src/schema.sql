@@ -1,9 +1,11 @@
 CREATE TABLE IF NOT EXISTS people (
   id serial PRIMARY KEY,
   name text NOT NULL UNIQUE,
-  role text NOT NULL DEFAULT 'Ältester',          -- Ältester | DAG | Extern
+  role text NOT NULL DEFAULT 'Ältester',          -- Ältester | DAG | Ohne Amt
   archived boolean NOT NULL DEFAULT false
 );
+-- Umbenennung: aus "Extern" wird "Ohne Amt" (alle gehören zur Versammlung)
+UPDATE people SET role = 'Ohne Amt' WHERE role = 'Extern';
 
 CREATE TABLE IF NOT EXISTS projects (
   id serial PRIMARY KEY,
