@@ -11,7 +11,7 @@ export const id = (v) => (isId(v) ? v : undefined);
 export const CARD_FIELDS = {
   title: (v) => (typeof v === 'string' && v.trim() && v.length <= 500 ? v.trim() : undefined),
   note: text(20000),
-  status: oneOf('offen', 'gefragt', 'zugesagt', 'erledigt'),
+  status: oneOf('offen', 'gefragt', 'erledigt'), // Offen, Nachgefragt, Done
   due_date: nullable(date),
   announce_date: nullable(date),
   mail_by: nullable(date),

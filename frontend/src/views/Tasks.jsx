@@ -95,7 +95,7 @@ export default function Tasks() {
                     <Who ids={c.person_ids} />
                     {c.project_id && <Chip c={BLUE}>{pName(c.project_id)}</Chip>}
                     {c.person_ids.length === 0 && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
-                    <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Gefragt, Zugesagt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={14} /></button>
+                    <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Nachgefragt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={14} /></button>
                     <FilesChip n={c.attachment_count} />
                     {c.due_date && <Chip c={hot ? WARN : GREY}><Icon n="clock" size={14} />{dayLabel(c.due_date)}</Chip>}
                   </div>

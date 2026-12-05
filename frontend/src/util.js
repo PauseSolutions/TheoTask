@@ -58,9 +58,8 @@ export const stamp = (ts) => new Date(ts).toLocaleDateString('de-DE', { day: 'nu
 
 export const STATUS = {
   offen: ['Offen', '#ECEBE6', '#3D434B'],
-  gefragt: ['Gefragt', '#E8EFFC', '#1F4E9E'],
-  zugesagt: ['Zugesagt', '#E1F0F1', '#0B5258'],
-  erledigt: ['Erledigt', '#ECEBE6', '#4F565F'],
+  gefragt: ['Nachgefragt', '#E8EFFC', '#1F4E9E'],
+  erledigt: ['Done', '#E1F0F1', '#0B5258'],
 };
 export const WARN = ['#FFF1E0', '#8A4200'];
 export const GREY = ['#ECEBE6', '#3D434B'];

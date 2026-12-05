@@ -29,9 +29,9 @@ export function useActions({ reload, toast }) {
     toast({ text: date ? `Wiedervorlage: ${fmt(date)}` : 'Wiedervorlage entfernt', action: 'Rückgängig', onAction: () => patch(c.id, { due_date: before }) });
   }
 
-  // Stand weiterschalten: Offen → Gefragt → Zugesagt → Offen
+  // Stand per Tipp umschalten: Offen ↔ Nachgefragt (Done geht über den Haken)
   async function cycleStatus(c) {
-    const order = ['offen', 'gefragt', 'zugesagt'];
+    const order = ['offen', 'gefragt'];
     const next = order[(order.indexOf(c.status) + 1) % order.length];
     await patch(c.id, { status: next });
   }

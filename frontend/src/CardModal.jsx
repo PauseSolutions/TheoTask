@@ -24,6 +24,7 @@ export default function CardModal({ id, onClose }) {
   }, [id]);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const refTimer = useRef(null);
   useEffect(() => { load().catch(() => closeRef.current()); }, [load]);
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') closeRef.current(); };
@@ -45,7 +46,6 @@ export default function CardModal({ id, onClose }) {
     if (Object.keys(body).length) patch(body);
   };
   const close = async () => { saveText(); onClose(); };
-  const refTimer = useRef(null);
   const onField = (part) => {
     if ('status' in part) { patch({ status: part.status, archived: part.status === 'erledigt', done_on: part.status === 'erledigt' ? today() : null }); return; }
     if ('ref' in part) { // Tippen: erst nach kurzer Pause speichern

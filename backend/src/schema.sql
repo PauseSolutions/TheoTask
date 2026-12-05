@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS cards (
   kind text NOT NULL CHECK (kind IN ('task','ann','agenda','article','info')),
   title text NOT NULL,
   note text NOT NULL DEFAULT '',
-  status text NOT NULL DEFAULT 'offen',            -- Aufgabe: offen | gefragt | zugesagt | erledigt
+  status text NOT NULL DEFAULT 'offen',            -- Aufgabe: offen | gefragt (Nachgefragt) | erledigt (Done)
   due_date date,                                   -- Aufgabe: Wiedervorlage
   announce_date date,                              -- Bekanntmachung: Ansage am
   mail_by date,                                    -- Bekanntmachung: E-Mail bis
@@ -54,6 +54,9 @@ CREATE TABLE IF NOT EXISTS cards (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS cards_kind_idx ON cards(kind, archived);
+
+-- Der Stand "Zugesagt" gibt es nicht mehr: gilt jetzt als "Nachgefragt"
+UPDATE cards SET status = 'gefragt' WHERE status = 'zugesagt';
 
 -- Umstellung älterer Datenbanken: feste Rubrik-Namen werden zu eigenen Rubriken
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS rubric_id int REFERENCES rubrics(id) ON DELETE SET NULL;

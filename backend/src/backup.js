@@ -183,9 +183,10 @@ export function validate(d) {
       if (!r) { r = { id: Math.max(0, ...rubrics.map((x) => (Number.isInteger(x.id) ? x.id : 0))) + 1, name: c.rubric.trim().slice(0, 40), icon: 'folder', tone: 5, position: rubrics.length + 1 }; rubrics.push(r); }
       out.rubric_id = r.id;
     }
+    const src = c.status === 'zugesagt' ? { ...c, status: 'gefragt' } : c; // ältere Sicherungen
     for (const [k, fn] of Object.entries(CARD_FIELDS)) {
-      if (!(k in c)) continue;
-      const v = fn(c[k]);
+      if (!(k in src)) continue;
+      const v = fn(src[k]);
       check(v !== undefined, `Feld ${k} ungültig`);
       out[k] = v;
     }
