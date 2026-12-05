@@ -1,0 +1,284 @@
+// Sicherung und Wiederherstellung: eine ZIP-Datei mit manifest.json, data.json und files/<id>.
+// Zugänge und Passwörter sind bewusst NICHT enthalten.
+import archiver from 'archiver';
+import yauzl from 'yauzl';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { pool } from './db.js';
+import { CARD_FIELDS, KINDS, ROLES, isId, isDate } from './validate.js';
+
+const FORMAT = 'theotask-backup';
+const VERSION = 1;
+const MAX_JSON = 200 * 1024 * 1024;
+const MAX_FILE = 30 * 1024 * 1024;
+const MAX_ENTRIES = 100000;
+const SAFE_MIME = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+
+export class BackupError extends Error {
+  constructor(msg) { super(msg); this.status = 400; }
+}
+const check = (cond, msg) => { if (!cond) throw new BackupError(`Sicherung ungültig: ${msg}`); };
+
+// ------------------------------------------------------------ Erzeugen
+async function snapshot() {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const get = async (sql) => (await client.query(sql)).rows;
+    const data = {
+      people: await get('SELECT id, name, role, archived FROM people ORDER BY id'),
+      projects: await get('SELECT id, name, end_date, archived FROM projects ORDER BY id'),
+      tags: await get('SELECT id, name FROM tags ORDER BY id'),
+      cards: await get('SELECT id, kind, title, note, status, due_date, announce_date, mail_by, channel, ref, url, rubric, confidential, project_id, archived, done_on, converted, created_at, updated_at FROM cards ORDER BY id'),
+      card_people: await get('SELECT card_id, person_id FROM card_people ORDER BY card_id, person_id'),
+      card_tags: await get('SELECT card_id, tag_id FROM card_tags ORDER BY card_id, tag_id'),
+      comments: await get('SELECT id, card_id, kind, text, created_at FROM comments ORDER BY id'),
+      attachments: await get('SELECT id, card_id, filename, stored_name, mime, size, created_at FROM attachments ORDER BY id'),
+      settings: await get("SELECT key, value FROM settings WHERE key='email_template'"),
+    };
+    await client.query('COMMIT');
+    return data;
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+export async function writeBackup(out, uploadDir) {
+  const data = await snapshot();
+  const present = new Set(data.attachments.filter((a) => fs.existsSync(path.join(uploadDir, a.stored_name))).map((a) => a.id));
+  const manifest = {
+    format: FORMAT,
+    version: VERSION,
+    created_at: new Date().toISOString(),
+    counts: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length])),
+  };
+  const exportData = { ...data, attachments: data.attachments.map(({ stored_name, ...a }) => ({ ...a, has_file: present.has(a.id) })) };
+
+  const archive = archiver('zip', { zlib: { level: 6 } });
+  const done = new Promise((resolve, reject) => {
+    out.on('close', resolve);
+    out.on('error', reject);
+    archive.on('error', reject);
+  });
+  archive.pipe(out);
+  archive.append(JSON.stringify(manifest, null, 2), { name: 'manifest.json' });
+  archive.append(JSON.stringify(exportData), { name: 'data.json' });
+  for (const a of data.attachments) {
+    if (present.has(a.id)) archive.file(path.join(uploadDir, a.stored_name), { name: `files/${a.id}` });
+  }
+  await archive.finalize();
+  await done;
+  return manifest;
+}
+
+// ------------------------------------------------------------ Dateien im Sicherungsordner
+const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+export const BACKUP_NAME = /^(theotask|vor-import)-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.zip$/;
+
+export function listBackups(dir) {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((n) => BACKUP_NAME.test(n))
+    .map((name) => { const st = fs.statSync(path.join(dir, name)); return { name, size: st.size, created: st.mtime.toISOString(), kind: name.startsWith('vor-import') ? 'vor-import' : 'auto' }; })
+    .sort((a, b) => b.created.localeCompare(a.created));
+}
+
+function prune(dir, prefix, keep) {
+  const old = listBackups(dir).filter((b) => b.name.startsWith(prefix)).slice(keep);
+  for (const b of old) fs.unlinkSync(path.join(dir, b.name));
+}
+
+export async function createBackupFile(dir, uploadDir, prefix = 'theotask') {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const name = `${prefix}-${stamp()}.zip`;
+  const tmp = path.join(dir, `${name}.part`);
+  try {
+    await writeBackup(fs.createWriteStream(tmp, { mode: 0o600 }), uploadDir);
+    fs.renameSync(tmp, path.join(dir, name));
+  } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    throw e;
+  }
+  prune(dir, prefix, prefix === 'theotask' ? 14 : 5);
+  return name;
+}
+
+// ------------------------------------------------------------ Lesen
+const openZip = (file) => new Promise((res, rej) => yauzl.open(file, { lazyEntries: true, autoClose: false, validateEntrySizes: true }, (e, z) => (e ? rej(new BackupError('Das ist keine gültige ZIP-Datei.')) : res(z))));
+const listEntries = (zip) => new Promise((res, rej) => {
+  const map = new Map();
+  zip.on('entry', (e) => {
+    if (map.size >= MAX_ENTRIES) return rej(new BackupError('Sicherung ungültig: zu viele Einträge.'));
+    map.set(e.fileName, e);
+    zip.readEntry();
+  });
+  zip.on('end', () => res(map));
+  zip.on('error', () => rej(new BackupError('Die ZIP-Datei ist beschädigt.')));
+  zip.readEntry();
+});
+const openStream = (zip, entry) => new Promise((res, rej) => zip.openReadStream(entry, (e, s) => (e ? rej(new BackupError('Die ZIP-Datei ist beschädigt.')) : res(s))));
+async function readJson(zip, entry, max) {
+  check(entry, 'Datei fehlt');
+  check(entry.uncompressedSize <= max, 'Datei zu groß');
+  const s = await openStream(zip, entry);
+  const chunks = [];
+  for await (const c of s) chunks.push(c);
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new BackupError('Sicherung ungültig: kein gültiges JSON.'); }
+}
+
+// ------------------------------------------------------------ Prüfen und vereinheitlichen
+const str = (v, max, min = 0) => typeof v === 'string' && v.length >= min && v.length <= max;
+const when = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : new Date().toISOString());
+const list = (x, name) => { check(Array.isArray(x) && x.length <= MAX_ENTRIES, `${name} fehlt`); return x; };
+function uniqueIds(rows, name) {
+  const s = new Set();
+  for (const r of rows) {
+    check(isId(r.id), `${name}: ungültige ID`);
+    check(!s.has(r.id), `${name}: doppelte ID ${r.id}`);
+    s.add(r.id);
+  }
+  return s;
+}
+
+const CARD_DEFAULTS = { note: '', status: 'offen', due_date: null, announce_date: null, mail_by: null, channel: 'Ansage', ref: '', url: '', rubric: 'Anweisungen', confidential: false, project_id: null, archived: false, done_on: null, converted: false };
+
+export function validate(d) {
+  check(d && typeof d === 'object', 'leer');
+  const people = list(d.people, 'people').map((p) => {
+    check(str(p.name, 80, 1) && p.name.trim() && ROLES.includes(p.role) && typeof p.archived === 'boolean', 'Person ungültig');
+    return { id: p.id, name: p.name.trim(), role: p.role, archived: p.archived };
+  });
+  const personIds = uniqueIds(people, 'people');
+  check(new Set(people.map((p) => p.name)).size === people.length, 'doppelte Personennamen');
+
+  const projects = list(d.projects, 'projects').map((p) => {
+    const end = p.end_date === undefined ? null : p.end_date;
+    check(str(p.name, 80, 1) && (end === null || isDate(end)) && typeof p.archived === 'boolean', 'Projekt ungültig');
+    return { id: p.id, name: p.name.trim(), end_date: end, archived: p.archived };
+  });
+  const projectIds = uniqueIds(projects, 'projects');
+
+  const tags = list(d.tags, 'tags').map((t) => { check(str(t.name, 40, 1), 'Tag ungültig'); return { id: t.id, name: t.name.trim() }; });
+  const tagIds = uniqueIds(tags, 'tags');
+  check(new Set(tags.map((t) => t.name)).size === tags.length, 'doppelte Tags');
+
+  const cards = list(d.cards, 'cards').map((c) => {
+    check(KINDS.includes(c.kind), 'Kartenart ungültig');
+    const out = { id: c.id, kind: c.kind, ...CARD_DEFAULTS };
+    for (const [k, fn] of Object.entries(CARD_FIELDS)) {
+      if (!(k in c)) continue;
+      const v = fn(c[k]);
+      check(v !== undefined, `Feld ${k} ungültig`);
+      out[k] = v;
+    }
+    check(typeof out.title === 'string' && out.title, 'Karte ohne Titel');
+    check(out.project_id === null || projectIds.has(out.project_id), 'Karte verweist auf unbekanntes Projekt');
+    out.created_at = when(c.created_at);
+    out.updated_at = when(c.updated_at);
+    return out;
+  });
+  const cardIds = uniqueIds(cards, 'cards');
+
+  const pairs = (rows, name, a, b, setB) => list(rows, name).map((r) => {
+    check(cardIds.has(r[a]) && setB.has(r[b]), `${name}: unbekannter Verweis`);
+    return { [a]: r[a], [b]: r[b] };
+  });
+  const card_people = pairs(d.card_people, 'card_people', 'card_id', 'person_id', personIds);
+  const card_tags = pairs(d.card_tags, 'card_tags', 'card_id', 'tag_id', tagIds);
+
+  const comments = list(d.comments, 'comments').map((c) => {
+    check(cardIds.has(c.card_id) && ['comment', 'history'].includes(c.kind) && str(c.text, 20000, 1), 'Kommentar ungültig');
+    return { id: c.id, card_id: c.card_id, kind: c.kind, text: c.text, created_at: when(c.created_at) };
+  });
+  uniqueIds(comments, 'comments');
+
+  const attachments = list(d.attachments, 'attachments').map((a) => {
+    check(cardIds.has(a.card_id) && str(a.filename, 200, 1), 'Anhang ungültig');
+    const filename = a.filename.replace(/[\x00-\x1f\\/]/g, '_');
+    return { id: a.id, card_id: a.card_id, filename, mime: SAFE_MIME.has(a.mime) ? a.mime : 'application/octet-stream', size: Number.isFinite(a.size) ? a.size : 0, created_at: when(a.created_at), has_file: a.has_file !== false };
+  });
+  uniqueIds(attachments, 'attachments');
+
+  let template = null;
+  const t = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'email_template');
+  if (t) {
+    const v = t.value;
+    check(v && str(v.head, 5000) && str(v.item, 5000) && str(v.foot, 5000), 'E-Mail-Vorlage ungültig');
+    template = { head: v.head, item: v.item, foot: v.foot };
+  }
+  return { people, projects, tags, cards, card_people, card_tags, comments, attachments, template };
+}
+
+// ------------------------------------------------------------ Einspielen (ersetzt alle Daten)
+async function bulk(client, table, cols, rows) {
+  if (!rows.length) return;
+  const sel = cols.map(([n]) => n).join(', ');
+  const def = cols.map(([n, t]) => `${n} ${t}`).join(', ');
+  await client.query(`INSERT INTO ${table}(${sel}) SELECT ${sel} FROM json_to_recordset($1::json) AS x(${def})`, [JSON.stringify(rows)]);
+}
+
+export async function importBackup(zipPath, uploadDir) {
+  const zip = await openZip(zipPath);
+  const written = [];
+  let committed = false;
+  try {
+    const entries = await listEntries(zip);
+    const manifest = await readJson(zip, entries.get('manifest.json'), 1024 * 1024);
+    check(manifest.format === FORMAT, 'falsches Dateiformat');
+    check(manifest.version === VERSION, `Version ${manifest.version} wird nicht unterstützt`);
+    const data = validate(await readJson(zip, entries.get('data.json'), MAX_JSON));
+
+    // Dateien zuerst unter neuen, zufälligen Namen ablegen
+    const keep = [];
+    let missing = 0;
+    for (const a of data.attachments) {
+      const e = entries.get(`files/${a.id}`);
+      if (!a.has_file || !e) { missing += 1; continue; }
+      check(e.uncompressedSize <= MAX_FILE, `Datei ${a.filename} zu groß`);
+      const stored = crypto.randomBytes(24).toString('hex');
+      written.push(stored);
+      await pipeline(await openStream(zip, e), fs.createWriteStream(path.join(uploadDir, stored), { mode: 0o600 }));
+      keep.push({ ...a, stored_name: stored, size: e.uncompressedSize });
+    }
+
+    const oldFiles = (await pool.query('SELECT stored_name FROM attachments')).rows.map((r) => r.stored_name);
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('TRUNCATE card_people, card_tags, comments, attachments, cards, people, projects, tags RESTART IDENTITY CASCADE');
+      await bulk(client, 'people', [['id', 'int'], ['name', 'text'], ['role', 'text'], ['archived', 'boolean']], data.people);
+      await bulk(client, 'projects', [['id', 'int'], ['name', 'text'], ['end_date', 'date'], ['archived', 'boolean']], data.projects);
+      await bulk(client, 'tags', [['id', 'int'], ['name', 'text']], data.tags);
+      await bulk(client, 'cards', [['id', 'int'], ['kind', 'text'], ['title', 'text'], ['note', 'text'], ['status', 'text'], ['due_date', 'date'], ['announce_date', 'date'], ['mail_by', 'date'], ['channel', 'text'], ['ref', 'text'], ['url', 'text'], ['rubric', 'text'], ['confidential', 'boolean'], ['project_id', 'int'], ['archived', 'boolean'], ['done_on', 'date'], ['converted', 'boolean'], ['created_at', 'timestamptz'], ['updated_at', 'timestamptz']], data.cards);
+      await bulk(client, 'card_people', [['card_id', 'int'], ['person_id', 'int']], data.card_people);
+      await bulk(client, 'card_tags', [['card_id', 'int'], ['tag_id', 'int']], data.card_tags);
+      await bulk(client, 'comments', [['id', 'int'], ['card_id', 'int'], ['kind', 'text'], ['text', 'text'], ['created_at', 'timestamptz']], data.comments);
+      await bulk(client, 'attachments', [['id', 'int'], ['card_id', 'int'], ['filename', 'text'], ['stored_name', 'text'], ['mime', 'text'], ['size', 'bigint'], ['created_at', 'timestamptz']], keep);
+      for (const t of ['people', 'projects', 'tags', 'cards', 'comments', 'attachments']) {
+        await client.query(`SELECT setval(pg_get_serial_sequence('${t}', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM ${t}), 1), (SELECT COUNT(*) > 0 FROM ${t}))`);
+      }
+      if (data.template) {
+        await client.query("INSERT INTO settings(key, value) VALUES ('email_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify(data.template)]);
+      }
+      await client.query('COMMIT');
+      committed = true;
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
+    for (const f of oldFiles) fs.promises.unlink(path.join(uploadDir, f)).catch(() => {});
+    return { people: data.people.length, projects: data.projects.length, tags: data.tags.length, cards: data.cards.length, attachments: keep.length, missing_files: missing };
+  } catch (e) {
+    if (!committed) for (const f of written) fs.rmSync(path.join(uploadDir, f), { force: true });
+    throw e;
+  } finally {
+    zip.close();
+  }
+}

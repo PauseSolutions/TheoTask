@@ -36,4 +36,21 @@ table.xl th{text-align:left;padding:10px 14px;background:#0E6B73;color:#fff}
 table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .login .card{width:420px;max-width:100%;padding:32px;display:flex;flex-direction:column;gap:18px}
-@media (max-width:700px){.main{padding:20px 16px 64px}.side{max-width:none}}
+.ttl{font-size:28px;font-weight:700;letter-spacing:-0.02em}
+.topbar,.scrim{display:none}
+.iconbtn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #CFCCC1;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.iconbtn.pri{background:#0E6B73;border-color:#0E6B73;min-height:44px;padding:0}
+/* Mobil: Seitenmenü wird zum Hamburger-Menü */
+@media (max-width:900px){
+  .app{display:block}
+  .topbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:15;background:#fff;border-bottom:1px solid #E3E1DA;padding:8px 12px;min-height:60px}
+  .scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(28,31,35,.45)}
+  .side{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(300px,86vw);max-width:none;overflow-y:auto;transform:translateX(-105%);visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s;box-shadow:4px 0 24px rgba(0,0,0,.18)}
+  .side.open{transform:none;visibility:visible;transition:transform .2s ease}
+  .main{padding:20px 16px 64px;gap:20px}
+  .hide-m{display:none}
+  .ttl{font-size:24px}
+  .overlay{padding:12px 8px}
+  .dialog{padding:18px 16px 24px;border-radius:12px}
+}
+@media (prefers-reduced-motion:reduce){.side{transition:none!important}}

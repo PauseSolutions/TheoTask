@@ -21,6 +21,12 @@ export const api = {
   patch: (u, b) => req('PATCH', u, b),
   put: (u, b) => req('PUT', u, b),
   del: (u) => req('DELETE', u),
+  importBackup: (file, password) => {
+    const f = new FormData();
+    f.append('password', password);
+    f.append('file', file);
+    return req('POST', '/api/backup/import', undefined, f);
+  },
   upload: (u, files) => {
     const f = new FormData();
     for (const file of files) f.append('files', file);

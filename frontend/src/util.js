@@ -11,7 +11,30 @@ export const rel = (n) => (n < 0 ? `seit ${-n} T. überfällig` : n === 0 ? 'heu
 export const dayLabel = (s) => (s ? `${fmt(s)}, ${rel(diff(s))}` : 'keine');
 // Donnerstag der laufenden Woche (Woche beginnt am Montag)
 export const thursdayOfWeek = () => addDays(today(), 3 - ((new Date().getDay() + 6) % 7));
-export const stamp = (ts) => new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+const addMonths = (s, m) => {
+  const d = at(s);
+  const y = d.getFullYear() + Math.floor((d.getMonth() + m) / 12);
+  const mo = (((d.getMonth() + m) % 12) + 12) % 12;
+  const last = new Date(y, mo + 1, 0).getDate();
+  return iso(new Date(y, mo, Math.min(d.getDate(), last), 12));
+};
+// Restzeit bis zu einem Enddatum: "noch 3 Monate und 12 Tage"
+export function remaining(end) {
+  if (!end) return null;
+  const n = diff(end);
+  if (n < 0) return { text: `seit ${-n} ${-n === 1 ? 'Tag' : 'Tagen'} abgelaufen`, warn: true };
+  if (n === 0) return { text: 'endet heute', warn: true };
+  const t = today();
+  let months = (at(end).getFullYear() - at(t).getFullYear()) * 12 + (at(end).getMonth() - at(t).getMonth());
+  if (months > 0 && addMonths(t, months) > end) months -= 1;
+  months = Math.max(0, months);
+  const days = n - (months ? diff(addMonths(t, months)) : 0);
+  const parts = [];
+  if (months) parts.push(`${months} ${months === 1 ? 'Monat' : 'Monate'}`);
+  if (days || !months) parts.push(`${days} ${days === 1 ? 'Tag' : 'Tage'}`);
+  return { text: `noch ${parts.join(' und ')}`, warn: n <= 14 };
+}
+export const stamp =(ts) => new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
 
 export const STATUS = {
   offen: ['Offen', '#ECEBE6', '#3D434B'],

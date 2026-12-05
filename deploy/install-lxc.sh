@@ -43,6 +43,9 @@ DATABASE_URL=postgres://theotask:$DBPASS@127.0.0.1:5432/theotask
 EOF
   chown root:theotask "$ENVF"; chmod 0640 "$ENVF"
 fi
+# Sicherungsordner (auch bei Updates älterer Installationen)
+grep -q '^BACKUP_DIR=' "$ENVF" || echo "BACKUP_DIR=$DATA/backups" >> "$ENVF"
+install -d -m 0700 -o theotask -g theotask "$DATA/backups"
 
 echo "==> Programm kopieren und bauen"
 rsync -a --delete --exclude node_modules --exclude dist --exclude .git --exclude .pgdata --exclude uploads "$SRC/backend" "$SRC/frontend" "$APP/"

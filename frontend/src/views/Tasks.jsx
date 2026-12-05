@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
-import { STATUS, WARN, GREY, BLUE, today, diff, dayLabel, fmt, addDays } from '../util.js';
+import { STATUS, WARN, GREY, BLUE, TEAL, today, diff, dayLabel, fmt, addDays, remaining } from '../util.js';
 
 export default function Tasks() {
   const { cards, people, projects, reload, openCard, openNew } = useApp();
@@ -71,6 +71,11 @@ export default function Tasks() {
           )}
         </>
       )}
+      {project && (() => {
+        const p = projects.find((x) => x.id === project);
+        const r = p && remaining(p.end_date);
+        return r ? <div className="row" style={{ gap: 8 }}><Chip c={r.warn ? WARN : TEAL}>{p.name}: endet {fmt(p.end_date)}, {r.text}</Chip></div> : null;
+      })()}
       {groups.map(([label, list]) => (
         <section key={label} className="col" style={{ gap: 10 }}>
           <SectionTitle>{label} · {list.length}</SectionTitle>

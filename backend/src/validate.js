@@ -1,0 +1,29 @@
+// Gemeinsame Prüfungen für Eingaben (API und Backup-Import)
+export const isId = (v) => Number.isInteger(v) && v > 0 && v < 2 ** 31;
+export const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+export const text = (max) => (v) => (typeof v === 'string' && v.length <= max ? v : undefined);
+export const oneOf = (...opts) => (v) => (opts.includes(v) ? v : undefined);
+export const nullable = (fn) => (v) => (v === null ? null : fn(v));
+export const date = (v) => (isDate(v) ? v : undefined);
+export const bool = (v) => (typeof v === 'boolean' ? v : undefined);
+export const id = (v) => (isId(v) ? v : undefined);
+
+export const CARD_FIELDS = {
+  title: (v) => (typeof v === 'string' && v.trim() && v.length <= 500 ? v.trim() : undefined),
+  note: text(20000),
+  status: oneOf('offen', 'gefragt', 'zugesagt', 'erledigt'),
+  due_date: nullable(date),
+  announce_date: nullable(date),
+  mail_by: nullable(date),
+  channel: oneOf('Ansage', 'E-Mail und Ansage', 'E-Mail'),
+  ref: text(500),
+  url: text(2000),
+  rubric: oneOf('Listen', 'Anweisungen', 'Zugänge', 'Sicherheit', 'Finanzen'),
+  confidential: bool,
+  project_id: nullable(id),
+  archived: bool,
+  done_on: nullable(date),
+  converted: bool,
+};
+export const KINDS = ['task', 'ann', 'agenda', 'article', 'info'];
+export const ROLES = ['Ältester', 'DAG', 'Extern'];

@@ -15,6 +15,7 @@ import People from './views/People.jsx';
 import Projects from './views/Projects.jsx';
 import Template from './views/Template.jsx';
 import Account from './views/Account.jsx';
+import Backup from './views/Backup.jsx';
 import { today, diff, annKey } from './util.js';
 
 const HEADS = {
@@ -28,6 +29,7 @@ const HEADS = {
   personen: ['Personen', 'Älteste, DAG und andere anlegen. Archivierte Personen verschwinden aus der Auswahl, bleiben aber auf alten Karten stehen.'],
   projekte: ['Projekte', 'Aufgaben gehören zu einem Projekt, zum Beispiel Ältestenschaft, Dienstkomitee oder ein einmaliges Vorhaben.'],
   vorlage: ['E-Mail-Vorlage', 'So wird der Text für die Rundmail aus den gewählten Bekanntmachungen gebaut.'],
+  sicherung: ['Sicherung', 'Alle Daten und Anhänge sichern oder wiederherstellen, damit nichts verloren geht.'],
   konto: ['Konto', 'Passwort ändern und abmelden.'],
 };
 
@@ -38,6 +40,14 @@ export default function App() {
   const [openId, setOpenId] = useState(null);
   const [newType, setNewType] = useState(null);
   const [filters, setFilters] = useState({ person: null, project: null });
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const checkAuth = useCallback(async () => {
     try {
@@ -96,16 +106,30 @@ export default function App() {
   const NAV = [
     ['heute', 'Heute'], ['aufgaben', 'Aufgaben'], ['ann', 'Bekanntmachungen'], ['agenda', 'Ältestenbesprechung'],
     ['themen', 'Themen und Artikel', 'Nachschlagen'], ['infos', 'Infos und Dokumente'],
-    ['archiv', 'Archiv', 'Verwaltung'], ['personen', 'Personen'], ['projekte', 'Projekte'], ['vorlage', 'E-Mail-Vorlage', null, true], ['konto', 'Konto', null, true],
+    ['archiv', 'Archiv', 'Verwaltung'], ['personen', 'Personen'], ['projekte', 'Projekte'], ['vorlage', 'E-Mail-Vorlage', null, true], ['sicherung', 'Sicherung', null, true], ['konto', 'Konto', null, true],
   ];
   const typeForView = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
-  const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, vorlage: Template, konto: Account }[view];
+  const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, vorlage: Template, sicherung: Backup, konto: Account }[view];
   const [title, sub] = HEADS[view];
 
   return (
     <Ctx.Provider value={ctx}>
       <div className="app">
-        <aside className="side">
+        <div className="topbar">
+          <button className="iconbtn" aria-label="Menü öffnen" aria-expanded={menuOpen} aria-controls="seitenmenue" onClick={() => setMenuOpen(true)}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1F23" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <Logo size={32} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>Spandau-<span style={{ color: '#0E6B73' }}>Ost</span></div>
+            <div className="muted small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
+          </div>
+          <button className="iconbtn pri" aria-label="Neu erfassen" onClick={() => setNewType(typeForView[view] || 'task')}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </div>
+        {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+        <aside id="seitenmenue" className={`side ${menuOpen ? 'open' : ''}`}>
           <div className="row" style={{ padding: '0 12px 18px', gap: 12, flexWrap: 'nowrap' }}>
             <Logo size={40} />
             <div>
@@ -116,7 +140,7 @@ export default function App() {
           {NAV.map(([k, label, sep, nocount]) => (
             <div key={k}>
               {sep && <div className="sep">{sep}</div>}
-              <button className={`nav ${view === k ? 'navon' : ''}`} onClick={() => setView(k)}>
+              <button className={`nav ${view === k ? 'navon' : ''}`} onClick={() => { setView(k); setMenuOpen(false); }}>
                 <span>{label}</span>
                 {!nocount && (
                   <span className="chip" style={{ minHeight: 22, padding: '0 8px', background: view === k ? '#fff' : '#ECEBE6', color: view === k ? '#0B5258' : '#3D434B' }}>{counts[k]}</span>
@@ -133,10 +157,10 @@ export default function App() {
         <main className="main">
           <header className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
-              <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.02em' }}>{title}</h1>
+              <h1 className="ttl">{title}</h1>
               <p className="muted" style={{ marginTop: 4, fontSize: 15 }}>{sub}</p>
             </div>
-            <button className="btn pri" onClick={() => setNewType(typeForView[view] || 'task')}>+ Neu erfassen</button>
+            <button className="btn pri hide-m" onClick={() => setNewType(typeForView[view] || 'task')}>+ Neu erfassen</button>
           </header>
           <V />
         </main>

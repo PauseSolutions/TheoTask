@@ -22,7 +22,7 @@ Personen, Archiv und Excel-Export. Die Oberfläche folgt dem UX-Design-Prototyp.
 | Browser | Strenge CSP (nur eigene Skripte, keine externen Schriften oder Dienste), `X-Frame-Options: DENY`, kein Referrer |
 | Netz | Node lauscht nur auf `127.0.0.1`, PostgreSQL nur lokal mit Passwort, nach außen nur nginx mit HTTPS (HSTS) |
 | Dienst | Eigener Systembenutzer ohne Shell, systemd-Härtung (nur der Upload-Ordner ist beschreibbar) |
-| Sicherung | Täglich Datenbank und Anhänge nach `/var/backups/theotask` (14 Tage) |
+| Sicherung | In der App unter **Sicherung**: ZIP mit allen Daten und Anhängen herunterladen, wieder einspielen (Passwort-Abfrage, automatische Sicherheitskopie davor). Dazu täglich automatisch auf dem Server (14 Stück) und zusätzlich per Cron ein Datenbank-Dump nach `/var/backups/theotask`. Zugänge und Passwörter sind nicht in der Sicherung |
 
 Nicht eingebaut, bewusst: Selbstregistrierung, „Passwort vergessen“-Mail (Zurücksetzen nur auf dem Server),
 Rollen und Rechte (alle Zugänge sehen alles), Verschlüsselung ruhender Daten (dafür Proxmox/ZFS-Verschlüsselung nutzen).
@@ -70,7 +70,15 @@ theotask-user delete-user <name>
 theotask-user list-users
 ```
 
-### Wiederherstellen
+### Sicherung in der App
+
+Unter **Sicherung** lädst du alles als eine ZIP-Datei herunter (Karten, Personen, Projekte, Tags, Kommentare,
+Verlauf, E-Mail-Vorlage, alle Anhänge) und kannst sie später auf demselben oder einem neuen Rechner einspielen.
+Der Import **ersetzt alle Daten**, fragt dein Passwort ab und legt vorher selbst eine Sicherheitskopie an.
+Lege die heruntergeladene Datei außerhalb des Servers ab, die automatischen Sicherungen liegen auf demselben Rechner.
+Die Sicherung enthält keine Zugänge: nach einem Umzug legst du sie mit `theotask-user create-user` neu an.
+
+### Wiederherstellen auf Server-Ebene (ohne App)
 
 ```bash
 runuser -u postgres -- pg_restore -c -d theotask /var/backups/theotask/db_<datum>.dump

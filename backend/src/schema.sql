@@ -8,9 +8,12 @@ CREATE TABLE IF NOT EXISTS people (
 CREATE TABLE IF NOT EXISTS projects (
   id serial PRIMARY KEY,
   name text NOT NULL,
-  kind text NOT NULL DEFAULT 'Dauerhaft',          -- Dauerhaft | Einmalig
+  end_date date,                                   -- optional: Enddatum, die Restzeit wird angezeigt
   archived boolean NOT NULL DEFAULT false
 );
+-- Umstellung älterer Datenbanken: die Art (Dauerhaft/Einmalig) entfällt, dafür gibt es ein Enddatum
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS end_date date;
+ALTER TABLE projects DROP COLUMN IF EXISTS kind;
 
 CREATE TABLE IF NOT EXISTS tags (
   id serial PRIMARY KEY,

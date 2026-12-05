@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, pool, q, DEFAULT_TEMPLATE } from './db.js';
+import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS } from './validate.js';
+import { BackupError, createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
 import {
   COOKIE, MIN_PASSWORD, parseCookies, hashPassword, verifyPassword, createSession, destroySession,
   destroyOtherSessions, userFromToken, cleanupSessions, setSessionCookie, clearSessionCookie,
@@ -116,34 +118,6 @@ app.post('/api/auth/password', wrap(async (req, res) => {
 }));
 
 // ---------- Hilfen für Eingaben
-const isId = (v) => Number.isInteger(v) && v > 0 && v < 2 ** 31;
-const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-const text = (max) => (v) => (typeof v === 'string' && v.length <= max ? v : undefined);
-const oneOf = (...opts) => (v) => (opts.includes(v) ? v : undefined);
-const nullable = (fn, test) => (v) => (v === null ? null : fn(v));
-const date = (v) => (isDate(v) ? v : undefined);
-const bool = (v) => (typeof v === 'boolean' ? v : undefined);
-const id = (v) => (isId(v) ? v : undefined);
-
-const CARD_FIELDS = {
-  title: (v) => (typeof v === 'string' && v.trim() && v.length <= 500 ? v.trim() : undefined),
-  note: text(20000),
-  status: oneOf('offen', 'gefragt', 'zugesagt', 'erledigt'),
-  due_date: nullable(date),
-  announce_date: nullable(date),
-  mail_by: nullable(date),
-  channel: oneOf('Ansage', 'E-Mail und Ansage', 'E-Mail'),
-  ref: text(500),
-  url: text(2000),
-  rubric: oneOf('Listen', 'Anweisungen', 'Zugänge', 'Sicherheit', 'Finanzen'),
-  confidential: bool,
-  project_id: nullable(id),
-  archived: bool,
-  done_on: nullable(date),
-  converted: bool,
-};
-const KINDS = ['task', 'ann', 'agenda', 'article', 'info'];
-
 function pickFields(body, only) {
   const out = {};
   for (const [k, check] of Object.entries(CARD_FIELDS)) {
@@ -188,7 +162,7 @@ const deDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE',
 app.get('/api/bootstrap', wrap(async (req, res) => {
   const [people, projects, tags, tpl] = await Promise.all([
     q('SELECT id, name, role, archived FROM people ORDER BY archived, lower(name)'),
-    q('SELECT id, name, kind, archived FROM projects ORDER BY archived, id'),
+    q('SELECT id, name, end_date, archived FROM projects ORDER BY archived, id'),
     q('SELECT id, name FROM tags ORDER BY lower(name)'),
     q("SELECT value FROM settings WHERE key='email_template'"),
   ]);
@@ -217,21 +191,21 @@ app.patch('/api/people/:id', wrap(async (req, res) => {
 }));
 
 // ---------- Projekte
-const KIND_P = oneOf('Dauerhaft', 'Einmalig');
+const endDate = (v) => (v === null || v === undefined ? null : isDate(v) ? v : undefined);
 app.post('/api/projects', wrap(async (req, res) => {
   const name = cleanName(req.body?.name);
-  const kind = KIND_P(req.body?.kind || 'Dauerhaft');
-  if (!name || !kind) return bad(res);
-  res.status(201).json((await q('INSERT INTO projects(name, kind) VALUES ($1,$2) RETURNING id, name, kind, archived', [name, kind]))[0]);
+  const end = endDate(req.body?.end_date);
+  if (!name || end === undefined) return bad(res);
+  res.status(201).json((await q('INSERT INTO projects(name, end_date) VALUES ($1,$2) RETURNING id, name, end_date, archived', [name, end]))[0]);
 }));
 app.patch('/api/projects/:id', wrap(async (req, res) => {
   const b = req.body || {};
   const sets = [], vals = [Number(req.params.id)];
   if ('name' in b) { const v = cleanName(b.name); if (!v) return bad(res); vals.push(v); sets.push(`name=$${vals.length}`); }
-  if ('kind' in b) { const v = KIND_P(b.kind); if (!v) return bad(res); vals.push(v); sets.push(`kind=$${vals.length}`); }
+  if ('end_date' in b) { const v = endDate(b.end_date); if (v === undefined) return bad(res); vals.push(v); sets.push(`end_date=$${vals.length}`); }
   if ('archived' in b) { const v = bool(b.archived); if (v === undefined) return bad(res); vals.push(v); sets.push(`archived=$${vals.length}`); }
   if (!sets.length) return bad(res);
-  const r = await q(`UPDATE projects SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, kind, archived`, vals);
+  const r = await q(`UPDATE projects SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, end_date, archived`, vals);
   r[0] ? res.json(r[0]) : res.status(404).json({ error: 'Nicht gefunden.' });
 }));
 
@@ -490,6 +464,69 @@ app.get('/api/export/tasks.xlsx', wrap(async (req, res) => {
   res.end();
 }));
 
+// ---------- Sicherung und Wiederherstellung (enthält alle Daten und Anhänge, aber keine Zugänge)
+const BACKUP_DIR = path.resolve(process.env.BACKUP_DIR || './backups');
+const TMP_DIR = path.join(UPLOAD_DIR, '.tmp');
+fs.mkdirSync(BACKUP_DIR, { recursive: true, mode: 0o700 });
+fs.mkdirSync(TMP_DIR, { recursive: true, mode: 0o700 });
+const importUpload = multer({ dest: TMP_DIR, limits: { fileSize: 2 * 1024 ** 3, files: 1, fields: 5 } });
+let importing = false;
+
+const backupStatus = async () => ({
+  files: listBackups(BACKUP_DIR),
+  last_export: (await q("SELECT value FROM settings WHERE key='last_export'"))[0]?.value?.at || null,
+  counts: (await q(`SELECT
+    (SELECT count(*)::int FROM cards) AS cards, (SELECT count(*)::int FROM people) AS people,
+    (SELECT count(*)::int FROM projects) AS projects, (SELECT count(*)::int FROM attachments) AS attachments`))[0],
+});
+
+app.get('/api/backup/status', wrap(async (req, res) => res.json(await backupStatus())));
+
+app.get('/api/backup/export', wrap(async (req, res) => {
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="theotask-sicherung-${new Date().toISOString().slice(0, 10)}.zip"`);
+  await writeBackup(res, UPLOAD_DIR);
+  await q("INSERT INTO settings(key, value) VALUES ('last_export', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ at: new Date().toISOString() })]);
+}));
+
+app.post('/api/backup/create', wrap(async (req, res) => {
+  await createBackupFile(BACKUP_DIR, UPLOAD_DIR);
+  res.status(201).json(await backupStatus());
+}));
+
+app.get('/api/backup/files/:name', wrap(async (req, res) => {
+  if (!BACKUP_NAME.test(req.params.name)) return res.status(404).json({ error: 'Nicht gefunden.' });
+  res.download(path.join(BACKUP_DIR, req.params.name), req.params.name, (e) => { if (e && !res.headersSent) res.status(404).json({ error: 'Nicht gefunden.' }); });
+}));
+
+// Ersetzt ALLE Daten. Vorher: Passwort-Abfrage und automatische Sicherheitskopie.
+app.post('/api/backup/import', importUpload.single('file'), wrap(async (req, res) => {
+  const tmp = req.file?.path;
+  try {
+    if (!tmp) return bad(res, 'Keine Datei gewählt.');
+    const keys = [`import:${req.user.id}`];
+    const wait = lockedFor(keys);
+    if (wait > 0) return res.status(429).json({ error: 'Zu viele Versuche. Bitte später erneut.' });
+    const [u] = await q('SELECT password_hash FROM users WHERE id=$1', [req.user.id]);
+    if (!(await verifyPassword(String(req.body?.password || ''), u.password_hash))) {
+      recordFail(keys);
+      return res.status(403).json({ error: 'Passwort falsch.' });
+    }
+    recordSuccess(keys);
+    if (importing) return res.status(409).json({ error: 'Es läuft schon ein Import.' });
+    importing = true;
+    try {
+      const safety = await createBackupFile(BACKUP_DIR, UPLOAD_DIR, 'vor-import');
+      const counts = await importBackup(tmp, UPLOAD_DIR);
+      res.json({ ok: true, counts, safety_copy: safety });
+    } finally {
+      importing = false;
+    }
+  } finally {
+    if (tmp) fs.rm(tmp, { force: true }, () => {});
+  }
+}));
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'Nicht gefunden.' }));
 
 // ---------- Frontend (lokal aus einem Prozess; auf dem Server liefert nginx die Dateien aus)
@@ -514,3 +551,15 @@ await migrate();
 cleanupSessions().catch(() => {});
 setInterval(() => cleanupSessions().catch(() => {}), 3_600_000).unref();
 app.listen(PORT, HOST, () => console.log(`TheoTask läuft auf http://${HOST}:${PORT}`));
+
+// Automatische Tagessicherung: beim Start und stündlich prüfen, ob die letzte älter als 20 Stunden ist
+async function autoBackupTick() {
+  try {
+    const last = listBackups(BACKUP_DIR).find((b) => b.kind === 'auto');
+    if (!last || Date.now() - Date.parse(last.created) > 20 * 3600 * 1000) await createBackupFile(BACKUP_DIR, UPLOAD_DIR);
+  } catch (e) {
+    console.error('Automatische Sicherung fehlgeschlagen:', e.message);
+  }
+}
+setTimeout(autoBackupTick, 20_000).unref();
+setInterval(autoBackupTick, 3_600_000).unref();
