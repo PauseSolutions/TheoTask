@@ -1,59 +1,127 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { useApp, Chip, SectionTitle, Empty } from '../ctx.jsx';
+import { useApp, Chip, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { DateField, PRESETS } from '../dates.jsx';
-import { TEAL, WARN, GREY, remaining } from '../util.js';
+import { SnoozeButton, PRESETS } from '../dates.jsx';
+import { PALETTE, WARN, GREY, TEAL, remaining, fmt } from '../util.js';
+
+function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }) {
+  const [ask, setAsk] = useState(false);
+  const tone = PALETTE[index % 5];
+  const r = remaining(p.end_date);
+  const total = stats.open + stats.done;
+  const pct = total ? Math.round((stats.done / total) * 100) : 0;
+
+  return (
+    <article className="gcard" style={{ padding: '16px 16px 12px', gap: 12, overflow: 'visible', opacity: p.archived ? 0.8 : 1, background: p.archived ? '#FAF9F6' : '#fff' }}>
+      <div className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
+        <span style={{ flex: 'none', width: 44, height: 44, borderRadius: 12, background: tone[0], color: tone[1], display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon n="briefcase" size={22} /></span>
+        <input className="ghost" aria-label={`Name von ${p.name}`} defaultValue={p.name} key={p.name} maxLength={80}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = p.name; e.currentTarget.blur(); } }}
+          onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) onChange({ name: v }); else e.target.value = p.name; }} />
+      </div>
+
+      <div className="row" style={{ gap: 8 }}>
+        {r ? <Chip c={r.warn ? WARN : TEAL}><Icon n="calendar" size={14} />{r.text}</Chip> : <Chip c={GREY}><Icon n="repeat" size={14} />Läuft dauerhaft</Chip>}
+        {p.end_date && <span className="muted small">bis {fmt(p.end_date)}</span>}
+        {p.archived && <Chip c={GREY}><Icon n="archive" size={14} />Archiviert</Chip>}
+      </div>
+
+      <div className="col" style={{ gap: 6 }}>
+        <div style={{ height: 8, borderRadius: 999, background: '#ECEBE6', overflow: 'hidden' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Anteil erledigt">
+          <div style={{ width: `${pct}%`, height: '100%', background: '#0E6B73', borderRadius: 999, transition: 'width .3s' }} />
+        </div>
+        <div className="muted small">{total === 0 ? 'Noch keine Aufgaben' : `${stats.open} offen · ${stats.done} erledigt`}</div>
+      </div>
+
+      <div className="row" style={{ justifyContent: 'flex-end', gap: 6, flexWrap: 'nowrap' }}>
+        <IconButton icon="tasks" label={`Aufgaben anzeigen (${stats.open})`} onClick={onTasks} />
+        <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Enddatum" icon="calendar" removeLabel="Enddatum entfernen" onPick={(d) => onChange({ end_date: d })} />
+        <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={onArchive} />
+        <IconButton icon="trash" label="Projekt löschen" tone="danger" pressed={ask} onClick={() => setAsk(!ask)} />
+      </div>
+
+      {ask && (
+        <div className="warnbox">
+          <p style={{ marginBottom: 10 }}>„{p.name}“ endgültig löschen? {total > 0 ? `Die ${total} ${total === 1 ? 'Aufgabe bleibt' : 'Aufgaben bleiben'} erhalten und ${total === 1 ? 'steht' : 'stehen'} danach ohne Projekt.` : 'Keine Aufgabe ist betroffen.'} Archivieren ist meistens besser.</p>
+          <div className="row" style={{ gap: 8 }}><button className="btn" onClick={onDelete}>Ja, löschen</button><button className="btn" onClick={() => setAsk(false)}>Abbrechen</button></div>
+        </div>
+      )}
+    </article>
+  );
+}
 
 export default function Projects() {
-  const { projects, cards, reload, setView } = useApp();
+  const { projects, cards, reload, setView, setTaskFilter, toast } = useApp();
   const [name, setName] = useState('');
-  const [end, setEnd] = useState('');
+  const [end, setEnd] = useState(null);
+  const [showArch, setShowArch] = useState(false);
   const [err, setErr] = useState('');
-  const run = async (fn) => { setErr(''); try { await fn(); await reload(); } catch (e) { setErr(e.message); } };
-  const use = (p) => cards.filter((c) => c.kind === 'task' && !c.archived && c.project_id === p.id).length;
 
-  const row = (p) => {
-    const r = remaining(p.end_date);
-    return (
-      <div key={p.id} className="card row" style={{ padding: '12px 18px', gap: 14, justifyContent: 'space-between' }}>
-        <div style={{ flex: '1 1 300px', minWidth: 0 }}>
-          <input className="inp" aria-label="Projektname" defaultValue={p.name} maxLength={80} style={{ minHeight: 44, fontWeight: 600 }}
-            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) run(() => api.patch(`/api/projects/${p.id}`, { name: v })); else e.target.value = p.name; }} />
-          <div style={{ marginTop: 12 }}>
-            <div className="lbl">Enddatum</div>
-            <DateField value={p.end_date} presets={PRESETS.end} onChange={(v) => run(() => api.patch(`/api/projects/${p.id}`, { end_date: v }))} />
-          </div>
-          <div className="row" style={{ gap: 8, marginTop: 10 }}>
-            {r ? <Chip c={r.warn ? WARN : TEAL}>{r.text}</Chip> : <Chip c={GREY}>Ohne Enddatum</Chip>}
-            <span className="muted small">{use(p) === 1 ? '1 offene Aufgabe' : `${use(p)} offene Aufgaben`}</span>
-          </div>
-        </div>
-        <div className="row" style={{ gap: 8 }}>
-          <IconButton icon="tasks" label="Zu den Aufgaben" onClick={() => setView('aufgaben')} />
-          <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={() => run(() => api.patch(`/api/projects/${p.id}`, { archived: !p.archived }))} />
-        </div>
-      </div>
-    );
-  };
-
+  const run = async (fn) => { setErr(''); try { await fn(); await reload(); return true; } catch (e) { setErr(e.message); return false; } };
+  const stats = (p) => ({
+    open: cards.filter((c) => c.kind === 'task' && !c.archived && c.project_id === p.id).length,
+    done: cards.filter((c) => c.kind === 'task' && c.archived && c.project_id === p.id).length,
+  });
   const active = projects.filter((p) => !p.archived);
   const arch = projects.filter((p) => p.archived);
+
+  const create = async (e) => {
+    e.preventDefault();
+    const n = name.trim();
+    if (!n) return;
+    const ok = await run(async () => { await api.post('/api/projects', { name: n, end_date: end }); });
+    if (ok) { setName(''); setEnd(null); toast({ text: `Projekt „${n}“ angelegt` }); }
+  };
+  const archive = async (p) => {
+    await run(() => api.patch(`/api/projects/${p.id}`, { archived: !p.archived }));
+    toast({
+      text: p.archived ? `„${p.name}“ wiederhergestellt` : `„${p.name}“ archiviert`, action: 'Rückgängig',
+      onAction: async () => { await api.patch(`/api/projects/${p.id}`, { archived: p.archived }); await reload(); },
+    });
+  };
+  const remove = async (p) => {
+    const ok = await run(() => api.del(`/api/projects/${p.id}`));
+    if (ok) toast({ text: `„${p.name}“ gelöscht` });
+  };
+  const card = (p, i) => (
+    <ProjectCard key={p.id} p={p} index={i} stats={stats(p)}
+      onChange={(part) => run(() => api.patch(`/api/projects/${p.id}`, part))}
+      onArchive={() => archive(p)} onDelete={() => remove(p)}
+      onTasks={() => { setTaskFilter({ project: p.id }); setView('aufgaben'); }} />
+  );
+
   return (
     <>
-      <form className="card col" style={{ padding: '16px 20px', gap: 12 }} onSubmit={(e) => { e.preventDefault(); const n = name.trim(); if (n) run(async () => { await api.post('/api/projects', { name: n, end_date: end || null }); setName(''); setEnd(''); }); }}>
-        <h2 style={{ fontSize: 17, fontWeight: 700 }}>Projekt anlegen</h2>
-        <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
-          <input className="inp" aria-label="Projektname" placeholder="z. B. Dienstkomitee" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-          <button className="btn pri" type="submit" style={{ flex: 'none' }}>Anlegen</button>
-        </div>
-        <div><div className="lbl">Enddatum (optional)</div><DateField value={end || null} presets={PRESETS.end} onChange={(v) => setEnd(v || '')} /></div>
-        <p className="muted small" style={{ lineHeight: 1.5 }}>Ohne Enddatum läuft ein Projekt dauerhaft, zum Beispiel Ältestenschaft oder Dienstkomitee. Mit Enddatum zeigt TheoTask die Restzeit in Monaten und Tagen. Beides lässt sich jederzeit ändern.</p>
-        {err && <div className="err" role="alert">{err}</div>}
+      <form className="addbar" onSubmit={create}>
+        <Icon n="briefcase" size={22} style={{ color: '#0B5258' }} />
+        <input aria-label="Neues Projekt" placeholder="Neues Projekt, zum Beispiel Dienstkomitee, dann Enter" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        {end && <Chip c={TEAL}><Icon n="calendar" size={14} />bis {fmt(end)}</Chip>}
+        <SnoozeButton value={end} presets={PRESETS.end} label="Enddatum (optional)" icon="calendar" removeLabel="Enddatum entfernen" onPick={setEnd} />
+        <button className="ib go txt" type="submit" style={{ minHeight: 48, padding: '0 20px' }} disabled={!name.trim()}><Icon n="check" size={20} />Anlegen</button>
       </form>
-      {projects.length === 0 && <Empty>Noch keine Projekte. Aufgaben funktionieren auch ohne Projekt.</Empty>}
-      {active.length > 0 && <section className="col" style={{ gap: 10 }}><SectionTitle>Aktive Projekte · {active.length}</SectionTitle>{active.map(row)}</section>}
-      {arch.length > 0 && <section className="col" style={{ gap: 10 }}><SectionTitle>Archiviert · {arch.length}</SectionTitle>{arch.map(row)}</section>}
+      <p className="muted small" style={{ marginTop: -10, lineHeight: 1.5 }}>Ohne Enddatum läuft ein Projekt dauerhaft, zum Beispiel Ältestenschaft. Mit Enddatum siehst du die Restzeit in Monaten und Tagen. Beides kannst du jederzeit ändern.</p>
+      {err && <div className="err" role="alert">{err}</div>}
+
+      {projects.length === 0 && (
+        <section className="card col" style={{ padding: '44px 24px', alignItems: 'center', textAlign: 'center', gap: 12 }}>
+          <span style={{ width: 84, height: 84, borderRadius: 24, background: '#E1F0F1', color: '#0B5258', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon n="briefcase" size={42} /></span>
+          <h2 style={{ fontSize: 20, fontWeight: 700 }}>Noch keine Projekte</h2>
+          <p className="muted" style={{ fontSize: 15, lineHeight: 1.55, maxWidth: 460 }}>Projekte bündeln Aufgaben, zum Beispiel „Dienstkomitee“ oder „Essen für den Kreisaufseher“. Aufgaben gehen auch ganz ohne Projekt.</p>
+        </section>
+      )}
+
+      {active.length > 0 && <div className="agrid">{active.map((p, i) => card(p, i))}</div>}
+
+      {arch.length > 0 && (
+        <section className="col" style={{ gap: 12 }}>
+          <button type="button" className="link" style={{ alignSelf: 'flex-start' }} aria-expanded={showArch} onClick={() => setShowArch(!showArch)}>
+            {showArch ? 'Archivierte Projekte ausblenden' : `Archivierte Projekte anzeigen · ${arch.length}`}
+          </button>
+          {showArch && <div className="agrid">{arch.map((p, i) => card(p, active.length + i))}</div>}
+        </section>
+      )}
+      {projects.length > 0 && active.length === 0 && <Empty>Alle Projekte sind archiviert.</Empty>}
     </>
   );
 }

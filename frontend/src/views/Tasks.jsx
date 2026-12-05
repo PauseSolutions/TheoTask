@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
@@ -6,9 +6,10 @@ import { SnoozeButton } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining } from '../util.js';
 
 export default function Tasks() {
-  const { cards, people, projects, openCard, openNew, actions } = useApp();
+  const { cards, people, projects, openCard, openNew, actions, taskFilter, setTaskFilter } = useApp();
   const [person, setPerson] = useState(null);
-  const [project, setProject] = useState(null);
+  const [project, setProject] = useState(taskFilter?.project ?? null);
+  useEffect(() => { if (taskFilter) setTaskFilter(null); }, [taskFilter, setTaskFilter]);
   const [exp, setExp] = useState(false);
   const [expPerson, setExpPerson] = useState(null);
   const [split, setSplit] = useState(false);

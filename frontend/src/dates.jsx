@@ -109,7 +109,7 @@ export function Popover({ trigger, children, align = 'right' }) {
 }
 
 // Wiedervorlage in zwei Tipps: Uhr-Symbol, dann Zeitpunkt
-export function SnoozeButton({ value, onPick, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock' }) {
+export function SnoozeButton({ value, onPick, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock', removeLabel = 'Wiedervorlage entfernen' }) {
   const [cal, setCal] = useState(false);
   return (
     <Popover trigger={({ toggle, open }) => <IconButton icon={icon} label={label} onClick={() => { setCal(false); toggle(); }} pressed={open} />}>
@@ -126,7 +126,7 @@ export function SnoozeButton({ value, onPick, presets = PRESETS.follow, label = 
           })}
           <button type="button" className="prow" onClick={() => setCal(!cal)}><span><Icon n="calendar" size={16} style={{ display: 'inline-block', verticalAlign: '-3px', marginRight: 8 }} />Datum wählen</span></button>
           {cal && <Calendar value={value} onPick={(v) => { onPick(v); close(); }} />}
-          {value && <button type="button" className="prow" onClick={() => { onPick(null); close(); }}><span className="muted">Wiedervorlage entfernen</span></button>}
+          {value && <button type="button" className="prow" onClick={() => { onPick(null); close(); }}><span className="muted">{removeLabel}</span></button>}
         </div>
       )}
     </Popover>

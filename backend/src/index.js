@@ -211,6 +211,12 @@ app.patch('/api/projects/:id', wrap(async (req, res) => {
   r[0] ? res.json(r[0]) : res.status(404).json({ error: 'Nicht gefunden.' });
 }));
 
+// Löschen: die Aufgaben bleiben erhalten und stehen danach ohne Projekt
+app.delete('/api/projects/:id', wrap(async (req, res) => {
+  await q('DELETE FROM projects WHERE id=$1', [Number(req.params.id)]);
+  res.json({ ok: true });
+}));
+
 // ---------- Rubriken (für Infos)
 const tone = (v) => (Number.isInteger(v) && v >= 0 && v <= 5 ? v : undefined);
 const icon = (v) => (RUBRIC_ICONS.includes(v) ? v : undefined);

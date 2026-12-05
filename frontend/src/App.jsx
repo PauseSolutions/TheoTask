@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, setUnauthorizedHandler } from './api.js';
+import { api, setUnauthorizedHandler, setOfflineHandler } from './api.js';
 import { Ctx, Logo } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import Login from './Login.jsx';
@@ -56,6 +56,8 @@ export default function App() {
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastItem, setToastItem] = useState(null);
+  const [offline, setOffline] = useState(false);
+  const [taskFilter, setTaskFilter] = useState(null);
   const timer = useRef(null);
 
   const toast = useCallback((t) => {
@@ -81,6 +83,7 @@ export default function App() {
   }, []);
   useEffect(() => { checkAuth(); }, [checkAuth]);
   useEffect(() => setUnauthorizedHandler(() => setAuth((a) => ({ ...a, user: null }))), []);
+  useEffect(() => { setOfflineHandler(setOffline); }, []);
 
   const reload = useCallback(async () => {
     const [b, cards] = await Promise.all([api.get('/api/bootstrap'), api.get('/api/cards')]);
@@ -137,7 +140,7 @@ export default function App() {
   if (!auth.user) return <Login hasUsers={auth.hasUsers} onDone={checkAuth} />;
 
   const ctx = {
-    ...data, user: auth.user, reload, view, setView, toast, actions,
+    ...data, user: auth.user, reload, view, setView, toast, actions, taskFilter, setTaskFilter,
     openCard: setOpenId, openNew: (t) => setNewType(t || 'task'), openSearch: () => setSearching(true), logout,
   };
 
@@ -198,6 +201,12 @@ export default function App() {
           </header>
           <V />
         </main>
+        {offline && (
+          <div role="alert" style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 80, background: '#8A4200', color: '#fff', padding: '10px 16px', display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', fontSize: 15, fontWeight: 600 }}>
+            <span>Keine Verbindung zum Server. Läuft er noch?</span>
+            <button className="btn" style={{ minHeight: 36 }} onClick={() => reload().then(() => setOffline(false)).catch(() => {})}>Erneut versuchen</button>
+          </div>
+        )}
         {openId && <CardModal id={openId} onClose={() => setOpenId(null)} />}
         {newType && <NewModal initial={newType} onClose={() => setNewType(null)} />}
         {searching && <Search onClose={() => setSearching(false)} />}

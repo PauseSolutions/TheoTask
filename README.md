@@ -40,6 +40,13 @@ COOKIE_SECURE=0 npm start                        # http://127.0.0.1:3000
 
 `COOKIE_SECURE=0` nur lokal ohne HTTPS. Auf dem Server immer `1` (Standard).
 
+**Auf dem Mac dauerhaft laufen lassen** (startet beim Anmelden, startet sich bei Fehlern neu):
+
+```bash
+scripts/mac-service.sh install     # einrichten und starten, auch zum Aktualisieren
+scripts/mac-service.sh status      # läuft es?   (weiter: restart | stop | log)
+```
+
 ## Installation im Proxmox-LXC
 
 1. **Auf dem Proxmox-Host** den Container anlegen (Werte oben im Skript oder als Umgebungsvariablen anpassen):
