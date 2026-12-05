@@ -1,0 +1,60 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useApp, Chip } from './ctx.jsx';
+import { Icon } from './icons.jsx';
+import { STATUS, GREY, fmt } from './util.js';
+
+const KIND = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Agendapunkt'], article: ['book', 'Artikel'], info: ['folder', 'Info'] };
+
+export default function Search({ onClose }) {
+  const { cards, openCard } = useApp();
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
+
+  const results = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return cards.filter((c) => !c.archived).sort((a, b) => b.id - a.id).slice(0, 8);
+    return cards
+      .filter((c) => `${c.title} ${c.note} ${c.ref} ${c.url}`.toLowerCase().includes(t))
+      .sort((a, b) => Number(a.archived) - Number(b.archived) || b.id - a.id)
+      .slice(0, 30);
+  }, [q, cards]);
+
+  const go = (c) => { onClose(); openCard(c.id); };
+  const key = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(s + 1, results.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
+    else if (e.key === 'Enter' && results[sel]) go(results[sel]);
+    else if (e.key === 'Escape') onClose();
+  };
+
+  return (
+    <div className="overlay" style={{ zIndex: 50 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="dialog sm col" role="dialog" aria-label="Suche" style={{ marginTop: 40, padding: 16, gap: 8 }}>
+        <div className="row" style={{ gap: 10, flexWrap: 'nowrap', padding: '0 6px' }}>
+          <Icon n="search" size={22} style={{ color: '#5A616B' }} />
+          <input ref={ref} className="inp" style={{ border: 0, minHeight: 48, fontSize: 17, padding: 0 }} placeholder="Alle Karten durchsuchen …" aria-label="Suche" value={q} onChange={(e) => { setQ(e.target.value); setSel(0); }} onKeyDown={key} />
+          <span className="kbd" aria-hidden="true">Esc</span>
+        </div>
+        <div className="col" style={{ borderTop: '1px solid #EEECE6', paddingTop: 6 }} role="listbox">
+          {!q.trim() && <div className="lbl" style={{ margin: '6px 10px 4px' }}>Zuletzt angelegt</div>}
+          {results.length === 0 && <p className="muted" style={{ padding: '14px 10px', fontSize: 15 }}>Nichts gefunden.</p>}
+          {results.map((c, i) => {
+            const [icon, label] = KIND[c.kind];
+            return (
+              <button key={c.id} role="option" aria-selected={i === sel} className="prow" onMouseEnter={() => setSel(i)} onClick={() => go(c)} style={{ background: i === sel ? '#E1F0F1' : 'transparent', justifyContent: 'flex-start', gap: 12, padding: '8px 10px', minHeight: 52 }}>
+                <Icon n={icon} size={20} style={{ color: '#0B5258' }} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.title}</span>
+                  <span className="muted small">{label}{c.kind === 'task' ? ` · ${STATUS[c.status][0]}` : ''}{c.due_date ? ` · ${fmt(c.due_date)}` : ''}</span>
+                </span>
+                {c.archived && <Chip c={GREY}>Archiv</Chip>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

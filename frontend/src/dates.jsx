@@ -1,0 +1,134 @@
+import { useEffect, useRef, useState } from 'react';
+import { Icon, IconButton } from './icons.jsx';
+import { today, addDays, addMonths, daysUntilMonday, fmt, fmtShort, diff, rel } from './util.js';
+
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+// Schnellwahl: [Beschriftung, () => ISO-Datum]
+export const PRESETS = {
+  follow: [['Morgen', () => addDays(today(), 1)], ['In 3 Tagen', () => addDays(today(), 3)], ['Nächste Woche', () => addDays(today(), daysUntilMonday())], ['In 2 Wochen', () => addDays(today(), 14)], ['In 1 Monat', () => addMonths(today(), 1)]],
+  ann: [['Heute', () => today()], ['Morgen', () => addDays(today(), 1)], ['Nächste Woche', () => addDays(today(), daysUntilMonday())], ['In 2 Wochen', () => addDays(today(), 14)], ['In 4 Wochen', () => addDays(today(), 28)]],
+  mail: [['Heute', () => today()], ['Morgen', () => addDays(today(), 1)], ['In 3 Tagen', () => addDays(today(), 3)], ['In 1 Woche', () => addDays(today(), 7)]],
+  end: [['In 1 Monat', () => addMonths(today(), 1)], ['In 3 Monaten', () => addMonths(today(), 3)], ['In 6 Monaten', () => addMonths(today(), 6)], ['In 1 Jahr', () => addMonths(today(), 12)]],
+};
+
+// Monatskalender, Woche beginnt am Montag
+export function Calendar({ value, onPick }) {
+  const [ym, setYm] = useState((value || today()).slice(0, 7));
+  const [y, m] = ym.split('-').map(Number);
+  const lead = (new Date(y, m - 1, 1, 12).getDay() + 6) % 7;
+  const days = new Date(y, m, 0).getDate();
+  const t = today();
+  const shift = (n) => { const d = new Date(y, m - 1 + n, 1, 12); setYm(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); };
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  return (
+    <div className="cal" role="group" aria-label="Kalender">
+      <div className="cal-head">
+        <IconButton icon="chevL" label="Vorheriger Monat" onClick={() => shift(-1)} />
+        <div className="cal-title">{MONTHS[m - 1]} {y}</div>
+        <IconButton icon="chevR" label="Nächster Monat" onClick={() => shift(1)} />
+      </div>
+      <div className="cal-grid">
+        {WD.map((d) => <div key={d} className="cal-wd">{d}</div>)}
+        {cells.map((d, i) => {
+          if (!d) return <div key={`e${i}`} />;
+          const iso = `${ym}-${String(d).padStart(2, '0')}`;
+          const cls = ['cal-day', iso === value ? 'sel' : '', iso === t ? 'today' : '', iso < t ? 'past' : '', (i % 7) > 4 ? 'we' : ''].join(' ');
+          return <button key={iso} type="button" className={cls} aria-label={fmt(iso)} aria-pressed={iso === value} onClick={() => onPick(iso)}>{d}</button>;
+        })}
+      </div>
+      <div className="cal-foot">
+        <button type="button" className="link" onClick={() => { setYm(t.slice(0, 7)); onPick(t); }}>Heute</button>
+      </div>
+    </div>
+  );
+}
+
+function QuickChips({ presets, value, onPick, onClear }) {
+  return (
+    <div className="qchips">
+      {onClear && <button type="button" className="qchip" onClick={onClear} aria-label="Datum entfernen"><span className="q1" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon n="x" size={14} />Kein Datum</span><span className="q2">entfernen</span></button>}
+      {presets.map(([label, get]) => {
+        const iso = get();
+        return (
+          <button key={label} type="button" className={`qchip ${iso === value ? 'on' : ''}`} onClick={() => onPick(iso)}>
+            <span className="q1">{label}</span><span className="q2">{fmtShort(iso)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Datumsfeld: Schnellwahl mit einem Tipp, Tag für Tag verschieben, Kalender bei Bedarf.
+export function DateField({ value, onChange, presets = PRESETS.follow, clearable = true, startOpen = false }) {
+  const [open, setOpen] = useState(startOpen);
+  const pick = (v) => { onChange(v); setOpen(false); };
+  return (
+    <div className="datef">
+      <div className="datef-bar">
+        {value && <IconButton icon="chevL" label="Einen Tag früher" onClick={() => onChange(addDays(value, -1))} />}
+        <button type="button" className={`datef-main ${value ? '' : 'empty'}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Icon n="calendar" size={20} />
+          {value ? (
+            <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}>
+              <strong style={{ whiteSpace: 'nowrap' }}>{fmt(value)}</strong>
+              <span className="muted small" style={{ whiteSpace: 'nowrap' }}>{rel(diff(value))}</span>
+            </span>
+          ) : <span>Datum wählen</span>}
+          <Icon n="chevD" size={16} style={{ marginLeft: 'auto', transform: open ? 'rotate(180deg)' : 'none' }} />
+        </button>
+        {value && <IconButton icon="chevR" label="Einen Tag später" onClick={() => onChange(addDays(value, 1))} />}
+      </div>
+      <QuickChips presets={presets} value={value} onPick={pick} onClear={value && clearable ? () => pick(null) : null} />
+      {open && <Calendar value={value} onPick={pick} />}
+    </div>
+  );
+}
+
+// Kleiner Aufklapp-Container, schließt bei Klick daneben oder Esc
+export function Popover({ trigger, children, align = 'right' }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('touchstart', away);
+    document.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('touchstart', away); document.removeEventListener('keydown', esc, true); };
+  }, [open]);
+  return (
+    <span className="popwrap" ref={ref}>
+      {trigger({ open, toggle: () => setOpen(!open) })}
+      {open && <div className={`pop ${align}`} role="dialog">{children({ close: () => setOpen(false) })}</div>}
+    </span>
+  );
+}
+
+// Wiedervorlage in zwei Tipps: Uhr-Symbol, dann Zeitpunkt
+export function SnoozeButton({ value, onPick, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock' }) {
+  const [cal, setCal] = useState(false);
+  return (
+    <Popover trigger={({ toggle, open }) => <IconButton icon={icon} label={label} onClick={() => { setCal(false); toggle(); }} pressed={open} />}>
+      {({ close }) => (
+        <div className="col" style={{ gap: 2 }}>
+          <div className="lbl" style={{ margin: '4px 8px 6px' }}>{label}</div>
+          {presets.map(([l, get]) => {
+            const iso = get();
+            return (
+              <button key={l} type="button" className="prow" onClick={() => { onPick(iso); close(); }}>
+                <span>{l}</span><span className="muted small">{fmtShort(iso)}</span>
+              </button>
+            );
+          })}
+          <button type="button" className="prow" onClick={() => setCal(!cal)}><span><Icon n="calendar" size={16} style={{ display: 'inline-block', verticalAlign: '-3px', marginRight: 8 }} />Datum wählen</span></button>
+          {cal && <Calendar value={value} onPick={(v) => { onPick(v); close(); }} />}
+          {value && <button type="button" className="prow" onClick={() => { onPick(null); close(); }}><span className="muted">Wiedervorlage entfernen</span></button>}
+        </div>
+      )}
+    </Popover>
+  );
+}

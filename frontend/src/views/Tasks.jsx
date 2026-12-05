@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
-import { STATUS, WARN, GREY, BLUE, TEAL, today, diff, dayLabel, fmt, addDays, remaining } from '../util.js';
+import { Icon, IconButton } from '../icons.jsx';
+import { SnoozeButton } from '../dates.jsx';
+import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining } from '../util.js';
 
 export default function Tasks() {
-  const { cards, people, projects, reload, openCard, openNew } = useApp();
+  const { cards, people, projects, openCard, openNew, actions } = useApp();
   const [person, setPerson] = useState(null);
   const [project, setProject] = useState(null);
   const [exp, setExp] = useState(false);
@@ -24,9 +26,6 @@ export default function Tasks() {
   ].filter(([, l]) => l.length);
   const pName = (id) => projects.find((p) => p.id === id)?.name;
 
-  const act = async (c, body) => { await api.patch(`/api/cards/${c.id}`, body); await reload(); };
-  const nach = (c) => act(c, { due_date: addDays(today(), 7) });
-  const finish = (c) => act(c, { status: 'erledigt', archived: true, done_on: today() });
 
   const exportList = all.filter((c) => !expPerson || c.person_ids.includes(expPerson)).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
   const q = new URLSearchParams();
@@ -35,7 +34,7 @@ export default function Tasks() {
 
   return (
     <>
-      <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={() => setExp(!exp)}>{exp ? 'Export schließen' : 'Als Excel exportieren'}</button></div>
+      <div className="row" style={{ justifyContent: 'flex-end' }}><button className={`ib txt ${exp ? 'on' : ''}`} aria-expanded={exp} onClick={() => setExp(!exp)}><Icon n="download" size={18} />{exp ? 'Export schließen' : 'Als Excel exportieren'}</button></div>
       {exp && (
         <section className="card col" style={{ padding: '18px 20px', gap: 14, borderColor: '#0E6B73' }}>
           <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Aufgabenliste für Mitälteste</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Offene Aufgaben als Excel-Datei. Wähle, für wen die Liste gedacht ist.</p></div>
@@ -51,7 +50,7 @@ export default function Tasks() {
                   <td>{c.person_ids.map((id) => people.find((p) => p.id === id)?.name).filter(Boolean).join(', ')}</td><td>{STATUS[c.status][0]}</td><td>{fmt(c.due_date)}</td></tr>))}
                 {exportList.length === 0 && <tr><td colSpan="5" className="muted">Keine offenen Aufgaben.</td></tr>}</tbody></table>
           </div>
-          <div><a className="btn pri" href={`/api/export/tasks.xlsx?${q}`}>Excel herunterladen</a></div>
+          <div><a className="ib go txt" style={{ minHeight: 44 }} href={`/api/export/tasks.xlsx?${q}`}><Icon n="download" size={18} />Excel herunterladen</a></div>
         </section>
       )}
 
@@ -89,12 +88,15 @@ export default function Tasks() {
                     <Who ids={c.person_ids} />
                     {c.project_id && <Chip c={BLUE}>{pName(c.project_id)}</Chip>}
                     {c.person_ids.length === 0 && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
-                    <Chip c={st.slice(1)}>{st[0]}</Chip>
+                    <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Gefragt, Zugesagt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={14} /></button>
                     <FilesChip n={c.attachment_count} />
-                    {c.due_date && <Chip c={hot ? WARN : GREY}>Wiedervorlage {dayLabel(c.due_date)}</Chip>}
+                    {c.due_date && <Chip c={hot ? WARN : GREY}><Icon n="clock" size={14} />{dayLabel(c.due_date)}</Chip>}
                   </div>
                 </div>
-                <div className="row" style={{ gap: 8 }}><button className="btn" onClick={() => nach(c)}>Nachgefasst, +7 Tage</button><button className="btn" onClick={() => finish(c)}>Erledigt</button></div>
+                <div className="acts">
+                  <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />
+                  <IconButton icon="check" tone="ok" label="Erledigt" onClick={() => actions.finish(c)} />
+                </div>
               </div>
             );
           })}

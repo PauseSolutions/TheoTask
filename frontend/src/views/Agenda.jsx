@@ -1,38 +1,38 @@
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, Empty } from '../ctx.jsx';
-import { BLUE, TEAL, today } from '../util.js';
+import { Icon, IconButton } from '../icons.jsx';
+import { BLUE, TEAL } from '../util.js';
 
 export default function Agenda() {
-  const { cards, reload, openCard, openNew, setView } = useApp();
+  const { cards, reload, openCard, openNew, setView, actions } = useApp();
   const all = cards.filter((c) => c.kind === 'agenda');
   const open = all.filter((c) => !c.archived);
   const done = all.length - open.length;
-  const act = async (fn) => { await fn(); await reload(); };
 
   return (
     <>
-      <div className="card row" style={{ padding: '16px 20px', gap: 28 }}>
+      <div className="card row" style={{ padding: '14px 20px', gap: 28 }}>
         <div><div className="muted small" style={{ fontWeight: 600 }}>Offen</div><div style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{open.length}</div></div>
         <div><div className="muted small" style={{ fontWeight: 600 }}>Besprochen</div><div style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{done}</div></div>
         <div style={{ flex: 1 }} />
-        <button className="btn pri" onClick={() => openNew('agenda')}>+ Punkt hinzufügen</button>
+        <button className="ib go txt" style={{ minHeight: 44 }} onClick={() => openNew('agenda')}><Icon n="plus" size={20} />Punkt hinzufügen</button>
       </div>
       {open.length === 0 && <Empty>Keine offenen Punkte für die nächste Besprechung.</Empty>}
       <div className="col" style={{ gap: 10 }}>
         {open.map((c) => (
-          <div key={c.id} className="card row" style={{ padding: '14px 18px', gap: 16 }}>
-            <div style={{ flex: '1 1 340px', minWidth: 0 }}>
+          <div key={c.id} className="card row" style={{ padding: '12px 14px 12px 18px', gap: 12, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <button className="t" style={{ fontWeight: 500 }} onClick={() => openCard(c.id)}>{c.title}</button>
               <div className="row" style={{ gap: 8, marginTop: 8 }}>
                 <Who ids={c.person_ids} />
-                {c.ref && <Chip c={BLUE}>{c.ref}</Chip>}
-                {c.converted && <Chip c={TEAL}>Aufgabe angelegt</Chip>}
+                {c.ref && <Chip c={BLUE}><Icon n="book" size={14} />{c.ref}</Chip>}
+                {c.converted && <Chip c={TEAL}><Icon n="tasks" size={14} />Aufgabe angelegt</Chip>}
                 <FilesChip n={c.attachment_count} />
               </div>
             </div>
-            <div className="row" style={{ gap: 8 }}>
-              {!c.converted && <button className="btn" onClick={() => act(() => api.post(`/api/cards/${c.id}/convert`))}>Als Aufgabe anlegen</button>}
-              <button className="btn" onClick={() => act(() => api.patch(`/api/cards/${c.id}`, { archived: true, done_on: today() }))}>Besprochen</button>
+            <div className="acts">
+              {!c.converted && <IconButton icon="arrowRight" label="Als Aufgabe anlegen" onClick={async () => { await api.post(`/api/cards/${c.id}/convert`); await reload(); }} />}
+              <IconButton icon="check" tone="ok" label="Besprochen" onClick={() => actions.finish(c)} />
             </div>
           </div>
         ))}

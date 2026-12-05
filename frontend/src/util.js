@@ -11,7 +11,9 @@ export const rel = (n) => (n < 0 ? `seit ${-n} T. überfällig` : n === 0 ? 'heu
 export const dayLabel = (s) => (s ? `${fmt(s)}, ${rel(diff(s))}` : 'keine');
 // Donnerstag der laufenden Woche (Woche beginnt am Montag)
 export const thursdayOfWeek = () => addDays(today(), 3 - ((new Date().getDay() + 6) % 7));
-const addMonths = (s, m) => {
+export const fmtShort = (s) => (s ? at(s).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }).replace(',', '') : '');
+export const daysUntilMonday = () => { const d = (new Date().getDay() + 6) % 7; return 7 - d; };
+export const addMonths = (s, m) => {
   const d = at(s);
   const y = d.getFullYear() + Math.floor((d.getMonth() + m) / 12);
   const mo = (((d.getMonth() + m) % 12) + 12) % 12;

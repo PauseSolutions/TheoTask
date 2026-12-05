@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api.js';
 import { Ctx, Logo } from './ctx.jsx';
+import { Icon, IconButton } from './icons.jsx';
 import Login from './Login.jsx';
 import CardModal from './CardModal.jsx';
 import NewModal from './NewModal.jsx';
+import Search from './Search.jsx';
+import { useActions } from './actions.js';
 import Today from './views/Today.jsx';
 import Tasks from './views/Tasks.jsx';
 import Announcements from './views/Announcements.jsx';
@@ -25,13 +28,22 @@ const HEADS = {
   agenda: ['Ältestenbesprechung', 'Punkte für die Agenda sammeln, abhaken, Aufgaben daraus machen.'],
   themen: ['Themen und Artikel', 'Artikel von wol.jw.org und jw.org, nach Thema sortiert.'],
   infos: ['Infos und Dokumente', 'Listen, Anweisungen und Zugänge, die du oft brauchst.'],
-  archiv: ['Archiv', 'Alles Erledigte an einem Ort. Ein Klick holt eine Karte zurück.'],
+  archiv: ['Archiv', 'Alles Erledigte an einem Ort. Ein Tipp holt eine Karte zurück.'],
   personen: ['Personen', 'Älteste, DAG und andere anlegen. Archivierte Personen verschwinden aus der Auswahl, bleiben aber auf alten Karten stehen.'],
-  projekte: ['Projekte', 'Aufgaben gehören zu einem Projekt, zum Beispiel Ältestenschaft, Dienstkomitee oder ein einmaliges Vorhaben.'],
+  projekte: ['Projekte', 'Aufgaben gehören zu einem Projekt, auf Wunsch mit Enddatum und Restzeit.'],
   vorlage: ['E-Mail-Vorlage', 'So wird der Text für die Rundmail aus den gewählten Bekanntmachungen gebaut.'],
   sicherung: ['Sicherung', 'Alle Daten und Anhänge sichern oder wiederherstellen, damit nichts verloren geht.'],
   konto: ['Konto', 'Passwort ändern und abmelden.'],
 };
+
+// [Schlüssel, Beschriftung, Symbol, Abschnittstitel davor, ohne Zähler]
+const NAV = [
+  ['heute', 'Heute', 'home'], ['aufgaben', 'Aufgaben', 'tasks'], ['ann', 'Bekanntmachungen', 'megaphone'], ['agenda', 'Ältestenbesprechung', 'meeting'],
+  ['themen', 'Themen und Artikel', 'book', 'Nachschlagen'], ['infos', 'Infos und Dokumente', 'folder'],
+  ['archiv', 'Archiv', 'archive', 'Verwaltung'], ['personen', 'Personen', 'people'], ['projekte', 'Projekte', 'briefcase'],
+  ['vorlage', 'E-Mail-Vorlage', 'mail', null, true], ['sicherung', 'Sicherung', 'shield', null, true], ['konto', 'Konto', 'user', null, true],
+];
+const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
@@ -39,8 +51,16 @@ export default function App() {
   const [view, setView] = useState('heute');
   const [openId, setOpenId] = useState(null);
   const [newType, setNewType] = useState(null);
-  const [filters, setFilters] = useState({ person: null, project: null });
+  const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toastItem, setToastItem] = useState(null);
+  const timer = useRef(null);
+
+  const toast = useCallback((t) => {
+    clearTimeout(timer.current);
+    setToastItem(t);
+    timer.current = setTimeout(() => setToastItem(null), t.action ? 8000 : 3500);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -65,6 +85,21 @@ export default function App() {
     setData({ people: b.people, projects: b.projects, tags: b.tags, template: b.template, cards });
   }, []);
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);
+
+  // Tastenkürzel: n = neu, / = Suche (nicht beim Tippen in Feldern)
+  const anyModal = !!(openId || newType || searching);
+  useEffect(() => {
+    if (!auth.user) return undefined;
+    const onKey = (e) => {
+      const el = e.target;
+      const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+      if (typing || anyModal || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === '/') { e.preventDefault(); setSearching(true); }
+      if (e.key === 'n') { e.preventDefault(); setNewType(TYPE_FOR_VIEW[view] || 'task'); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [auth.user, anyModal, view]);
 
   const logout = async () => {
     await api.post('/api/auth/logout').catch(() => {});
@@ -94,39 +129,32 @@ export default function App() {
     };
   }, [cards, data.people, data.projects]);
 
+  const actions = useActions({ reload, toast });
+
   if (auth.loading) return null;
   if (!auth.user) return <Login hasUsers={auth.hasUsers} onDone={checkAuth} />;
 
   const ctx = {
-    ...data, user: auth.user, reload, view, setView,
-    openCard: setOpenId, openNew: (t) => setNewType(t || 'task'),
-    filters, setFilters, logout,
+    ...data, user: auth.user, reload, view, setView, toast, actions,
+    openCard: setOpenId, openNew: (t) => setNewType(t || 'task'), openSearch: () => setSearching(true), logout,
   };
 
-  const NAV = [
-    ['heute', 'Heute'], ['aufgaben', 'Aufgaben'], ['ann', 'Bekanntmachungen'], ['agenda', 'Ältestenbesprechung'],
-    ['themen', 'Themen und Artikel', 'Nachschlagen'], ['infos', 'Infos und Dokumente'],
-    ['archiv', 'Archiv', 'Verwaltung'], ['personen', 'Personen'], ['projekte', 'Projekte'], ['vorlage', 'E-Mail-Vorlage', null, true], ['sicherung', 'Sicherung', null, true], ['konto', 'Konto', null, true],
-  ];
-  const typeForView = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
   const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, vorlage: Template, sicherung: Backup, konto: Account }[view];
   const [title, sub] = HEADS[view];
+  const newOfView = () => setNewType(TYPE_FOR_VIEW[view] || 'task');
 
   return (
     <Ctx.Provider value={ctx}>
       <div className="app">
         <div className="topbar">
-          <button className="iconbtn" aria-label="Menü öffnen" aria-expanded={menuOpen} aria-controls="seitenmenue" onClick={() => setMenuOpen(true)}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1C1F23" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          </button>
+          <IconButton icon="menu" label="Menü öffnen" onClick={() => setMenuOpen(true)} size={24} />
           <Logo size={32} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>Spandau-<span style={{ color: '#0E6B73' }}>Ost</span></div>
             <div className="muted small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
           </div>
-          <button className="iconbtn pri" aria-label="Neu erfassen" onClick={() => setNewType(typeForView[view] || 'task')}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-          </button>
+          <IconButton icon="search" label="Suchen" onClick={() => setSearching(true)} />
+          <IconButton icon="plus" label="Neu erfassen" tone="go" onClick={newOfView} size={22} />
         </div>
         {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
         <aside id="seitenmenue" className={`side ${menuOpen ? 'open' : ''}`}>
@@ -137,19 +165,19 @@ export default function App() {
               <div className="muted small" style={{ marginTop: 4 }}>Ältesten-Cockpit</div>
             </div>
           </div>
-          {NAV.map(([k, label, sep, nocount]) => (
+          {NAV.map(([k, label, icon, sep, nocount]) => (
             <div key={k}>
               {sep && <div className="sep">{sep}</div>}
               <button className={`nav ${view === k ? 'navon' : ''}`} onClick={() => { setView(k); setMenuOpen(false); }}>
-                <span>{label}</span>
-                {!nocount && (
+                <span className="navi"><Icon n={icon} size={20} />{label}</span>
+                {!nocount && counts[k] > 0 && (
                   <span className="chip" style={{ minHeight: 22, padding: '0 8px', background: view === k ? '#fff' : '#ECEBE6', color: view === k ? '#0B5258' : '#3D434B' }}>{counts[k]}</span>
                 )}
               </button>
             </div>
           ))}
           <div style={{ flex: 1 }} />
-          <div className="muted small" style={{ padding: '14px 12px 0', borderTop: '1px solid #E3E1DA', lineHeight: 1.5 }}>
+          <div className="muted small" style={{ padding: '14px 12px 0', borderTop: '1px solid #E3E1DA', lineHeight: 1.6 }}>
             Angemeldet als {auth.user.username}<br />
             <button className="link" onClick={logout}>Abmelden</button>
           </div>
@@ -160,12 +188,22 @@ export default function App() {
               <h1 className="ttl">{title}</h1>
               <p className="muted" style={{ marginTop: 4, fontSize: 15 }}>{sub}</p>
             </div>
-            <button className="btn pri hide-m" onClick={() => setNewType(typeForView[view] || 'task')}>+ Neu erfassen</button>
+            <div className="row hide-m" style={{ gap: 8 }}>
+              <button className="ib txt" onClick={() => setSearching(true)} aria-label="Suchen (Taste /)" title="Suchen (Taste /)"><Icon n="search" size={18} />Suchen <span className="kbd" aria-hidden="true">/</span></button>
+              <button className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={newOfView} aria-label="Neu erfassen (Taste n)" title="Neu erfassen (Taste n)"><Icon n="plus" size={20} />Neu erfassen</button>
+            </div>
           </header>
           <V />
         </main>
         {openId && <CardModal id={openId} onClose={() => setOpenId(null)} />}
         {newType && <NewModal initial={newType} onClose={() => setNewType(null)} />}
+        {searching && <Search onClose={() => setSearching(false)} />}
+        {toastItem && (
+          <div className="toast" role="status" aria-live="polite">
+            <span>{toastItem.text}</span>
+            {toastItem.action && <button onClick={() => { const f = toastItem.onAction; setToastItem(null); f?.(); }}>{toastItem.action}</button>}
+          </div>
+        )}
       </div>
     </Ctx.Provider>
   );

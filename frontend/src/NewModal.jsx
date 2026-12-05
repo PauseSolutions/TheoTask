@@ -1,38 +1,50 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
-import { useApp, PersonPicker, Tabs } from './ctx.jsx';
-import { addDays, today } from './util.js';
+import { useApp, PersonPicker, Chip } from './ctx.jsx';
+import { Icon, IconButton } from './icons.jsx';
+import { DateField, PRESETS } from './dates.jsx';
+import { parseQuick } from './quick.js';
+import { fmt, rel, diff, TEAL, BLUE, GREY } from './util.js';
 
-const TYPES = [['task', 'Aufgabe'], ['ann', 'Bekanntmachung'], ['agenda', 'Punkt für Ältestenbesprechung'], ['article', 'Artikel'], ['info', 'Info']];
+const TYPES = [['task', 'Aufgabe', 'tasks'], ['ann', 'Ansage', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
 const VIEW_FOR = { task: 'aufgaben', ann: 'ann', agenda: 'agenda', article: 'themen', info: 'infos' };
-const WHENS = [['Kein Datum', null], ['Morgen', 1], ['In 1 Woche', 7], ['In 2 Wochen', 14]];
+const NAME = { task: 'Aufgabe', ann: 'Bekanntmachung', agenda: 'Agendapunkt', article: 'Artikel', info: 'Info' };
 
+// Erfassung in einer Zeile: Text tippen, @Person, #Projekt, Datum in Worten, Enter.
 export default function NewModal({ initial, onClose }) {
-  const { projects, reload, setView, openCard } = useApp();
+  const { people, projects, reload, setView, openCard, toast } = useApp();
   const [type, setType] = useState(initial);
   const [text, setText] = useState('');
   const [who, setWho] = useState([]);
-  const [when, setWhen] = useState(null);
+  const [date, setDate] = useState(null);
+  const [dateTouched, setDateTouched] = useState(false);
   const [project, setProject] = useState(null);
+  const [more, setMore] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.focus(); }, []);
 
-  const label = { article: 'Link oder Titel', info: 'Name der Info', ann: 'Was muss angesagt werden?', agenda: 'Was soll besprochen werden?', task: 'Was soll erledigt werden?' }[type];
+  const parsed = useMemo(() => parseQuick(text, people, projects), [text, people, projects]);
+  const hasDate = type === 'task' || type === 'ann';
+  const effDate = hasDate ? (dateTouched ? date : parsed.date) : null;
+  const effWho = type === 'info' ? [] : [...new Set([...parsed.personIds, ...who])];
+  const effProject = type === 'task' ? (project ?? parsed.projectId) : null;
+  const title = type === 'article' || type === 'info' ? text.trim() : parsed.title;
+  const activeProjects = projects.filter((p) => !p.archived);
 
   async function save() {
-    const t = text.trim();
-    if (!t) return;
+    if (!title) return;
     setBusy(true); setErr('');
     try {
-      const body = { kind: type, title: t, person_ids: type === 'info' ? [] : who };
-      if (type === 'task') { body.project_id = project; if (when !== null) body.due_date = addDays(today(), when); }
-      if (type === 'ann' && when !== null) body.announce_date = addDays(today(), when);
-      if (type === 'article' && /^https?:\/\//.test(t)) body.url = t;
+      const body = { kind: type, title, person_ids: effWho };
+      if (type === 'task') { body.project_id = effProject; if (effDate) body.due_date = effDate; }
+      if (type === 'ann' && effDate) body.announce_date = effDate;
+      if (type === 'article' && /^https?:\/\//.test(title)) body.url = title;
       const card = await api.post('/api/cards', body);
       await reload();
-      setView(VIEW_FOR[type]);
       onClose();
-      openCard(card.id);
+      toast({ text: `${NAME[type]} angelegt`, action: 'Öffnen', onAction: () => { setView(VIEW_FOR[type]); openCard(card.id); } });
     } catch (e) {
       setErr(e.message);
     } finally {
@@ -40,30 +52,67 @@ export default function NewModal({ initial, onClose }) {
     }
   }
 
-  const activeProjects = projects.filter((p) => !p.archived);
+  const onKey = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
+    if (e.key === 'Escape') onClose();
+  };
+
   return (
-    <div className="overlay" style={{ zIndex: 30 }}>
-      <form className="dialog sm col" style={{ gap: 18, marginTop: 40 }} role="dialog" aria-label="Neu erfassen" onSubmit={(e) => { e.preventDefault(); save(); }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 20, fontWeight: 700 }}>Neu erfassen</h2><button type="button" className="btn" onClick={onClose}>Abbrechen</button></div>
-        <div className="row" style={{ gap: 6 }}><Tabs items={TYPES.map(([k, l]) => ({ key: k, label: l, on: type === k, onClick: () => setType(k) }))} /></div>
-        <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>
-          {label}
-          <input className="inp" autoFocus placeholder={type === 'article' ? 'wol.jw.org/…' : 'Kurz und knapp, Details später'} value={text} onChange={(e) => setText(e.target.value)} maxLength={500} />
-        </label>
-        {type === 'task' && activeProjects.length > 0 && (
-          <div><div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Projekt</div>
-            <div className="row" style={{ gap: 6 }}><Tabs items={activeProjects.map((p) => ({ key: p.id, label: p.name, on: project === p.id, onClick: () => setProject(project === p.id ? null : p.id) }))} /></div></div>
+    <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="dialog sm col" style={{ gap: 14, marginTop: 40, padding: 18 }} role="dialog" aria-label="Neu erfassen" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <div className="seg types" role="tablist" aria-label="Art der Karte" style={{ maxWidth: 'calc(100% - 52px)' }}>
+            {TYPES.map(([k, l, ic]) => (
+              <button key={k} type="button" role="tab" aria-selected={type === k} aria-label={l} title={l} className={type === k ? 'on' : ''} onClick={() => { setType(k); ref.current?.focus(); }}>
+                <Icon n={ic} size={18} /><span>{l}</span>
+              </button>
+            ))}
+          </div>
+          <IconButton icon="x" label="Schließen (Esc)" onClick={onClose} tone="flat" />
+        </div>
+
+        <div className="col" style={{ gap: 6 }}>
+          <input ref={ref} className="inp" style={{ fontSize: 18, minHeight: 56 }} aria-label="Titel" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
+            placeholder={type === 'article' ? 'Link von wol.jw.org oder jw.org einfügen' : type === 'info' ? 'Name der Info' : 'Was gibt’s? z. B. Hirtenbesuch Fam. K. @Björn morgen'} />
+          {(type === 'task' || type === 'ann' || type === 'agenda') && (
+            <div className="muted small" style={{ lineHeight: 1.6 }}>
+              <b>@</b>Person · {type === 'task' && <><b>#</b>Projekt · </>}<b>heute</b>, <b>morgen</b>, <b>Freitag</b>, <b>in 3 Tagen</b>, <b>24.12.</b> · <span className="kbd">Enter</span> speichert
+            </div>
+          )}
+        </div>
+
+        {(effWho.length > 0 || effProject || effDate) && (
+          <div className="row" style={{ gap: 8 }} aria-live="polite">
+            {effWho.map((id) => { const p = people.find((x) => x.id === id); return p && <Chip key={id} c={BLUE}><Icon n="user" size={14} />{p.name}</Chip>; })}
+            {effProject && <Chip c={TEAL}><Icon n="briefcase" size={14} />{projects.find((p) => p.id === effProject)?.name}</Chip>}
+            {effDate && <Chip c={diff(effDate) < 0 ? GREY : TEAL}><Icon n="calendar" size={14} />{fmt(effDate)} · {rel(diff(effDate))}</Chip>}
+          </div>
+        )}
+
+        {hasDate && !more && (
+          <DateField value={effDate} onChange={(v) => { setDate(v); setDateTouched(true); }} presets={type === 'ann' ? PRESETS.ann : PRESETS.follow} />
         )}
         {type !== 'info' && (
-          <div><div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>Beteiligte</div><PersonPicker value={who} onChange={setWho} /></div>
-        )}
-        {(type === 'task' || type === 'ann') && (
-          <div><div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{type === 'ann' ? 'Ansage am' : 'Wiedervorlage'}</div>
-            <div className="row" style={{ gap: 6 }}><Tabs items={WHENS.map(([l, n]) => ({ key: l, label: l, on: when === n, onClick: () => setWhen(n) }))} /></div></div>
+          <div>
+            <button type="button" className="link" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Weniger' : 'Beteiligte und Projekt wählen'}</button>
+            {more && (
+              <div className="col" style={{ gap: 14, marginTop: 10 }}>
+                <div><div className="lbl">Beteiligte</div><PersonPicker value={effWho} onChange={(ids) => setWho(ids)} /></div>
+                {type === 'task' && activeProjects.length > 0 && (
+                  <div><div className="lbl">Projekt</div>
+                    <div className="row" style={{ gap: 6 }}>
+                      {activeProjects.map((p) => <button key={p.id} type="button" className={`tab ${effProject === p.id ? 'tabon' : ''}`} onClick={() => setProject(effProject === p.id ? 0 : p.id)}>{p.name}</button>)}
+                    </div></div>
+                )}
+              </div>
+            )}
+          </div>
         )}
         {err && <div className="err" role="alert">{err}</div>}
-        <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn pri" type="submit" disabled={busy || !text.trim()}>Speichern</button></div>
-      </form>
+        <div className="row" style={{ justifyContent: 'flex-end' }}>
+          <button type="button" className="ib go txt" style={{ minHeight: 48, padding: '0 22px', fontSize: 15 }} disabled={busy || !title} onClick={save}><Icon n="check" size={20} />Speichern</button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, SectionTitle, Empty } from '../ctx.jsx';
+import { Icon, IconButton } from '../icons.jsx';
+import { SnoozeButton, PRESETS } from '../dates.jsx';
 import { WARN, BLUE, diff, fmt, rel, annKey, buildMail, thursdayOfWeek } from '../util.js';
 
 export default function Announcements() {
-  const { cards, template, reload, openCard, openNew, setView } = useApp();
+  const { cards, template, reload, openCard, openNew, setView, actions } = useApp();
   const [sel, setSel] = useState([]);
   const [msg, setMsg] = useState('');
   const [batch, setBatch] = useState(null);
@@ -48,8 +50,8 @@ export default function Announcements() {
             <p className="muted" style={{ fontSize: 14, marginTop: 2 }}>{selected.length ? `${selected.length} ausgewählt. Der Text unten ist fertig zum Einfügen in die E-Mail.` : 'Kreuze unten die Bekanntmachungen an, die in die E-Mail sollen.'}</p>
           </div>
           <div className="row" style={{ gap: 8 }}>
-            <button className="btn" onClick={() => setSel(open.filter((c) => c.mail_by).map((c) => c.id))}>Alle mit E-Mail wählen</button>
-            <button className="btn" onClick={() => setSel([])}>Auswahl leeren</button>
+            <button className="ib txt" onClick={() => setSel(open.filter((c) => c.mail_by).map((c) => c.id))}><Icon n="tasks" size={18} />Alle mit E-Mail</button>
+            <IconButton icon="x" label="Auswahl leeren" onClick={() => setSel([])} />
           </div>
         </div>
         {batch && (
@@ -62,7 +64,7 @@ export default function Announcements() {
           <>
             <textarea className="ta" readOnly aria-label="Erzeugter E-Mail-Text" style={{ minHeight: 220 }} value={mail} />
             <div className="row" style={{ gap: 12 }}>
-              <button className="btn pri" onClick={copyAndArchive}>Kopieren und als angesagt archivieren</button>
+              <button className="ib go txt" style={{ minHeight: 48, padding: '0 20px' }} onClick={copyAndArchive}><Icon n="mail" size={20} />Kopieren und als angesagt archivieren</button>
               <span className="err">{msg}</span>
               <button className="link" onClick={() => setView('vorlage')}>Vorlage anpassen</button>
             </div>
@@ -88,10 +90,12 @@ export default function Announcements() {
                   {c.mail_by && <div><div className="muted small" style={{ fontWeight: 600 }}>E-Mail bis</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{fmt(c.mail_by)}</div><div className="small" style={{ color: hot ? WARN[1] : '#5A616B' }}>{rel(diff(c.mail_by))}</div></div>}
                   <div><div className="muted small" style={{ fontWeight: 600 }}>Ansage am</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{c.announce_date ? fmt(c.announce_date) : 'offen'}</div>{c.announce_date && <div className="muted small">{rel(diff(c.announce_date))}</div>}</div>
                 </div>
-                <label className="row" style={{ gap: 8, minHeight: 44, fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73' }} />Für E-Mail
-                </label>
-                <button className="btn" onClick={async () => { await api.patch(`/api/cards/${c.id}`, { archived: true, done_on: thursdayOfWeek() }); await reload(); }}>Angesagt</button>
+                <div className="acts">
+                  <IconButton icon="mail" label={sel.includes(c.id) ? 'Aus der E-Mail nehmen' : 'In die E-Mail aufnehmen'} pressed={sel.includes(c.id)} onClick={() => toggle(c.id)} />
+                  <SnoozeButton value={c.mail_by} presets={PRESETS.mail} label="E-Mail bis" icon="clock" onPick={(d) => actions.setDate(c, 'mail_by', d)} />
+                  <SnoozeButton value={c.announce_date} presets={PRESETS.ann} label="Ansage am" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />
+                  <IconButton icon="check" tone="ok" label="Angesagt" onClick={() => actions.finish(c)} />
+                </div>
               </div>
             );
           })}

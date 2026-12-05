@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, SectionTitle, Empty } from '../ctx.jsx';
-import { TEAL, WARN, GREY, remaining, fmt } from '../util.js';
+import { Icon, IconButton } from '../icons.jsx';
+import { DateField, PRESETS } from '../dates.jsx';
+import { TEAL, WARN, GREY, remaining } from '../util.js';
 
 export default function Projects() {
   const { projects, cards, reload, setView } = useApp();
@@ -18,13 +20,9 @@ export default function Projects() {
         <div style={{ flex: '1 1 300px', minWidth: 0 }}>
           <input className="inp" aria-label="Projektname" defaultValue={p.name} maxLength={80} style={{ minHeight: 44, fontWeight: 600 }}
             onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) run(() => api.patch(`/api/projects/${p.id}`, { name: v })); else e.target.value = p.name; }} />
-          <div className="row" style={{ gap: 8, marginTop: 10 }}>
-            <label className="row" style={{ gap: 8, fontSize: 14, fontWeight: 600 }}>
-              Enddatum
-              <input type="date" className="inp" style={{ width: 'auto', minHeight: 40, fontSize: 15 }} value={p.end_date || ''}
-                onChange={(e) => run(() => api.patch(`/api/projects/${p.id}`, { end_date: e.target.value || null }))} />
-            </label>
-            {p.end_date && <button className="link" onClick={() => run(() => api.patch(`/api/projects/${p.id}`, { end_date: null }))}>Enddatum entfernen</button>}
+          <div style={{ marginTop: 12 }}>
+            <div className="lbl">Enddatum</div>
+            <DateField value={p.end_date} presets={PRESETS.end} onChange={(v) => run(() => api.patch(`/api/projects/${p.id}`, { end_date: v }))} />
           </div>
           <div className="row" style={{ gap: 8, marginTop: 10 }}>
             {r ? <Chip c={r.warn ? WARN : TEAL}>{r.text}</Chip> : <Chip c={GREY}>Ohne Enddatum</Chip>}
@@ -32,8 +30,8 @@ export default function Projects() {
           </div>
         </div>
         <div className="row" style={{ gap: 8 }}>
-          <button className="btn" onClick={() => setView('aufgaben')}>Zu den Aufgaben</button>
-          <button className="btn" onClick={() => run(() => api.patch(`/api/projects/${p.id}`, { archived: !p.archived }))}>{p.archived ? 'Wiederherstellen' : 'Archivieren'}</button>
+          <IconButton icon="tasks" label="Zu den Aufgaben" onClick={() => setView('aufgaben')} />
+          <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={() => run(() => api.patch(`/api/projects/${p.id}`, { archived: !p.archived }))} />
         </div>
       </div>
     );
@@ -49,10 +47,7 @@ export default function Projects() {
           <input className="inp" aria-label="Projektname" placeholder="z. B. Dienstkomitee" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
           <button className="btn pri" type="submit" style={{ flex: 'none' }}>Anlegen</button>
         </div>
-        <label className="row" style={{ gap: 10, fontSize: 14, fontWeight: 600 }}>
-          Enddatum (optional)
-          <input type="date" className="inp" style={{ width: 'auto', minHeight: 44 }} value={end} onChange={(e) => setEnd(e.target.value)} />
-        </label>
+        <div><div className="lbl">Enddatum (optional)</div><DateField value={end || null} presets={PRESETS.end} onChange={(v) => setEnd(v || '')} /></div>
         <p className="muted small" style={{ lineHeight: 1.5 }}>Ohne Enddatum läuft ein Projekt dauerhaft, zum Beispiel Ältestenschaft oder Dienstkomitee. Mit Enddatum zeigt TheoTask die Restzeit in Monaten und Tagen. Beides lässt sich jederzeit ändern.</p>
         {err && <div className="err" role="alert">{err}</div>}
       </form>
