@@ -1,0 +1,516 @@
+import express from 'express';
+import multer from 'multer';
+import ExcelJS from 'exceljs';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { migrate, pool, q, DEFAULT_TEMPLATE } from './db.js';
+import {
+  COOKIE, MIN_PASSWORD, parseCookies, hashPassword, verifyPassword, createSession, destroySession,
+  destroyOtherSessions, userFromToken, cleanupSessions, setSessionCookie, clearSessionCookie,
+  lockedFor, recordFail, recordSuccess,
+} from './auth.js';
+
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || '127.0.0.1'; // nie direkt ins Netz, davor sitzt nginx
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const DIST = path.resolve(here, '../../frontend/dist');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true, mode: 0o700 });
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 'loopback'); // X-Forwarded-For nur von nginx auf demselben Rechner
+
+// ---------- Sicherheits-Header
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+  );
+  if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+
+app.use(express.json({ limit: '1mb' }));
+
+// ---------- CSRF-Schutz: SameSite=Strict plus Pflicht-Header plus Origin-Prüfung bei Schreibzugriffen
+app.use('/api', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (req.get('x-requested-with') !== 'theotask') return res.status(403).json({ error: 'Anfrage abgelehnt.' });
+  const origin = req.get('origin');
+  if (origin) {
+    let ok = false;
+    try { ok = new URL(origin).host === req.get('host'); } catch { /* ungültig */ }
+    if (!ok) return res.status(403).json({ error: 'Anfrage abgelehnt.' });
+  }
+  next();
+});
+
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+const bad = (res, msg = 'Ungültige Eingabe.') => res.status(400).json({ error: msg });
+
+// ---------- Anmeldung
+app.get('/api/auth/status', wrap(async (req, res) => {
+  const [{ n }] = await q('SELECT count(*)::int AS n FROM users');
+  const token = parseCookies(req.headers.cookie)[COOKIE];
+  const user = await userFromToken(token);
+  res.json({ hasUsers: n > 0, user });
+}));
+
+app.post('/api/auth/login', wrap(async (req, res) => {
+  const username = String(req.body?.username || '').trim().toLowerCase().slice(0, 60);
+  const password = String(req.body?.password || '').slice(0, 500);
+  const keys = [`ip:${req.ip}`, `user:${username}`];
+  const wait = lockedFor(keys);
+  if (wait > 0) {
+    res.setHeader('Retry-After', Math.ceil(wait / 1000));
+    return res.status(429).json({ error: `Zu viele Versuche. Bitte in ${Math.ceil(wait / 60000)} Min. erneut versuchen.` });
+  }
+  const [u] = await q('SELECT id, username, password_hash FROM users WHERE username=$1', [username]);
+  const ok = await verifyPassword(password, u?.password_hash);
+  if (!u || !ok) {
+    recordFail(keys);
+    return res.status(401).json({ error: 'Benutzername oder Passwort falsch.' });
+  }
+  recordSuccess(keys);
+  const token = await createSession(u.id, req.ip);
+  await q('UPDATE users SET last_login=now() WHERE id=$1', [u.id]);
+  setSessionCookie(res, token);
+  res.json({ user: { id: u.id, username: u.username } });
+}));
+
+app.post('/api/auth/logout', wrap(async (req, res) => {
+  const token = parseCookies(req.headers.cookie)[COOKIE];
+  if (token) await destroySession(token);
+  clearSessionCookie(res);
+  res.json({ ok: true });
+}));
+
+// ---------- ab hier nur mit gültiger Sitzung
+app.use('/api', wrap(async (req, res, next) => {
+  const token = parseCookies(req.headers.cookie)[COOKIE];
+  const user = await userFromToken(token);
+  if (!user) return res.status(401).json({ error: 'Nicht angemeldet.' });
+  req.user = user;
+  req.token = token;
+  next();
+}));
+
+app.post('/api/auth/password', wrap(async (req, res) => {
+  const oldPw = String(req.body?.old || '');
+  const newPw = String(req.body?.new || '');
+  if (newPw.length < MIN_PASSWORD || newPw.length > 500) return bad(res, `Neues Passwort: mindestens ${MIN_PASSWORD} Zeichen.`);
+  const [u] = await q('SELECT password_hash FROM users WHERE id=$1', [req.user.id]);
+  if (!(await verifyPassword(oldPw, u.password_hash))) return res.status(403).json({ error: 'Altes Passwort falsch.' });
+  await q('UPDATE users SET password_hash=$2 WHERE id=$1', [req.user.id, await hashPassword(newPw)]);
+  await destroyOtherSessions(req.user.id, req.token);
+  res.json({ ok: true });
+}));
+
+// ---------- Hilfen für Eingaben
+const isId = (v) => Number.isInteger(v) && v > 0 && v < 2 ** 31;
+const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const text = (max) => (v) => (typeof v === 'string' && v.length <= max ? v : undefined);
+const oneOf = (...opts) => (v) => (opts.includes(v) ? v : undefined);
+const nullable = (fn, test) => (v) => (v === null ? null : fn(v));
+const date = (v) => (isDate(v) ? v : undefined);
+const bool = (v) => (typeof v === 'boolean' ? v : undefined);
+const id = (v) => (isId(v) ? v : undefined);
+
+const CARD_FIELDS = {
+  title: (v) => (typeof v === 'string' && v.trim() && v.length <= 500 ? v.trim() : undefined),
+  note: text(20000),
+  status: oneOf('offen', 'gefragt', 'zugesagt', 'erledigt'),
+  due_date: nullable(date),
+  announce_date: nullable(date),
+  mail_by: nullable(date),
+  channel: oneOf('Ansage', 'E-Mail und Ansage', 'E-Mail'),
+  ref: text(500),
+  url: text(2000),
+  rubric: oneOf('Listen', 'Anweisungen', 'Zugänge', 'Sicherheit', 'Finanzen'),
+  confidential: bool,
+  project_id: nullable(id),
+  archived: bool,
+  done_on: nullable(date),
+  converted: bool,
+};
+const KINDS = ['task', 'ann', 'agenda', 'article', 'info'];
+
+function pickFields(body, only) {
+  const out = {};
+  for (const [k, check] of Object.entries(CARD_FIELDS)) {
+    if (only && !only.includes(k)) continue;
+    if (!(k in (body || {}))) continue;
+    const v = check(body[k]);
+    if (v === undefined) throw Object.assign(new Error(`Ungültiges Feld: ${k}`), { status: 400 });
+    out[k] = v;
+  }
+  return out;
+}
+const idList = (v) => {
+  if (v === undefined) return undefined;
+  if (!Array.isArray(v) || v.length > 200 || !v.every(isId)) throw Object.assign(new Error('Ungültige Liste.'), { status: 400 });
+  return [...new Set(v)];
+};
+
+const CARD_SELECT = `
+  SELECT c.*,
+    COALESCE((SELECT json_agg(person_id ORDER BY person_id) FROM card_people WHERE card_id=c.id), '[]'::json) AS person_ids,
+    COALESCE((SELECT json_agg(tag_id ORDER BY tag_id) FROM card_tags WHERE card_id=c.id), '[]'::json) AS tag_ids,
+    (SELECT count(*)::int FROM attachments a WHERE a.card_id=c.id) AS attachment_count,
+    (SELECT count(*)::int FROM comments m WHERE m.card_id=c.id AND m.kind='comment') AS comment_count
+  FROM cards c`;
+
+async function cardById(id_, client = pool) {
+  const r = await client.query(`${CARD_SELECT} WHERE c.id=$1`, [id_]);
+  return r.rows[0] || null;
+}
+
+async function setLinks(client, cardId, table, col, ids) {
+  await client.query(`DELETE FROM ${table} WHERE card_id=$1`, [cardId]);
+  if (ids.length) await client.query(`INSERT INTO ${table}(card_id, ${col}) SELECT $1, unnest($2::int[])`, [cardId, ids]);
+}
+
+async function addHistory(client, cardId, msg) {
+  await client.query("INSERT INTO comments(card_id, kind, text) VALUES ($1,'history',$2)", [cardId, msg]);
+}
+const deDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) : 'keine');
+
+// ---------- Start-Daten
+app.get('/api/bootstrap', wrap(async (req, res) => {
+  const [people, projects, tags, tpl] = await Promise.all([
+    q('SELECT id, name, role, archived FROM people ORDER BY archived, lower(name)'),
+    q('SELECT id, name, kind, archived FROM projects ORDER BY archived, id'),
+    q('SELECT id, name FROM tags ORDER BY lower(name)'),
+    q("SELECT value FROM settings WHERE key='email_template'"),
+  ]);
+  res.json({ user: req.user, people, projects, tags, template: tpl[0]?.value || DEFAULT_TEMPLATE });
+}));
+
+// ---------- Personen
+const ROLES = oneOf('Ältester', 'DAG', 'Extern');
+const cleanName = (v) => (typeof v === 'string' && v.trim() && v.trim().length <= 80 ? v.trim() : undefined);
+app.post('/api/people', wrap(async (req, res) => {
+  const name = cleanName(req.body?.name);
+  const role = ROLES(req.body?.role || 'Ältester');
+  if (!name || !role) return bad(res);
+  const r = await q('INSERT INTO people(name, role) VALUES ($1,$2) RETURNING id, name, role, archived', [name, role]);
+  res.status(201).json(r[0]);
+}));
+app.patch('/api/people/:id', wrap(async (req, res) => {
+  const b = req.body || {};
+  const sets = [], vals = [Number(req.params.id)];
+  if ('name' in b) { const v = cleanName(b.name); if (!v) return bad(res); vals.push(v); sets.push(`name=$${vals.length}`); }
+  if ('role' in b) { const v = ROLES(b.role); if (!v) return bad(res); vals.push(v); sets.push(`role=$${vals.length}`); }
+  if ('archived' in b) { const v = bool(b.archived); if (v === undefined) return bad(res); vals.push(v); sets.push(`archived=$${vals.length}`); }
+  if (!sets.length) return bad(res);
+  const r = await q(`UPDATE people SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, role, archived`, vals);
+  r[0] ? res.json(r[0]) : res.status(404).json({ error: 'Nicht gefunden.' });
+}));
+
+// ---------- Projekte
+const KIND_P = oneOf('Dauerhaft', 'Einmalig');
+app.post('/api/projects', wrap(async (req, res) => {
+  const name = cleanName(req.body?.name);
+  const kind = KIND_P(req.body?.kind || 'Dauerhaft');
+  if (!name || !kind) return bad(res);
+  res.status(201).json((await q('INSERT INTO projects(name, kind) VALUES ($1,$2) RETURNING id, name, kind, archived', [name, kind]))[0]);
+}));
+app.patch('/api/projects/:id', wrap(async (req, res) => {
+  const b = req.body || {};
+  const sets = [], vals = [Number(req.params.id)];
+  if ('name' in b) { const v = cleanName(b.name); if (!v) return bad(res); vals.push(v); sets.push(`name=$${vals.length}`); }
+  if ('kind' in b) { const v = KIND_P(b.kind); if (!v) return bad(res); vals.push(v); sets.push(`kind=$${vals.length}`); }
+  if ('archived' in b) { const v = bool(b.archived); if (v === undefined) return bad(res); vals.push(v); sets.push(`archived=$${vals.length}`); }
+  if (!sets.length) return bad(res);
+  const r = await q(`UPDATE projects SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, kind, archived`, vals);
+  r[0] ? res.json(r[0]) : res.status(404).json({ error: 'Nicht gefunden.' });
+}));
+
+// ---------- Tags
+app.post('/api/tags', wrap(async (req, res) => {
+  const name = cleanName(req.body?.name);
+  if (!name || name.length > 40) return bad(res);
+  res.status(201).json((await q('INSERT INTO tags(name) VALUES ($1) RETURNING id, name', [name]))[0]);
+}));
+app.delete('/api/tags/:id', wrap(async (req, res) => {
+  await q('DELETE FROM tags WHERE id=$1', [Number(req.params.id)]);
+  res.json({ ok: true });
+}));
+
+// ---------- Karten
+app.get('/api/cards', wrap(async (req, res) => {
+  res.json(await q(`${CARD_SELECT} ORDER BY c.id`));
+}));
+
+app.get('/api/cards/:id', wrap(async (req, res) => {
+  const card = await cardById(Number(req.params.id));
+  if (!card) return res.status(404).json({ error: 'Nicht gefunden.' });
+  const [comments, attachments] = await Promise.all([
+    q('SELECT id, kind, text, created_at FROM comments WHERE card_id=$1 ORDER BY created_at DESC, id DESC', [card.id]),
+    q('SELECT id, filename, mime, size, created_at FROM attachments WHERE card_id=$1 ORDER BY id', [card.id]),
+  ]);
+  res.json({ ...card, comments, attachments });
+}));
+
+app.post('/api/cards', wrap(async (req, res) => {
+  const kind = req.body?.kind;
+  if (!KINDS.includes(kind)) return bad(res);
+  const f = pickFields(req.body);
+  if (!f.title) return bad(res, 'Titel fehlt.');
+  const personIds = idList(req.body.person_ids) || [];
+  const tagIds = idList(req.body.tag_ids) || [];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const cols = ['kind', ...Object.keys(f)];
+    const vals = [kind, ...Object.values(f)];
+    const r = await client.query(
+      `INSERT INTO cards(${cols.join(',')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(',')}) RETURNING id`,
+      vals
+    );
+    const cid = r.rows[0].id;
+    await setLinks(client, cid, 'card_people', 'person_id', personIds);
+    await setLinks(client, cid, 'card_tags', 'tag_id', tagIds);
+    if (kind === 'task') await addHistory(client, cid, 'Angelegt');
+    await client.query('COMMIT');
+    res.status(201).json(await cardById(cid));
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}));
+
+app.patch('/api/cards/:id', wrap(async (req, res) => {
+  const cid = Number(req.params.id);
+  const f = pickFields(req.body);
+  const personIds = idList(req.body?.person_ids);
+  const tagIds = idList(req.body?.tag_ids);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const before = (await client.query('SELECT * FROM cards WHERE id=$1 FOR UPDATE', [cid])).rows[0];
+    if (!before) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Nicht gefunden.' }); }
+    const keys = Object.keys(f);
+    if (keys.length) {
+      await client.query(
+        `UPDATE cards SET ${keys.map((k, i) => `${k}=$${i + 2}`).join(',')}, updated_at=now() WHERE id=$1`,
+        [cid, ...keys.map((k) => f[k])]
+      );
+    }
+    if (personIds) await setLinks(client, cid, 'card_people', 'person_id', personIds);
+    if (tagIds) await setLinks(client, cid, 'card_tags', 'tag_id', tagIds);
+    if (before.kind === 'task') {
+      if ('status' in f && f.status !== before.status) await addHistory(client, cid, `Stand: ${f.status[0].toUpperCase()}${f.status.slice(1)}`);
+      if ('due_date' in f && f.due_date !== before.due_date) await addHistory(client, cid, `Wiedervorlage: ${deDate(f.due_date)}`);
+      if ('archived' in f && f.archived !== before.archived) await addHistory(client, cid, f.archived ? 'Archiviert' : 'Wieder geöffnet');
+    }
+    await client.query('COMMIT');
+    res.json(await cardById(cid));
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}));
+
+// Mehrere Karten auf einmal archivieren oder zurückholen (z. B. nach dem Kopieren der E-Mail)
+app.post('/api/cards/bulk', wrap(async (req, res) => {
+  const ids = idList(req.body?.ids);
+  if (!ids || !ids.length) return bad(res);
+  const f = pickFields(req.body?.patch, ['archived', 'done_on']);
+  const keys = Object.keys(f);
+  if (!keys.length) return bad(res);
+  await q(
+    `UPDATE cards SET ${keys.map((k, i) => `${k}=$${i + 2}`).join(',')}, updated_at=now() WHERE id = ANY($1::int[])`,
+    [ids, ...keys.map((k) => f[k])]
+  );
+  res.json({ ok: true });
+}));
+
+// Agendapunkt wird zur Aufgabe
+app.post('/api/cards/:id/convert', wrap(async (req, res) => {
+  const cid = Number(req.params.id);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const src = (await client.query("SELECT * FROM cards WHERE id=$1 AND kind='agenda' FOR UPDATE", [cid])).rows[0];
+    if (!src) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Nicht gefunden.' }); }
+    if (src.converted) { await client.query('ROLLBACK'); return res.status(409).json({ error: 'Bereits angelegt.' }); }
+    const r = await client.query("INSERT INTO cards(kind, title, note) VALUES ('task', $1, $2) RETURNING id", [src.title, src.note]);
+    await client.query('INSERT INTO card_people(card_id, person_id) SELECT $1, person_id FROM card_people WHERE card_id=$2', [r.rows[0].id, cid]);
+    await addHistory(client, r.rows[0].id, 'Aus Ältestenbesprechung übernommen');
+    await client.query('UPDATE cards SET converted=true, updated_at=now() WHERE id=$1', [cid]);
+    await client.query('COMMIT');
+    res.status(201).json(await cardById(r.rows[0].id));
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}));
+
+app.delete('/api/cards/:id', wrap(async (req, res) => {
+  const cid = Number(req.params.id);
+  const files = await q('SELECT stored_name FROM attachments WHERE card_id=$1', [cid]);
+  await q('DELETE FROM cards WHERE id=$1', [cid]);
+  for (const f of files) fs.promises.unlink(path.join(UPLOAD_DIR, f.stored_name)).catch(() => {});
+  res.json({ ok: true });
+}));
+
+// ---------- Kommentare
+app.post('/api/cards/:id/comments', wrap(async (req, res) => {
+  const t = req.body?.text;
+  if (typeof t !== 'string' || !t.trim() || t.length > 5000) return bad(res);
+  const r = await q("INSERT INTO comments(card_id, kind, text) VALUES ($1,'comment',$2) RETURNING id, kind, text, created_at", [Number(req.params.id), t.trim()]);
+  res.status(201).json(r[0]);
+}));
+app.delete('/api/comments/:id', wrap(async (req, res) => {
+  await q("DELETE FROM comments WHERE id=$1 AND kind='comment'", [Number(req.params.id)]);
+  res.json({ ok: true });
+}));
+
+// ---------- Anhänge
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (req, file, cb) => cb(null, crypto.randomBytes(24).toString('hex')),
+  }),
+  limits: { fileSize: 25 * 1024 * 1024, files: 10 },
+});
+const SAFE_INLINE = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+const cleanFilename = (n) => Buffer.from(n, 'latin1').toString('utf8').replace(/[\x00-\x1f\\/]/g, '_').slice(0, 200) || 'Datei';
+
+app.post('/api/cards/:id/attachments', upload.array('files', 10), wrap(async (req, res) => {
+  const cid = Number(req.params.id);
+  const exists = await q('SELECT 1 FROM cards WHERE id=$1', [cid]);
+  if (!exists.length) {
+    for (const f of req.files || []) fs.promises.unlink(f.path).catch(() => {});
+    return res.status(404).json({ error: 'Nicht gefunden.' });
+  }
+  const out = [];
+  for (const f of req.files || []) {
+    const mime = SAFE_INLINE.has(f.mimetype) ? f.mimetype : 'application/octet-stream';
+    const r = await q(
+      'INSERT INTO attachments(card_id, filename, stored_name, mime, size) VALUES ($1,$2,$3,$4,$5) RETURNING id, filename, mime, size, created_at',
+      [cid, cleanFilename(f.originalname), f.filename, mime, f.size]
+    );
+    out.push(r[0]);
+  }
+  res.status(201).json(out);
+}));
+
+app.get('/api/attachments/:id', wrap(async (req, res) => {
+  const r = (await q('SELECT filename, stored_name, mime FROM attachments WHERE id=$1', [Number(req.params.id)]))[0];
+  if (!r) return res.status(404).json({ error: 'Nicht gefunden.' });
+  const inline = SAFE_INLINE.has(r.mime) && req.query.inline === '1';
+  res.setHeader('Content-Type', r.mime);
+  res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+  res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(r.filename)}`);
+  res.sendFile(path.join(UPLOAD_DIR, r.stored_name), (e) => { if (e && !res.headersSent) res.status(404).json({ error: 'Datei fehlt.' }); });
+}));
+
+app.delete('/api/attachments/:id', wrap(async (req, res) => {
+  const r = (await q('DELETE FROM attachments WHERE id=$1 RETURNING stored_name', [Number(req.params.id)]))[0];
+  if (r) fs.promises.unlink(path.join(UPLOAD_DIR, r.stored_name)).catch(() => {});
+  res.json({ ok: true });
+}));
+
+// ---------- Einstellungen: E-Mail-Vorlage
+app.put('/api/settings/email_template', wrap(async (req, res) => {
+  const { head, item, foot } = req.body || {};
+  if (![head, item, foot].every((v) => typeof v === 'string' && v.length <= 5000)) return bad(res);
+  await q("INSERT INTO settings(key, value) VALUES ('email_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ head, item, foot })]);
+  res.json({ head, item, foot });
+}));
+
+// ---------- Excel-Export der Aufgaben
+app.get('/api/export/tasks.xlsx', wrap(async (req, res) => {
+  const personId = req.query.person ? Number(req.query.person) : null;
+  const projectId = req.query.project ? Number(req.query.project) : null;
+  const split = req.query.split === '1';
+  const rows = await q(
+    `SELECT c.id, c.title, c.status, c.due_date, p.name AS project,
+       COALESCE((SELECT json_agg(pe.name ORDER BY pe.name) FROM card_people cp JOIN people pe ON pe.id=cp.person_id WHERE cp.card_id=c.id), '[]'::json) AS who,
+       COALESCE((SELECT json_agg(cp.person_id) FROM card_people cp WHERE cp.card_id=c.id), '[]'::json) AS who_ids
+     FROM cards c LEFT JOIN projects p ON p.id=c.project_id
+     WHERE c.kind='task' AND NOT c.archived
+     ORDER BY c.due_date NULLS LAST, c.id`
+  );
+  const filtered = rows.filter((r) => (!personId || r.who_ids.includes(personId)) && (!projectId || true));
+  const byProject = projectId ? (await q('SELECT id FROM cards WHERE kind=\'task\' AND project_id=$1', [projectId])).map((x) => x.id) : null;
+  const list = filtered.filter((r) => !byProject || byProject.includes(r.id));
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'TheoTask';
+  const stand = (s) => s[0].toUpperCase() + s.slice(1);
+  const addSheet = (name, data) => {
+    const ws = wb.addWorksheet(name.replace(/[\[\]:*?/\\]/g, ' ').slice(0, 31) || 'Aufgaben', { views: [{ state: 'frozen', ySplit: 1 }] });
+    ws.columns = [
+      { header: 'Projekt', key: 'project', width: 26 },
+      { header: 'Aufgabe', key: 'title', width: 56 },
+      { header: 'Zuständig', key: 'who', width: 28 },
+      { header: 'Stand', key: 'status', width: 14 },
+      { header: 'Wiedervorlage', key: 'due', width: 18, style: { numFmt: 'DD.MM.YYYY' } },
+    ];
+    for (const r of data) {
+      ws.addRow({ project: r.project || '', title: r.title, who: r.who.join(', '), status: stand(r.status), due: r.due_date ? new Date(r.due_date + 'T12:00:00') : null });
+    }
+    const head = ws.getRow(1);
+    head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    head.eachCell((c) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E6B73' } }; c.alignment = { vertical: 'middle' }; });
+    head.height = 24;
+    ws.eachRow((row, n) => { if (n > 1) row.alignment = { vertical: 'top', wrapText: true }; });
+    ws.autoFilter = { from: 'A1', to: 'E1' };
+    return ws;
+  };
+  addSheet('Alle', list);
+  if (split && !personId) {
+    const people = await q('SELECT id, name FROM people WHERE NOT archived ORDER BY lower(name)');
+    for (const p of people) {
+      const own = list.filter((r) => r.who_ids.includes(p.id));
+      if (own.length) addSheet(p.name, own);
+    }
+  }
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', 'attachment; filename="Aufgaben.xlsx"');
+  await wb.xlsx.write(res);
+  res.end();
+}));
+
+app.use('/api', (req, res) => res.status(404).json({ error: 'Nicht gefunden.' }));
+
+// ---------- Frontend (lokal aus einem Prozess; auf dem Server liefert nginx die Dateien aus)
+if (fs.existsSync(DIST)) {
+  app.use(express.static(DIST, { index: false, maxAge: '1h' }));
+  app.get('*', (req, res) => res.sendFile(path.join(DIST, 'index.html')));
+}
+
+// ---------- Fehler: keine Details nach außen
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.code === '23505') return res.status(409).json({ error: 'Gibt es schon.' });
+  if (err.code === '23503') return res.status(400).json({ error: 'Verweis ungültig.' });
+  if (err instanceof multer.MulterError) return res.status(413).json({ error: 'Datei zu groß oder zu viele Dateien.' });
+  if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large') return res.status(400).json({ error: 'Ungültige Anfrage.' });
+  if (err.status === 400) return res.status(400).json({ error: err.message });
+  console.error(err);
+  res.status(500).json({ error: 'Serverfehler.' });
+});
+
+await migrate();
+cleanupSessions().catch(() => {});
+setInterval(() => cleanupSessions().catch(() => {}), 3_600_000).unref();
+app.listen(PORT, HOST, () => console.log(`TheoTask läuft auf http://${HOST}:${PORT}`));

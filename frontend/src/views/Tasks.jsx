@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { api } from '../api.js';
+import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
+import { STATUS, WARN, GREY, BLUE, today, diff, dayLabel, fmt, addDays } from '../util.js';
+
+export default function Tasks() {
+  const { cards, people, projects, reload, openCard, openNew } = useApp();
+  const [person, setPerson] = useState(null);
+  const [project, setProject] = useState(null);
+  const [exp, setExp] = useState(false);
+  const [expPerson, setExpPerson] = useState(null);
+  const [split, setSplit] = useState(false);
+
+  const all = cards.filter((c) => c.kind === 'task' && !c.archived);
+  const activePeople = people.filter((p) => !p.archived);
+  const activeProjects = projects.filter((p) => !p.archived);
+  const filtered = all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project));
+  const sorted = [...filtered].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+  const groups = [
+    ['Überfällig und heute', sorted.filter((c) => c.due_date && diff(c.due_date) <= 0)],
+    ['Diese Woche', sorted.filter((c) => c.due_date && diff(c.due_date) > 0 && diff(c.due_date) <= 7)],
+    ['Später', sorted.filter((c) => c.due_date && diff(c.due_date) > 7)],
+    ['Ohne Wiedervorlage', sorted.filter((c) => !c.due_date)],
+  ].filter(([, l]) => l.length);
+  const pName = (id) => projects.find((p) => p.id === id)?.name;
+
+  const act = async (c, body) => { await api.patch(`/api/cards/${c.id}`, body); await reload(); };
+  const nach = (c) => act(c, { due_date: addDays(today(), 7) });
+  const finish = (c) => act(c, { status: 'erledigt', archived: true, done_on: today() });
+
+  const exportList = all.filter((c) => !expPerson || c.person_ids.includes(expPerson)).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+  const q = new URLSearchParams();
+  if (expPerson) q.set('person', expPerson);
+  if (split && !expPerson) q.set('split', '1');
+
+  return (
+    <>
+      <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn" onClick={() => setExp(!exp)}>{exp ? 'Export schließen' : 'Als Excel exportieren'}</button></div>
+      {exp && (
+        <section className="card col" style={{ padding: '18px 20px', gap: 14, borderColor: '#0E6B73' }}>
+          <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Aufgabenliste für Mitälteste</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Offene Aufgaben als Excel-Datei. Wähle, für wen die Liste gedacht ist.</p></div>
+          <div className="row" style={{ gap: 6 }}>
+            <Tabs items={[{ key: 'all', label: 'Alle', on: !expPerson, count: all.length, onClick: () => setExpPerson(null) },
+              ...activePeople.map((p) => ({ key: p.id, label: p.name, on: expPerson === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setExpPerson(p.id) }))]} />
+          </div>
+          {!expPerson && <label className="row" style={{ gap: 8, fontSize: 14 }}><input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} style={{ width: 20, height: 20, accentColor: '#0E6B73' }} />Zusätzlich ein Tabellenblatt je Person</label>}
+          <div style={{ overflowX: 'auto', border: '1px solid #E3E1DA', borderRadius: 10 }}>
+            <table className="xl"><thead><tr><th>Projekt</th><th>Aufgabe</th><th>Zuständig</th><th>Stand</th><th>Wiedervorlage</th></tr></thead>
+              <tbody>{exportList.map((c, i) => (
+                <tr key={c.id} style={{ background: i % 2 ? '#FAF9F6' : '#fff' }}><td>{pName(c.project_id)}</td><td style={{ fontWeight: 600 }}>{c.title}</td>
+                  <td>{c.person_ids.map((id) => people.find((p) => p.id === id)?.name).filter(Boolean).join(', ')}</td><td>{STATUS[c.status][0]}</td><td>{fmt(c.due_date)}</td></tr>))}
+                {exportList.length === 0 && <tr><td colSpan="5" className="muted">Keine offenen Aufgaben.</td></tr>}</tbody></table>
+          </div>
+          <div><a className="btn pri" href={`/api/export/tasks.xlsx?${q}`}>Excel herunterladen</a></div>
+        </section>
+      )}
+
+      {all.length === 0 && <Empty>Noch keine Aufgaben. <button className="link" onClick={() => openNew('task')}>Erste Aufgabe erfassen</button></Empty>}
+      {all.length > 0 && (
+        <>
+          <div className="row" style={{ gap: 8 }}>
+            <Tabs items={[{ key: 'all', label: 'Alle', on: !person, count: all.length, onClick: () => setPerson(null) },
+              ...activePeople.map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
+          </div>
+          {activeProjects.length > 0 && (
+            <div className="row" style={{ gap: 8 }}>
+              <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Projekt</span>
+              <Tabs items={[{ key: 'all', label: 'Alle', on: !project, count: all.length, onClick: () => setProject(null) },
+                ...activeProjects.map((p) => ({ key: p.id, label: p.name, on: project === p.id, count: all.filter((c) => c.project_id === p.id).length, onClick: () => setProject(p.id) }))]} />
+            </div>
+          )}
+        </>
+      )}
+      {groups.map(([label, list]) => (
+        <section key={label} className="col" style={{ gap: 10 }}>
+          <SectionTitle>{label} · {list.length}</SectionTitle>
+          {list.map((c) => {
+            const st = STATUS[c.status]; const hot = c.due_date && diff(c.due_date) <= 0;
+            return (
+              <div key={c.id} className="card row" style={{ padding: '14px 18px', justifyContent: 'space-between' }}>
+                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
+                  <button className="t" onClick={() => openCard(c.id)}>{c.title}</button>
+                  <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                    <Who ids={c.person_ids} />
+                    {c.project_id && <Chip c={BLUE}>{pName(c.project_id)}</Chip>}
+                    {c.person_ids.length === 0 && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
+                    <Chip c={st.slice(1)}>{st[0]}</Chip>
+                    <FilesChip n={c.attachment_count} />
+                    {c.due_date && <Chip c={hot ? WARN : GREY}>Wiedervorlage {dayLabel(c.due_date)}</Chip>}
+                  </div>
+                </div>
+                <div className="row" style={{ gap: 8 }}><button className="btn" onClick={() => nach(c)}>Nachgefasst, +7 Tage</button><button className="btn" onClick={() => finish(c)}>Erledigt</button></div>
+              </div>
+            );
+          })}
+        </section>
+      ))}
+    </>
+  );
+}

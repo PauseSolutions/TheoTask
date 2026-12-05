@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api.js';
+import { useApp, Chip } from '../ctx.jsx';
+import { BLUE, buildMail, today, addDays } from '../util.js';
+
+const DEFAULT = { head: 'Liebe Geschwister,\n\nhier die Ansagen für die kommende Zeit:', item: '• {titel}, Ansage am {ansage}\n{text}', foot: 'Herzliche Grüße' };
+
+export default function Template() {
+  const { template, reload, cards } = useApp();
+  const [t, setT] = useState(template || DEFAULT);
+  const [saved, setSaved] = useState('');
+  useEffect(() => { if (template) setT(template); }, [template]);
+
+  const sample = (() => {
+    const real = cards.filter((c) => c.kind === 'ann' && !c.archived).slice(0, 2);
+    return real.length ? real : [
+      { title: 'Beispiel einer Bekanntmachung', announce_date: addDays(today(), 7), mail_by: null, note: 'Ein Satz mit mehr Details.' },
+      { title: 'Noch ein Beispiel', announce_date: addDays(today(), 14), mail_by: null, note: '' },
+    ];
+  })();
+  const save = async () => { await api.put('/api/settings/email_template', t); await reload(); setSaved('Gespeichert.'); setTimeout(() => setSaved(''), 2500); };
+  const field = (k, label) => (
+    <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>{label}
+      <textarea className="ta" style={{ minHeight: 96 }} value={t[k]} maxLength={5000} onChange={(e) => setT({ ...t, [k]: e.target.value })} />
+    </label>
+  );
+  return (
+    <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
+      <section className="card col" style={{ flex: '1 1 380px', minWidth: 0, padding: 20, gap: 16 }}>
+        {field('head', 'Anfang der E-Mail')}
+        {field('item', 'Zeile je Bekanntmachung')}
+        {field('foot', 'Ende der E-Mail')}
+        <div>
+          <div className="muted small" style={{ fontWeight: 700, marginBottom: 8 }}>Platzhalter für die Zeile</div>
+          <div className="row" style={{ gap: 6 }}>{['{titel}', '{ansage}', '{mailbis}', '{text}'].map((p) => <Chip key={p} c={BLUE}>{p}</Chip>)}</div>
+          <p className="muted small" style={{ marginTop: 8, lineHeight: 1.5 }}>Leere Platzhalter fallen samt ihrer Zeile weg.</p>
+        </div>
+        <div className="row" style={{ gap: 10 }}>
+          <button className="btn pri" onClick={save}>Vorlage speichern</button>
+          <button className="btn" onClick={() => setT(DEFAULT)}>Standardvorlage laden</button>
+          <span className="muted small">{saved}</span>
+        </div>
+      </section>
+      <section className="card" style={{ flex: '1 1 380px', minWidth: 0, padding: 20, background: '#FAF9F6' }}>
+        <h2 style={{ fontSize: 17, fontWeight: 700 }}>Vorschau</h2>
+        <p className="muted small" style={{ margin: '2px 0 12px' }}>Mit {sample.length} aktuellen Bekanntmachungen</p>
+        <div style={{ whiteSpace: 'pre-wrap', fontSize: 15, lineHeight: 1.55 }}>{buildMail(t, sample)}</div>
+      </section>
+    </div>
+  );
+}

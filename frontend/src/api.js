@@ -1,0 +1,29 @@
+let onUnauthorized = () => {};
+export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
+
+async function req(method, url, body, form) {
+  const opts = { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'theotask' } };
+  if (form) opts.body = form;
+  else if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const r = await fetch(url, opts);
+  const isJson = (r.headers.get('content-type') || '').includes('json');
+  const data = isJson ? await r.json() : null;
+  if (!r.ok) {
+    if (r.status === 401 && !url.startsWith('/api/auth/')) onUnauthorized();
+    throw Object.assign(new Error(data?.error || 'Fehler'), { status: r.status });
+  }
+  return data;
+}
+
+export const api = {
+  get: (u) => req('GET', u),
+  post: (u, b) => req('POST', u, b ?? {}),
+  patch: (u, b) => req('PATCH', u, b),
+  put: (u, b) => req('PUT', u, b),
+  del: (u) => req('DELETE', u),
+  upload: (u, files) => {
+    const f = new FormData();
+    for (const file of files) f.append('files', file);
+    return req('POST', u, undefined, f);
+  },
+};
