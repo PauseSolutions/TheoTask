@@ -6,7 +6,7 @@ import { DateField, PRESETS } from './dates.jsx';
 import { parseQuick } from './quick.js';
 import { fmt, rel, diff, TEAL, BLUE, GREY } from './util.js';
 
-const TYPES = [['task', 'Aufgabe', 'tasks'], ['ann', 'Ansage', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
+const TYPES = [['task', 'Aufgabe', 'tasks'], ['ann', 'Bekanntmachung', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
 const VIEW_FOR = { task: 'aufgaben', ann: 'ann', agenda: 'agenda', article: 'themen', info: 'infos' };
 const NAME = { task: 'Aufgabe', ann: 'Bekanntmachung', agenda: 'Agendapunkt', article: 'Artikel', info: 'Info' };
 
