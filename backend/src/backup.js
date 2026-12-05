@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { pool } from './db.js';
-import { CARD_FIELDS, KINDS, ROLES, isId, isDate } from './validate.js';
+import { CARD_FIELDS, KINDS, ROLES, RUBRIC_ICONS as ICONS, isId, isDate } from './validate.js';
 
 const FORMAT = 'theotask-backup';
 const VERSION = 1;
@@ -31,7 +31,8 @@ async function snapshot() {
       people: await get('SELECT id, name, role, archived FROM people ORDER BY id'),
       projects: await get('SELECT id, name, end_date, archived FROM projects ORDER BY id'),
       tags: await get('SELECT id, name FROM tags ORDER BY id'),
-      cards: await get('SELECT id, kind, title, note, status, due_date, announce_date, mail_by, channel, ref, url, rubric, confidential, project_id, archived, done_on, converted, created_at, updated_at FROM cards ORDER BY id'),
+      rubrics: await get('SELECT id, name, icon, tone, position FROM rubrics ORDER BY id'),
+      cards: await get('SELECT id, kind, title, note, status, due_date, announce_date, mail_by, channel, ref, url, rubric_id, confidential, project_id, archived, done_on, converted, created_at, updated_at FROM cards ORDER BY id'),
       card_people: await get('SELECT card_id, person_id FROM card_people ORDER BY card_id, person_id'),
       card_tags: await get('SELECT card_id, tag_id FROM card_tags ORDER BY card_id, tag_id'),
       comments: await get('SELECT id, card_id, kind, text, created_at FROM comments ORDER BY id'),
@@ -145,7 +146,7 @@ function uniqueIds(rows, name) {
   return s;
 }
 
-const CARD_DEFAULTS = { note: '', status: 'offen', due_date: null, announce_date: null, mail_by: null, channel: 'Ansage', ref: '', url: '', rubric: 'Anweisungen', confidential: false, project_id: null, archived: false, done_on: null, converted: false };
+const CARD_DEFAULTS = { note: '', status: 'offen', due_date: null, announce_date: null, mail_by: null, channel: 'Ansage', ref: '', url: '', rubric_id: null, confidential: false, project_id: null, archived: false, done_on: null, converted: false };
 
 export function validate(d) {
   check(d && typeof d === 'object', 'leer');
@@ -168,9 +169,20 @@ export function validate(d) {
   const tagIds = uniqueIds(tags, 'tags');
   check(new Set(tags.map((t) => t.name)).size === tags.length, 'doppelte Tags');
 
+  const rubrics = (Array.isArray(d.rubrics) ? d.rubrics : []).map((r) => {
+    check(str(r.name, 40, 1) && ICONS.includes(r.icon) && Number.isInteger(r.tone) && r.tone >= 0 && r.tone <= 5, 'Rubrik ungültig');
+    return { id: r.id, name: r.name.trim(), icon: r.icon, tone: r.tone, position: Number.isInteger(r.position) ? r.position : 0 };
+  });
+
   const cards = list(d.cards, 'cards').map((c) => {
     check(KINDS.includes(c.kind), 'Kartenart ungültig');
     const out = { id: c.id, kind: c.kind, ...CARD_DEFAULTS };
+    // ältere Sicherungen: Rubrik stand als Text an der Karte
+    if (typeof c.rubric === 'string' && c.rubric.trim() && c.rubric_id === undefined) {
+      let r = rubrics.find((x) => x.name === c.rubric.trim().slice(0, 40));
+      if (!r) { r = { id: Math.max(0, ...rubrics.map((x) => (Number.isInteger(x.id) ? x.id : 0))) + 1, name: c.rubric.trim().slice(0, 40), icon: 'folder', tone: 5, position: rubrics.length + 1 }; rubrics.push(r); }
+      out.rubric_id = r.id;
+    }
     for (const [k, fn] of Object.entries(CARD_FIELDS)) {
       if (!(k in c)) continue;
       const v = fn(c[k]);
@@ -183,6 +195,9 @@ export function validate(d) {
     out.updated_at = when(c.updated_at);
     return out;
   });
+  const rubricIds = uniqueIds(rubrics, 'rubrics');
+  check(new Set(rubrics.map((r) => r.name)).size === rubrics.length, 'doppelte Rubriken');
+  for (const c of cards) check(c.rubric_id === null || rubricIds.has(c.rubric_id), 'Karte verweist auf unbekannte Rubrik');
   const cardIds = uniqueIds(cards, 'cards');
 
   const pairs = (rows, name, a, b, setB) => list(rows, name).map((r) => {
@@ -212,7 +227,7 @@ export function validate(d) {
     check(v && str(v.head, 5000) && str(v.item, 5000) && str(v.foot, 5000), 'E-Mail-Vorlage ungültig');
     template = { head: v.head, item: v.item, foot: v.foot };
   }
-  return { people, projects, tags, cards, card_people, card_tags, comments, attachments, template };
+  return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, template };
 }
 
 // ------------------------------------------------------------ Einspielen (ersetzt alle Daten)
@@ -251,16 +266,17 @@ export async function importBackup(zipPath, uploadDir) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query('TRUNCATE card_people, card_tags, comments, attachments, cards, people, projects, tags RESTART IDENTITY CASCADE');
+      await client.query('TRUNCATE card_people, card_tags, comments, attachments, cards, people, projects, tags, rubrics RESTART IDENTITY CASCADE');
       await bulk(client, 'people', [['id', 'int'], ['name', 'text'], ['role', 'text'], ['archived', 'boolean']], data.people);
       await bulk(client, 'projects', [['id', 'int'], ['name', 'text'], ['end_date', 'date'], ['archived', 'boolean']], data.projects);
       await bulk(client, 'tags', [['id', 'int'], ['name', 'text']], data.tags);
-      await bulk(client, 'cards', [['id', 'int'], ['kind', 'text'], ['title', 'text'], ['note', 'text'], ['status', 'text'], ['due_date', 'date'], ['announce_date', 'date'], ['mail_by', 'date'], ['channel', 'text'], ['ref', 'text'], ['url', 'text'], ['rubric', 'text'], ['confidential', 'boolean'], ['project_id', 'int'], ['archived', 'boolean'], ['done_on', 'date'], ['converted', 'boolean'], ['created_at', 'timestamptz'], ['updated_at', 'timestamptz']], data.cards);
+      await bulk(client, 'rubrics', [['id', 'int'], ['name', 'text'], ['icon', 'text'], ['tone', 'int'], ['position', 'int']], data.rubrics);
+      await bulk(client, 'cards', [['id', 'int'], ['kind', 'text'], ['title', 'text'], ['note', 'text'], ['status', 'text'], ['due_date', 'date'], ['announce_date', 'date'], ['mail_by', 'date'], ['channel', 'text'], ['ref', 'text'], ['url', 'text'], ['rubric_id', 'int'], ['confidential', 'boolean'], ['project_id', 'int'], ['archived', 'boolean'], ['done_on', 'date'], ['converted', 'boolean'], ['created_at', 'timestamptz'], ['updated_at', 'timestamptz']], data.cards);
       await bulk(client, 'card_people', [['card_id', 'int'], ['person_id', 'int']], data.card_people);
       await bulk(client, 'card_tags', [['card_id', 'int'], ['tag_id', 'int']], data.card_tags);
       await bulk(client, 'comments', [['id', 'int'], ['card_id', 'int'], ['kind', 'text'], ['text', 'text'], ['created_at', 'timestamptz']], data.comments);
       await bulk(client, 'attachments', [['id', 'int'], ['card_id', 'int'], ['filename', 'text'], ['stored_name', 'text'], ['mime', 'text'], ['size', 'bigint'], ['created_at', 'timestamptz']], keep);
-      for (const t of ['people', 'projects', 'tags', 'cards', 'comments', 'attachments']) {
+      for (const t of ['people', 'projects', 'tags', 'rubrics', 'cards', 'comments', 'attachments']) {
         await client.query(`SELECT setval(pg_get_serial_sequence('${t}', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM ${t}), 1), (SELECT COUNT(*) > 0 FROM ${t}))`);
       }
       if (data.template) {

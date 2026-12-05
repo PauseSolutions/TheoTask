@@ -12,8 +12,13 @@ export default function Tasks() {
   const [exp, setExp] = useState(false);
   const [expPerson, setExpPerson] = useState(null);
   const [split, setSplit] = useState(false);
+  const [showDone, setShowDone] = useState(false);
 
   const all = cards.filter((c) => c.kind === 'task' && !c.archived);
+  const doneAll = cards.filter((c) => c.kind === 'task' && c.archived);
+  const doneList = doneAll
+    .filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project))
+    .sort((a, b) => (b.done_on || '').localeCompare(a.done_on || '') || b.id - a.id);
   const activePeople = people.filter((p) => !p.archived);
   const activeProjects = projects.filter((p) => !p.archived);
   const filtered = all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project));
@@ -34,7 +39,9 @@ export default function Tasks() {
 
   return (
     <>
-      <div className="row" style={{ justifyContent: 'flex-end' }}><button className={`ib txt ${exp ? 'on' : ''}`} aria-expanded={exp} onClick={() => setExp(!exp)}><Icon n="download" size={18} />{exp ? 'Export schließen' : 'Als Excel exportieren'}</button></div>
+      <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+        <button className={`ib txt ${showDone ? 'on' : ''}`} aria-pressed={showDone} onClick={() => setShowDone(!showDone)}><Icon n="check" size={18} />{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen · ${doneAll.length}`}</button>
+        <button className={`ib txt ${exp ? 'on' : ''}`} aria-expanded={exp} onClick={() => setExp(!exp)}><Icon n="download" size={18} />{exp ? 'Export schließen' : 'Als Excel exportieren'}</button></div>
       {exp && (
         <section className="card col" style={{ padding: '18px 20px', gap: 14, borderColor: '#0E6B73' }}>
           <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Aufgabenliste für Mitälteste</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Offene Aufgaben als Excel-Datei. Wähle, für wen die Liste gedacht ist.</p></div>
@@ -102,6 +109,25 @@ export default function Tasks() {
           })}
         </section>
       ))}
+      {showDone && (
+        <section className="col" style={{ gap: 10 }}>
+          <SectionTitle>Erledigt · {doneList.length}</SectionTitle>
+          {doneList.length === 0 && <Empty>Noch nichts erledigt{person || project ? ' mit diesem Filter' : ''}.</Empty>}
+          {doneList.map((c) => (
+            <div key={c.id} className="card row" style={{ padding: '10px 14px 10px 18px', justifyContent: 'space-between', background: '#FAF9F6', flexWrap: 'nowrap' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <button className="t" style={{ fontSize: 15, color: '#3D434B', textDecoration: 'line-through', textDecorationColor: '#9AA0A8' }} onClick={() => openCard(c.id)}>{c.title}</button>
+                <div className="row" style={{ gap: 8, marginTop: 6 }}>
+                  <Who ids={c.person_ids} />
+                  {c.project_id && <Chip c={BLUE}>{pName(c.project_id)}</Chip>}
+                  <span className="muted small">Erledigt{c.done_on ? ` ${fmt(c.done_on)}` : ''}</span>
+                </div>
+              </div>
+              <IconButton icon="undo" label="Wieder öffnen" onClick={() => actions.reopen(c)} />
+            </div>
+          ))}
+        </section>
+      )}
     </>
   );
 }

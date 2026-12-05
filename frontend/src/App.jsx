@@ -49,7 +49,7 @@ const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', '
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
-  const [data, setData] = useState({ people: [], projects: [], tags: [], template: null, cards: [] });
+  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, cards: [] });
   const [view, setView] = useState('heute');
   const [openId, setOpenId] = useState(null);
   const [newType, setNewType] = useState(null);
@@ -84,7 +84,7 @@ export default function App() {
 
   const reload = useCallback(async () => {
     const [b, cards] = await Promise.all([api.get('/api/bootstrap'), api.get('/api/cards')]);
-    setData({ people: b.people, projects: b.projects, tags: b.tags, template: b.template, cards });
+    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, cards });
   }, []);
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);
 
@@ -105,7 +105,7 @@ export default function App() {
 
   const logout = async () => {
     await api.post('/api/auth/logout').catch(() => {});
-    setData({ people: [], projects: [], tags: [], template: null, cards: [] });
+    setData({ people: [], projects: [], tags: [], rubrics: [], template: null, cards: [] });
     setOpenId(null);
     setAuth((a) => ({ ...a, user: null }));
   };

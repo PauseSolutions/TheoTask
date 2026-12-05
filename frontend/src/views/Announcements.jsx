@@ -5,73 +5,87 @@ import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, PRESETS } from '../dates.jsx';
 import { WARN, BLUE, diff, fmt, rel, annKey, buildMail, thursdayOfWeek } from '../util.js';
 
-export default function Announcements() {
-  const { cards, template, reload, openCard, openNew, setView, actions } = useApp();
-  const [sel, setSel] = useState([]);
+// Kommt selten vor, deshalb nur auf Knopfdruck: Bekanntmachungen ankreuzen, Text kopieren, archivieren
+function MailDialog({ open, onClose }) {
+  const { template, reload, toast, setView } = useApp();
+  const [sel, setSel] = useState(() => open.filter((c) => c.mail_by).map((c) => c.id));
   const [msg, setMsg] = useState('');
-  const [batch, setBatch] = useState(null);
-
-  const open = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
   const selected = open.filter((c) => sel.includes(c.id));
   const mail = template ? buildMail(template, [...selected].sort((a, b) => (a.announce_date || '9999').localeCompare(b.announce_date || '9999'))) : '';
+  const toggle = (id) => setSel(sel.includes(id) ? sel.filter((i) => i !== id) : [...sel, id]);
+
+  async function copyAndArchive() {
+    const ids = selected.map((c) => c.id);
+    try { await navigator.clipboard.writeText(mail); } catch { setMsg('Kopieren nicht möglich. Text markieren, dann Strg+C. Es wurde nichts archiviert.'); return; }
+    const day = thursdayOfWeek();
+    await api.post('/api/cards/bulk', { ids, patch: { archived: true, done_on: day } });
+    await reload();
+    onClose();
+    toast({
+      text: `${ids.length} ${ids.length === 1 ? 'Bekanntmachung' : 'Bekanntmachungen'} kopiert und als angesagt am ${fmt(day)} archiviert`,
+      action: 'Rückgängig',
+      onAction: async () => { await api.post('/api/cards/bulk', { ids, patch: { archived: false, done_on: null } }); await reload(); },
+    });
+  }
+
+  return (
+    <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="dialog col" style={{ width: 760, gap: 16 }} role="dialog" aria-label="E-Mail-Text erzeugen" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+          <div><h2 style={{ fontSize: 20, fontWeight: 700 }}>E-Mail-Text erzeugen</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Wähle die Bekanntmachungen, der Text entsteht daneben.</p></div>
+          <IconButton icon="x" label="Schließen (Esc)" tone="flat" onClick={onClose} />
+        </div>
+        {open.length === 0 ? <Empty>Keine offenen Bekanntmachungen.</Empty> : (
+          <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
+            <div className="col" style={{ flex: '1 1 300px', minWidth: 0, gap: 8 }}>
+              <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="ib txt" onClick={() => setSel(open.filter((c) => c.mail_by).map((c) => c.id))}><Icon n="mail" size={16} />Mit E-Mail</button>
+                <button type="button" className="ib txt" onClick={() => setSel(open.map((c) => c.id))}>Alle</button>
+                <button type="button" className="ib txt" onClick={() => setSel([])}>Keine</button>
+              </div>
+              {open.map((c) => (
+                <label key={c.id} className="row" style={{ gap: 12, flexWrap: 'nowrap', padding: '10px 12px', border: '1px solid #E3E1DA', borderRadius: 12, cursor: 'pointer', background: sel.includes(c.id) ? '#E1F0F1' : '#fff' }}>
+                  <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73', flex: 'none' }} />
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{c.title}</span>
+                    <span className="muted small">{c.announce_date ? `Ansage ${fmt(c.announce_date)}` : 'Ansage offen'}{c.mail_by ? ` · E-Mail bis ${fmt(c.mail_by)}` : ''}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className="col" style={{ flex: '1.2 1 320px', minWidth: 0, gap: 10 }}>
+              {selected.length === 0
+                ? <div className="muted" style={{ padding: 24, border: '1px dashed #CFCCC1', borderRadius: 12, fontSize: 15, textAlign: 'center' }}>Hake links mindestens eine Bekanntmachung an.</div>
+                : <textarea className="ta" readOnly aria-label="Erzeugter E-Mail-Text" style={{ minHeight: 280 }} value={mail} />}
+              <button type="button" className="ib go txt" style={{ minHeight: 48 }} disabled={selected.length === 0} onClick={copyAndArchive}><Icon n="mail" size={20} />Kopieren und als angesagt archivieren</button>
+              {msg && <span className="err">{msg}</span>}
+              <p className="muted small" style={{ lineHeight: 1.5 }}>Der Text landet in der Zwischenablage. Die gewählten Bekanntmachungen gelten als angesagt am Donnerstag dieser Woche und wandern ins Archiv. Rückgängig geht gleich danach.</p>
+              <div><button type="button" className="link" onClick={() => { onClose(); setView('vorlage'); }}>Vorlage anpassen</button></div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function Announcements() {
+  const { cards, openCard, openNew, setView, actions } = useApp();
+  const [mailOpen, setMailOpen] = useState(false);
+
+  const open = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
   const groups = [
     ['Jetzt dran', open.filter((c) => diff(annKey(c)) <= 3)],
     ['In den nächsten Wochen', open.filter((c) => diff(annKey(c)) > 3 && diff(annKey(c)) <= 30)],
     ['Später', open.filter((c) => diff(annKey(c)) > 30)],
   ].filter(([, l]) => l.length);
 
-  const toggle = (id) => setSel(sel.includes(id) ? sel.filter((i) => i !== id) : [...sel, id]);
-
-  async function copyAndArchive() {
-    const ids = selected.map((c) => c.id);
-    try {
-      await navigator.clipboard.writeText(mail);
-    } catch {
-      setMsg('Kopieren nicht möglich. Text markieren, dann Strg+C. Es wurde nichts archiviert.');
-      return;
-    }
-    await api.post('/api/cards/bulk', { ids, patch: { archived: true, done_on: thursdayOfWeek() } });
-    setSel([]); setMsg('');
-    setBatch({ ids, day: thursdayOfWeek() });
-    await reload();
-  }
-  async function undo() {
-    await api.post('/api/cards/bulk', { ids: batch.ids, patch: { archived: false, done_on: null } });
-    setSel(batch.ids); setBatch(null);
-    await reload();
-  }
-
   return (
     <>
-      <section className="card col" style={{ padding: '18px 20px', gap: 12, borderColor: '#0E6B73' }}>
-        <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div>
-            <h2 style={{ fontSize: 17, fontWeight: 700 }}>E-Mail-Text erzeugen</h2>
-            <p className="muted" style={{ fontSize: 14, marginTop: 2 }}>{selected.length ? `${selected.length} ausgewählt. Der Text unten ist fertig zum Einfügen in die E-Mail.` : 'Kreuze unten die Bekanntmachungen an, die in die E-Mail sollen.'}</p>
-          </div>
-          <div className="row" style={{ gap: 8 }}>
-            <button className="ib txt" onClick={() => setSel(open.filter((c) => c.mail_by).map((c) => c.id))}><Icon n="tasks" size={18} />Alle mit E-Mail</button>
-            <IconButton icon="x" label="Auswahl leeren" onClick={() => setSel([])} />
-          </div>
-        </div>
-        {batch && (
-          <div className="banner row" style={{ justifyContent: 'space-between' }}>
-            <span style={{ flex: '1 1 300px' }}>{batch.ids.length} {batch.ids.length === 1 ? 'Bekanntmachung' : 'Bekanntmachungen'} kopiert und als angesagt am {fmt(batch.day)} archiviert. Der Text liegt in der Zwischenablage.</span>
-            <button className="btn" onClick={undo}>Rückgängig</button>
-          </div>
-        )}
-        {selected.length > 0 && (
-          <>
-            <textarea className="ta" readOnly aria-label="Erzeugter E-Mail-Text" style={{ minHeight: 220 }} value={mail} />
-            <div className="row" style={{ gap: 12 }}>
-              <button className="ib go txt" style={{ minHeight: 48, padding: '0 20px' }} onClick={copyAndArchive}><Icon n="mail" size={20} />Kopieren und als angesagt archivieren</button>
-              <span className="err">{msg}</span>
-              <button className="link" onClick={() => setView('vorlage')}>Vorlage anpassen</button>
-            </div>
-            <p className="muted small" style={{ lineHeight: 1.5 }}>Beim Kopieren landet der Text in der Zwischenablage. Die gewählten Bekanntmachungen gelten dann als angesagt am Donnerstag dieser Woche und verschwinden ins Archiv.</p>
-          </>
-        )}
-      </section>
+      <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+        <button type="button" className="ib txt" style={{ minHeight: 44 }} onClick={() => setMailOpen(true)}><Icon n="mail" size={18} />E-Mail-Text erzeugen</button>
+      </div>
+      {mailOpen && <MailDialog open={open} onClose={() => setMailOpen(false)} />}
 
       {open.length === 0 && <Empty>Keine offenen Bekanntmachungen. <button className="link" onClick={() => openNew('ann')}>Bekanntmachung erfassen</button></Empty>}
       {groups.map(([label, list]) => (
@@ -91,8 +105,7 @@ export default function Announcements() {
                   <div><div className="muted small" style={{ fontWeight: 600 }}>Ansage am</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{c.announce_date ? fmt(c.announce_date) : 'offen'}</div>{c.announce_date && <div className="muted small">{rel(diff(c.announce_date))}</div>}</div>
                 </div>
                 <div className="acts">
-                  <IconButton icon="mail" label={sel.includes(c.id) ? 'Aus der E-Mail nehmen' : 'In die E-Mail aufnehmen'} pressed={sel.includes(c.id)} onClick={() => toggle(c.id)} />
-                  <SnoozeButton value={c.mail_by} presets={PRESETS.mail} label="E-Mail bis" icon="clock" onPick={(d) => actions.setDate(c, 'mail_by', d)} />
+                  <SnoozeButton value={c.mail_by} presets={PRESETS.mail} label="E-Mail bis" icon="mail" onPick={(d) => actions.setDate(c, 'mail_by', d)} />
                   <SnoozeButton value={c.announce_date} presets={PRESETS.ann} label="Ansage am" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />
                   <IconButton icon="check" tone="ok" label="Angesagt" onClick={() => actions.finish(c)} />
                 </div>

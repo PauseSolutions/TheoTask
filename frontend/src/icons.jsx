@@ -11,6 +11,7 @@ const S = {
   chevL: <path d="M14.5 6l-6 6 6 6" />,
   chevR: <path d="M9.5 6l6 6-6 6" />,
   chevD: <path d="M6 9.5l6 6 6-6" />,
+  chevU: <path d="M6 14.5l6-6 6 6" />,
   trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5" />,
   undo: <path d="M9 7L4.5 11.5 9 16M5 11.5h8.5a5.5 5.5 0 010 11H12" />,
   home: <path d="M4 11l8-6.5 8 6.5v8.5H4zM10 19.5v-5h4v5" />,

@@ -1,47 +1,60 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
-import { useApp, PersonPicker, Chip } from './ctx.jsx';
+import { useApp, Chip } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
-import { DateField, PRESETS } from './dates.jsx';
+import CardFields, { Label } from './CardFields.jsx';
+import { FileTile } from './files.jsx';
 import { parseQuick } from './quick.js';
-import { fmt, rel, diff, TEAL, BLUE, GREY } from './util.js';
+import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY } from './util.js';
 
 const TYPES = [['task', 'Aufgabe', 'tasks'], ['ann', 'Bekanntmachung', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
 const VIEW_FOR = { task: 'aufgaben', ann: 'ann', agenda: 'agenda', article: 'themen', info: 'infos' };
 const NAME = { task: 'Aufgabe', ann: 'Bekanntmachung', agenda: 'Agendapunkt', article: 'Artikel', info: 'Info' };
+const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, project_id: null, announce_date: null, mail_by: null, channel: 'Ansage', ref: '', rubric_id: null, confidential: false };
 
-// Erfassung in einer Zeile: Text tippen, @Person, #Projekt, Datum in Worten, Enter.
+// Anlegen mit allen Details im selben Fenster: oben eine Zeile zum Tippen, darunter Beschreibung, Dateien und Felder.
 export default function NewModal({ initial, onClose }) {
   const { people, projects, reload, setView, openCard, toast } = useApp();
   const [type, setType] = useState(initial);
   const [text, setText] = useState('');
-  const [who, setWho] = useState([]);
-  const [date, setDate] = useState(null);
-  const [dateTouched, setDateTouched] = useState(false);
-  const [project, setProject] = useState(null);
-  const [more, setMore] = useState(false);
+  const [note, setNote] = useState('');
+  const [v, setV] = useState(EMPTY);
+  const [touched, setTouched] = useState({});
+  const [files, setFiles] = useState([]);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
   useEffect(() => { ref.current?.focus(); }, []);
 
   const parsed = useMemo(() => parseQuick(text, people, projects), [text, people, projects]);
-  const hasDate = type === 'task' || type === 'ann';
-  const effDate = hasDate ? (dateTouched ? date : parsed.date) : null;
-  const effWho = type === 'info' ? [] : [...new Set([...parsed.personIds, ...who])];
-  const effProject = type === 'task' ? (project ?? parsed.projectId) : null;
-  const title = type === 'article' || type === 'info' ? text.trim() : parsed.title;
-  const activeProjects = projects.filter((p) => !p.archived);
+  const plain = type === 'article' || type === 'info';
+  // Was in der Zeile erkannt wurde, gilt, solange man das Feld nicht selbst anfasst
+  const eff = {
+    ...v,
+    person_ids: type === 'info' ? [] : (touched.person_ids ? v.person_ids : [...new Set([...parsed.personIds, ...v.person_ids])]),
+    project_id: type === 'task' ? (touched.project_id ? v.project_id : (parsed.projectId ?? v.project_id)) : null,
+    due_date: type === 'task' ? (touched.due_date ? v.due_date : (parsed.date ?? v.due_date)) : null,
+    announce_date: type === 'ann' ? (touched.announce_date ? v.announce_date : (parsed.date ?? v.announce_date)) : null,
+  };
+  const title = plain ? text.trim() : parsed.title;
+  const change = (part) => { setV((o) => ({ ...o, ...part })); setTouched((o) => ({ ...o, ...Object.fromEntries(Object.keys(part).map((k) => [k, true])) })); };
 
   async function save() {
     if (!title) return;
     setBusy(true); setErr('');
     try {
-      const body = { kind: type, title, person_ids: effWho };
-      if (type === 'task') { body.project_id = effProject; if (effDate) body.due_date = effDate; }
-      if (type === 'ann' && effDate) body.announce_date = effDate;
-      if (type === 'article' && /^https?:\/\//.test(title)) body.url = title;
+      const body = { kind: type, title, note, person_ids: eff.person_ids };
+      if (type === 'task') {
+        body.project_id = eff.project_id; body.status = eff.status;
+        if (eff.due_date) body.due_date = eff.due_date;
+        if (eff.status === 'erledigt') { body.archived = true; body.done_on = new Date().toISOString().slice(0, 10); }
+      }
+      if (type === 'ann') { body.announce_date = eff.announce_date; body.mail_by = eff.mail_by; body.channel = eff.channel; }
+      if (type === 'agenda') body.ref = eff.ref;
+      if (type === 'article') { body.tag_ids = eff.tag_ids; if (/^https?:\/\//.test(title)) body.url = title; }
+      if (type === 'info') { body.rubric_id = eff.rubric_id; body.confidential = eff.confidential; }
       const card = await api.post('/api/cards', body);
+      if (files.length) await api.upload(`/api/cards/${card.id}/attachments`, files);
       await reload();
       onClose();
       toast({ text: `${NAME[type]} angelegt`, action: 'Öffnen', onAction: () => { setView(VIEW_FOR[type]); openCard(card.id); } });
@@ -56,11 +69,12 @@ export default function NewModal({ initial, onClose }) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
     if (e.key === 'Escape') onClose();
   };
+  const addFiles = (e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) setFiles((o) => [...o, ...f]); };
 
   return (
     <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="dialog sm col" style={{ gap: 14, marginTop: 40, padding: 18 }} role="dialog" aria-label="Neu erfassen" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+      <div className="dialog" role="dialog" aria-label="Neu erfassen" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginBottom: 14, gap: 8 }}>
           <div className="seg types" role="tablist" aria-label="Art der Karte" style={{ maxWidth: 'calc(100% - 52px)' }}>
             {TYPES.map(([k, l, ic]) => (
               <button key={k} type="button" role="tab" aria-selected={type === k} aria-label={l} title={l} className={type === k ? 'on' : ''} onClick={() => { setType(k); ref.current?.focus(); }}>
@@ -71,46 +85,52 @@ export default function NewModal({ initial, onClose }) {
           <IconButton icon="x" label="Schließen (Esc)" onClick={onClose} tone="flat" />
         </div>
 
-        <div className="col" style={{ gap: 6 }}>
-          <input ref={ref} className="inp" style={{ fontSize: 18, minHeight: 56 }} aria-label="Titel" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-            placeholder={type === 'article' ? 'Link von wol.jw.org oder jw.org einfügen' : type === 'info' ? 'Name der Info' : 'Was gibt’s? z. B. Hirtenbesuch Fam. K. @Björn morgen'} />
-          {(type === 'task' || type === 'ann' || type === 'agenda') && (
-            <div className="muted small" style={{ lineHeight: 1.6 }}>
-              <b>@</b>Person · {type === 'task' && <><b>#</b>Projekt · </>}<b>heute</b>, <b>morgen</b>, <b>Freitag</b>, <b>in 3 Tagen</b>, <b>24.12.</b> · <span className="kbd">Enter</span> speichert
-            </div>
-          )}
+        <input ref={ref} className="inp" style={{ fontSize: 22, fontWeight: 700, minHeight: 56 }} aria-label="Titel" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
+          placeholder={type === 'article' ? 'Link von wol.jw.org oder jw.org einfügen' : type === 'info' ? 'Name der Info' : 'Was gibt’s? z. B. Hirtenbesuch Fam. K. @Björn morgen'} />
+        <div className="muted small" style={{ lineHeight: 1.7, margin: '6px 0 14px' }}>
+          {!plain && <><b>@</b>Person · {type === 'task' && <><b>#</b>Projekt · </>}<b>heute</b>, <b>morgen</b>, <b>Freitag</b>, <b>in 3 Tagen</b>, <b>24.12.</b> werden erkannt · </>}
+          <span className="kbd">Enter</span> speichert, alles Weitere darunter ist optional
         </div>
 
-        {(effWho.length > 0 || effProject || effDate) && (
-          <div className="row" style={{ gap: 8 }} aria-live="polite">
-            {effWho.map((id) => { const p = people.find((x) => x.id === id); return p && <Chip key={id} c={BLUE}><Icon n="user" size={14} />{p.name}</Chip>; })}
-            {effProject && <Chip c={TEAL}><Icon n="briefcase" size={14} />{projects.find((p) => p.id === effProject)?.name}</Chip>}
-            {effDate && <Chip c={diff(effDate) < 0 ? GREY : TEAL}><Icon n="calendar" size={14} />{fmt(effDate)} · {rel(diff(effDate))}</Chip>}
+        {(eff.person_ids.length > 0 || eff.project_id || eff.due_date || eff.announce_date) && !plain && (
+          <div className="row" style={{ gap: 8, marginBottom: 14 }} aria-live="polite">
+            {eff.person_ids.map((id) => { const p = people.find((x) => x.id === id); return p && <Chip key={id} c={BLUE}><Icon n="user" size={14} />{p.name}</Chip>; })}
+            {eff.project_id && <Chip c={TEAL}><Icon n="briefcase" size={14} />{projects.find((p) => p.id === eff.project_id)?.name}</Chip>}
+            {(eff.due_date || eff.announce_date) && <Chip c={diff(eff.due_date || eff.announce_date) < 0 ? GREY : TEAL}><Icon n="calendar" size={14} />{fmt(eff.due_date || eff.announce_date)} · {rel(diff(eff.due_date || eff.announce_date))}</Chip>}
           </div>
         )}
 
-        {hasDate && !more && (
-          <DateField value={effDate} onChange={(v) => { setDate(v); setDateTouched(true); }} presets={type === 'ann' ? PRESETS.ann : PRESETS.follow} />
-        )}
-        {type !== 'info' && (
-          <div>
-            <button type="button" className="link" onClick={() => setMore(!more)} aria-expanded={more}>{more ? 'Weniger' : 'Beteiligte und Projekt wählen'}</button>
-            {more && (
-              <div className="col" style={{ gap: 14, marginTop: 10 }}>
-                <div><div className="lbl">Beteiligte</div><PersonPicker value={effWho} onChange={(ids) => setWho(ids)} /></div>
-                {type === 'task' && activeProjects.length > 0 && (
-                  <div><div className="lbl">Projekt</div>
-                    <div className="row" style={{ gap: 6 }}>
-                      {activeProjects.map((p) => <button key={p.id} type="button" className={`tab ${effProject === p.id ? 'tabon' : ''}`} onClick={() => setProject(effProject === p.id ? 0 : p.id)}>{p.name}</button>)}
-                    </div></div>
-                )}
-              </div>
-            )}
+        <div className="row" style={{ alignItems: 'flex-start', gap: 30 }}>
+          <div className="col" style={{ flex: '2 1 380px', minWidth: 0, gap: 22 }}>
+            <div>
+              <Label icon="edit">{type === 'ann' ? 'Text der Bekanntmachung' : 'Beschreibung und Notizen'}</Label>
+              <textarea className="ta" style={{ minHeight: 110 }} placeholder="Notiz hinzufügen …" value={note} onChange={(e) => setNote(e.target.value)} maxLength={20000} />
+            </div>
+            <div>
+              <Label icon="paperclip">Anhänge</Label>
+              {files.map((f, i) => (
+                <div key={`${f.name}${i}`} className="row" style={{ justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: '1px solid #EEECE6', flexWrap: 'nowrap' }}>
+                  <span className="row" style={{ gap: 12, minWidth: 0, flexWrap: 'nowrap' }}>
+                    <FileTile name={f.name} mime={f.type} size={38} />
+                    <span style={{ minWidth: 0 }}><span style={{ display: 'block', fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{f.name}</span><span className="muted small">{fmtSize(f.size)}</span></span>
+                  </span>
+                  <IconButton icon="x" label="Entfernen" tone="flat" onClick={() => setFiles((o) => o.filter((_, j) => j !== i))} />
+                </div>
+              ))}
+              <label className="ib txt" style={{ minHeight: 44, marginTop: files.length ? 10 : 0, cursor: 'pointer' }}>
+                <Icon n="upload" size={18} />Datei anhängen
+                <input type="file" multiple onChange={addFiles} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+              </label>
+            </div>
           </div>
-        )}
-        {err && <div className="err" role="alert">{err}</div>}
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
-          <button type="button" className="ib go txt" style={{ minHeight: 48, padding: '0 22px', fontSize: 15 }} disabled={busy || !title} onClick={save}><Icon n="check" size={20} />Speichern</button>
+          <div style={{ flex: '1 1 270px', minWidth: 0 }}>
+            <CardFields kind={type} v={eff} onChange={change} />
+          </div>
+        </div>
+
+        {err && <div className="err" role="alert" style={{ marginTop: 12 }}>{err}</div>}
+        <div className="row" style={{ justifyContent: 'flex-end', marginTop: 22 }}>
+          <button type="button" className="ib go txt" style={{ minHeight: 48, padding: '0 24px', fontSize: 15 }} disabled={busy || !title} onClick={save}><Icon n="check" size={20} />Speichern</button>
         </div>
       </div>
     </div>

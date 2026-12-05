@@ -22,6 +22,15 @@ CREATE TABLE IF NOT EXISTS tags (
   name text NOT NULL UNIQUE
 );
 
+-- Rubriken für Infos: frei anlegen, umbenennen, löschen, sortieren
+CREATE TABLE IF NOT EXISTS rubrics (
+  id serial PRIMARY KEY,
+  name text NOT NULL UNIQUE,
+  icon text NOT NULL DEFAULT 'folder',
+  tone int NOT NULL DEFAULT 0,                     -- 0 bis 5: Farbe aus der Palette
+  position int NOT NULL DEFAULT 0
+);
+
 -- Eine Tabelle für alle Kartenarten: task | ann | agenda | article | info
 CREATE TABLE IF NOT EXISTS cards (
   id serial PRIMARY KEY,
@@ -35,7 +44,7 @@ CREATE TABLE IF NOT EXISTS cards (
   channel text NOT NULL DEFAULT 'Ansage',          -- Bekanntmachung: Ansage | E-Mail und Ansage | E-Mail
   ref text NOT NULL DEFAULT '',                    -- Agenda: Bezug
   url text NOT NULL DEFAULT '',                    -- Artikel: Link
-  rubric text NOT NULL DEFAULT 'Anweisungen',      -- Info: Rubrik
+  rubric_id int REFERENCES rubrics(id) ON DELETE SET NULL,  -- Info: Rubrik (leer = ohne Rubrik)
   confidential boolean NOT NULL DEFAULT false,     -- Info: vertraulich
   project_id int REFERENCES projects(id) ON DELETE SET NULL,
   archived boolean NOT NULL DEFAULT false,
@@ -45,6 +54,23 @@ CREATE TABLE IF NOT EXISTS cards (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS cards_kind_idx ON cards(kind, archived);
+
+-- Umstellung älterer Datenbanken: feste Rubrik-Namen werden zu eigenen Rubriken
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS rubric_id int REFERENCES rubrics(id) ON DELETE SET NULL;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'cards' AND column_name = 'rubric') THEN
+    INSERT INTO rubrics(name, icon, tone, position)
+      SELECT r,
+        CASE r WHEN 'Listen' THEN 'list' WHEN 'Anweisungen' THEN 'book' WHEN 'Zugänge' THEN 'key' WHEN 'Sicherheit' THEN 'shield' WHEN 'Finanzen' THEN 'wallet' ELSE 'folder' END,
+        CASE r WHEN 'Listen' THEN 0 WHEN 'Anweisungen' THEN 1 WHEN 'Zugänge' THEN 3 WHEN 'Sicherheit' THEN 2 WHEN 'Finanzen' THEN 4 ELSE 5 END,
+        CASE r WHEN 'Listen' THEN 1 WHEN 'Anweisungen' THEN 2 WHEN 'Zugänge' THEN 3 WHEN 'Sicherheit' THEN 4 WHEN 'Finanzen' THEN 5 ELSE 9 END
+      FROM (SELECT DISTINCT rubric AS r FROM cards WHERE kind = 'info') x
+      ON CONFLICT (name) DO NOTHING;
+    UPDATE cards c SET rubric_id = (SELECT id FROM rubrics WHERE name = c.rubric) WHERE c.kind = 'info';
+    ALTER TABLE cards DROP COLUMN rubric;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS card_people (
   card_id int NOT NULL REFERENCES cards(id) ON DELETE CASCADE,

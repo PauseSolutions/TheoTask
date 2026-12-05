@@ -18,7 +18,7 @@ export const CARD_FIELDS = {
   channel: oneOf('Ansage', 'E-Mail und Ansage', 'E-Mail'),
   ref: text(500),
   url: text(2000),
-  rubric: oneOf('Listen', 'Anweisungen', 'Zugänge', 'Sicherheit', 'Finanzen'),
+  rubric_id: nullable(id),
   confidential: bool,
   project_id: nullable(id),
   archived: bool,
@@ -26,4 +26,5 @@ export const CARD_FIELDS = {
   converted: bool,
 };
 export const KINDS = ['task', 'ann', 'agenda', 'article', 'info'];
-export const ROLES = ['Ältester', 'DAG', 'Ohne Amt'];
+export const RUBRIC_ICONS = ['list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'briefcase', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
+export const ROLES =['Ältester', 'DAG', 'Ohne Amt'];

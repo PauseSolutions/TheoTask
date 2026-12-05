@@ -106,6 +106,7 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 .ghost{border:1px solid transparent;border-radius:10px;background:transparent;font-size:17px;font-weight:700;min-height:44px;padding:0 10px;width:100%;min-width:0}
 .ghost:hover{background:#F4F3EF}.ghost:focus{outline:0;background:#fff;border-color:#0E6B73;box-shadow:0 0 0 3px #CDE6E8}
 .srctile{flex:none;width:36px;height:36px;border-radius:10px;background:#0E6B73;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.01em}
+.note{background:#FFFBEA;border-color:#EADFB0}
 .ttl{font-size:28px;font-weight:700;letter-spacing:-0.02em}
 .topbar,.scrim{display:none}
 .iconbtn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid #CFCCC1;background:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0}

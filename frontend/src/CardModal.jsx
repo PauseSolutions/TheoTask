@@ -2,17 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { useApp, Chip, PersonPicker, Tabs } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
-import { DateField, PRESETS } from './dates.jsx';
+import CardFields, { Label } from './CardFields.jsx';
 import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
 
 const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Punkt für die Ältestenbesprechung'], article: ['book', 'Artikel'], info: ['folder', 'Info'] };
-const RUBRICS = ['Listen', 'Anweisungen', 'Zugänge', 'Sicherheit', 'Finanzen'];
-const CHANNELS = ['Ansage', 'E-Mail und Ansage', 'E-Mail'];
 const FINISH = { task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' };
-
-const Label = ({ icon, children }) => (
-  <div className="lbl" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{icon && <Icon n={icon} size={14} />}{children}</div>
-);
 
 export default function CardModal({ id, onClose }) {
   const { projects, tags, reload, setView, actions } = useApp();
@@ -51,6 +45,15 @@ export default function CardModal({ id, onClose }) {
     if (Object.keys(body).length) patch(body);
   };
   const close = async () => { saveText(); onClose(); };
+  const refTimer = useRef(null);
+  const onField = (part) => {
+    if ('status' in part) { patch({ status: part.status, archived: part.status === 'erledigt', done_on: part.status === 'erledigt' ? today() : null }); return; }
+    if ('ref' in part) { // Tippen: erst nach kurzer Pause speichern
+      setC((o) => ({ ...o, ref: part.ref })); clearTimeout(refTimer.current);
+      refTimer.current = setTimeout(() => patch({ ref: part.ref }), 700); return;
+    }
+    patch(part);
+  };
   const archivable = ['task', 'ann', 'agenda'].includes(c.kind);
   const del = () => run(async () => { await api.del(`/api/cards/${id}`); onClose(); });
   const addFiles = (e) => {
@@ -167,71 +170,11 @@ export default function CardModal({ id, onClose }) {
             )}
           </div>
 
-          <div className="col" style={{ flex: '1 1 270px', minWidth: 0, gap: 22 }}>
-            {c.kind !== 'info' && (
-              <div>
-                <Label icon="people">Beteiligte</Label>
-                <PersonPicker value={c.person_ids} onChange={(ids) => patch({ person_ids: ids })} />
-              </div>
-            )}
-
-            {c.kind === 'article' && (
-              <div>
-                <Label icon="tag">Tags</Label>
-                {tags.length === 0 && <p className="muted" style={{ fontSize: 14 }}>Noch keine Tags. Lege sie unter Themen und Artikel an.</p>}
-                <div className="row" style={{ gap: 6 }}>
-                  <Tabs items={tags.map((t) => { const on = c.tag_ids.includes(t.id); return { key: t.id, label: t.name, on, onClick: () => patch({ tag_ids: on ? c.tag_ids.filter((i) => i !== t.id) : [...c.tag_ids, t.id] }) }; })} />
-                </div>
-                <div style={{ marginTop: 6 }}><button className="link" onClick={() => { setView('themen'); onClose(); }}>Tags verwalten</button></div>
-              </div>
-            )}
-
-            {c.kind === 'task' && (
-              <>
-                <div>
-                  <Label icon="repeat">Stand</Label>
-                  <div className="seg" role="group" aria-label="Stand" style={{ flexWrap: 'wrap' }}>
-                    {Object.keys(STATUS).map((s) => (
-                      <button key={s} type="button" className={c.status === s ? 'on' : ''} aria-pressed={c.status === s} onClick={() => patch({ status: s, archived: s === 'erledigt', done_on: s === 'erledigt' ? today() : null })}>{STATUS[s][0]}</button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <Label icon="clock">Wiedervorlage</Label>
-                  <DateField value={c.due_date} onChange={(v) => patch({ due_date: v })} presets={PRESETS.follow} />
-                </div>
-                <div>
-                  <Label icon="briefcase">Projekt</Label>
-                  {projects.filter((p) => !p.archived || p.id === c.project_id).length === 0 && <p className="muted" style={{ fontSize: 14 }}>Noch keine Projekte. Das geht unter Verwaltung, Projekte.</p>}
-                  <div className="row" style={{ gap: 6 }}>
-                    <Tabs items={[
-                      ...projects.filter((p) => !p.archived || p.id === c.project_id).map((p) => ({ key: p.id, label: p.name, on: c.project_id === p.id, onClick: () => patch({ project_id: c.project_id === p.id ? null : p.id }) })),
-                    ]} />
-                  </div>
-                </div>
-              </>
-            )}
-
-            {c.kind === 'ann' && (
-              <>
-                <div><Label icon="calendar">Ansage am</Label><DateField value={c.announce_date} onChange={(v) => patch({ announce_date: v })} presets={PRESETS.ann} /></div>
-                <div><Label icon="mail">E-Mail bis</Label><DateField value={c.mail_by} onChange={(v) => patch({ mail_by: v })} presets={PRESETS.mail} /></div>
-                <div><Label icon="megaphone">Kanal</Label><div className="seg" role="group" aria-label="Kanal" style={{ flexWrap: 'wrap' }}>{CHANNELS.map((n) => <button key={n} type="button" className={c.channel === n ? 'on' : ''} aria-pressed={c.channel === n} onClick={() => patch({ channel: n })}>{n}</button>)}</div></div>
-              </>
-            )}
-
+          <div style={{ flex: '1 1 270px', minWidth: 0 }}>
+            <CardFields kind={c.kind} v={c} onChange={onField}
+              onManageTags={() => { setView('themen'); onClose(); }} onManageRubrics={() => { setView('infos'); onClose(); }} />
             {c.kind === 'agenda' && (
-              <>
-                <div><Label icon="book">Bezug</Label><input className="inp" placeholder="z. B. sfg Kap. 1 Abs. 3" defaultValue={c.ref} maxLength={500} onBlur={(e) => e.target.value !== c.ref && patch({ ref: e.target.value })} /></div>
-                <div><button className="ib txt" style={{ minHeight: 44 }} disabled={c.converted} onClick={() => run(async () => { await api.post(`/api/cards/${id}/convert`); })}><Icon n="arrowRight" size={18} />{c.converted ? 'Aufgabe bereits angelegt' : 'Als Aufgabe anlegen'}</button></div>
-              </>
-            )}
-
-            {c.kind === 'info' && (
-              <>
-                <div><Label icon="folder">Rubrik</Label><div className="row" style={{ gap: 6 }}><Tabs items={RUBRICS.map((n) => ({ label: n, on: c.rubric === n, onClick: () => patch({ rubric: n }) }))} /></div></div>
-                <div><button className={`ib txt ${c.confidential ? 'on' : ''}`} style={{ minHeight: 44 }} aria-pressed={c.confidential} onClick={() => patch({ confidential: !c.confidential })}><Icon n="lock" size={18} />Vertraulich</button></div>
-              </>
+              <div style={{ marginTop: 22 }}><button className="ib txt" style={{ minHeight: 44 }} disabled={c.converted} onClick={() => run(async () => { await api.post(`/api/cards/${id}/convert`); })}><Icon n="arrowRight" size={18} />{c.converted ? 'Aufgabe bereits angelegt' : 'Als Aufgabe anlegen'}</button></div>
             )}
           </div>
         </div>

@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, pool, q, DEFAULT_TEMPLATE } from './db.js';
-import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS } from './validate.js';
+import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS } from './validate.js';
 import { BackupError, createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
 import {
   COOKIE, MIN_PASSWORD, parseCookies, hashPassword, verifyPassword, createSession, destroySession,
@@ -161,13 +161,14 @@ const deDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE',
 
 // ---------- Start-Daten
 app.get('/api/bootstrap', wrap(async (req, res) => {
-  const [people, projects, tags, tpl] = await Promise.all([
+  const [people, projects, tags, rubrics, tpl] = await Promise.all([
     q('SELECT id, name, role, archived FROM people ORDER BY archived, lower(name)'),
     q('SELECT id, name, end_date, archived FROM projects ORDER BY archived, id'),
     q('SELECT id, name FROM tags ORDER BY lower(name)'),
+    q('SELECT id, name, icon, tone, position FROM rubrics ORDER BY position, id'),
     q("SELECT value FROM settings WHERE key='email_template'"),
   ]);
-  res.json({ user: req.user, people, projects, tags, template: tpl[0]?.value || DEFAULT_TEMPLATE });
+  res.json({ user: req.user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE });
 }));
 
 // ---------- Personen
@@ -208,6 +209,43 @@ app.patch('/api/projects/:id', wrap(async (req, res) => {
   if (!sets.length) return bad(res);
   const r = await q(`UPDATE projects SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, end_date, archived`, vals);
   r[0] ? res.json(r[0]) : res.status(404).json({ error: 'Nicht gefunden.' });
+}));
+
+// ---------- Rubriken (für Infos)
+const tone = (v) => (Number.isInteger(v) && v >= 0 && v <= 5 ? v : undefined);
+const icon = (v) => (RUBRIC_ICONS.includes(v) ? v : undefined);
+app.post('/api/rubrics', wrap(async (req, res) => {
+  const name = cleanName(req.body?.name);
+  const ic = req.body?.icon === undefined ? 'folder' : icon(req.body.icon);
+  const tn = req.body?.tone === undefined ? 0 : tone(req.body.tone);
+  if (!name || name.length > 40 || ic === undefined || tn === undefined) return bad(res);
+  const r = await q(
+    'INSERT INTO rubrics(name, icon, tone, position) VALUES ($1,$2,$3, COALESCE((SELECT MAX(position) + 1 FROM rubrics), 1)) RETURNING id, name, icon, tone, position',
+    [name, ic, tn]
+  );
+  res.status(201).json(r[0]);
+}));
+app.patch('/api/rubrics/:id', wrap(async (req, res) => {
+  const b = req.body || {};
+  const sets = [], vals = [Number(req.params.id)];
+  if ('name' in b) { const v = cleanName(b.name); if (!v || v.length > 40) return bad(res); vals.push(v); sets.push(`name=$${vals.length}`); }
+  if ('icon' in b) { const v = icon(b.icon); if (v === undefined) return bad(res); vals.push(v); sets.push(`icon=$${vals.length}`); }
+  if ('tone' in b) { const v = tone(b.tone); if (v === undefined) return bad(res); vals.push(v); sets.push(`tone=$${vals.length}`); }
+  if (!sets.length) return bad(res);
+  const r = await q(`UPDATE rubrics SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, icon, tone, position`, vals);
+  r[0] ? res.json(r[0]) : res.status(404).json({ error: 'Nicht gefunden.' });
+}));
+// Reihenfolge: komplette Liste der IDs in der neuen Reihenfolge
+app.put('/api/rubrics/order', wrap(async (req, res) => {
+  const ids = idList(req.body?.ids);
+  if (!ids) return bad(res);
+  await q('UPDATE rubrics r SET position = o.pos FROM (SELECT id, ord AS pos FROM unnest($1::int[]) WITH ORDINALITY AS t(id, ord)) o WHERE r.id = o.id', [ids]);
+  res.json({ ok: true });
+}));
+// Löschen: die Infos bleiben erhalten und stehen danach "ohne Rubrik"
+app.delete('/api/rubrics/:id', wrap(async (req, res) => {
+  await q('DELETE FROM rubrics WHERE id=$1', [Number(req.params.id)]);
+  res.json({ ok: true });
 }));
 
 // ---------- Tags

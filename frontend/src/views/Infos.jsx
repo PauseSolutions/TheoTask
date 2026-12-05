@@ -5,19 +5,14 @@ import { Icon, IconButton } from '../icons.jsx';
 import { FileTile, isImage } from '../files.jsx';
 import { PALETTE, WARN, ago } from '../util.js';
 
-const RUBRICS = [
-  ['Listen', 'list', PALETTE[0]],
-  ['Anweisungen', 'book', PALETTE[1]],
-  ['Zugänge', 'key', PALETTE[3]],
-  ['Sicherheit', 'shield', PALETTE[2]],
-  ['Finanzen', 'wallet', PALETTE[4]],
-];
-const R = Object.fromEntries(RUBRICS.map(([n, i, c]) => [n, { icon: i, tone: c }]));
+const ICONS = ['list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'briefcase', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
+const NONE = { id: null, name: 'Ohne Rubrik', icon: 'folder', tone: 5 };
 
-function InfoCard({ c }) {
+function InfoCard({ c, rubric }) {
   const { openCard, reload, toast } = useApp();
   const [drop, setDrop] = useState(false);
-  const r = R[c.rubric] || R.Anweisungen;
+  const r = rubric || NONE;
+  const tone = PALETTE[r.tone] || PALETTE[5];
   const files = c.files || [];
   const cover = files.find(isImage);
 
@@ -35,16 +30,12 @@ function InfoCard({ c }) {
     <article className={`gcard ${drop ? 'drop' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setDrop(true); }} onDragLeave={() => setDrop(false)}
       onDrop={(e) => { e.preventDefault(); setDrop(false); attach(e.dataTransfer.files); }}>
-      <div className="cover" style={{ background: r.tone[0], color: r.tone[1] }}>
-        {cover
-          ? <img src={`/api/attachments/${cover.id}?inline=1`} alt="" loading="lazy" />
-          : <Icon n={r.icon} size={54} style={{ opacity: 0.55 }} />}
+      <div className="cover" style={{ background: tone[0], color: tone[1] }}>
+        {cover ? <img src={`/api/attachments/${cover.id}?inline=1`} alt="" loading="lazy" /> : <Icon n={r.icon} size={54} style={{ opacity: 0.55 }} />}
         {c.confidential && <span className="chip over" style={{ position: 'absolute', top: 10, right: 10, background: WARN[0], color: WARN[1] }}><Icon n="lock" size={14} />Vertraulich</span>}
       </div>
       <div className="col" style={{ padding: '14px 16px 12px', gap: 8, flex: 1 }}>
-        <div className="row" style={{ gap: 6, color: r.tone[1], fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>
-          <Icon n={r.icon} size={14} />{c.rubric}
-        </div>
+        <div className="row" style={{ gap: 6, color: tone[1], fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}><Icon n={r.icon} size={14} />{r.name}</div>
         <button className="t stretch clamp2" style={{ fontSize: 17, fontWeight: 700 }} onClick={() => openCard(c.id)}>{c.title}</button>
         {c.note && <p className="muted clamp2" style={{ fontSize: 14, lineHeight: 1.5 }}>{c.note}</p>}
         {files.length > 0 && (
@@ -65,26 +56,99 @@ function InfoCard({ c }) {
   );
 }
 
+// Alles an einer Stelle: anlegen, umbenennen, Symbol und Farbe, Reihenfolge, löschen
+function RubricNote({ rubrics, infos, onClose }) {
+  const { reload } = useApp();
+  const [name, setName] = useState('');
+  const [open, setOpen] = useState(null);
+  const [delAsk, setDelAsk] = useState(null);
+  const [err, setErr] = useState('');
+  const run = async (fn) => { setErr(''); try { await fn(); await reload(); return true; } catch (e) { setErr(e.message === 'Gibt es schon.' ? 'Diesen Namen gibt es schon.' : e.message); return false; } };
+  const used = (r) => infos.filter((c) => c.rubric_id === r.id).length;
+  const move = (i, d) => {
+    const ids = rubrics.map((r) => r.id);
+    const j = i + d;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    run(() => api.put('/api/rubrics/order', { ids }));
+  };
+
+  return (
+    <section className="card col note" style={{ padding: '18px 20px', gap: 12 }}>
+      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
+        <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Rubriken</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Name anklicken zum Umbenennen. Mit dem Symbol änderst du Aussehen und Farbe, mit den Pfeilen die Reihenfolge.</p></div>
+        <IconButton icon="x" label="Schließen" tone="flat" onClick={onClose} />
+      </div>
+      {rubrics.length === 0 && <Empty>Noch keine Rubriken. Lege unten die erste an, zum Beispiel „Listen“ oder „Zugänge“.</Empty>}
+      {rubrics.map((r, i) => {
+        const tone = PALETTE[r.tone] || PALETTE[5];
+        return (
+          <div key={r.id} className="col" style={{ borderTop: '1px solid #EADFB0', paddingTop: 8, gap: 8 }}>
+            <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+              <button type="button" className="ib" aria-label={`Aussehen von ${r.name}`} title="Symbol und Farbe" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} style={{ background: tone[0], color: tone[1], borderColor: 'transparent' }}><Icon n={r.icon} size={20} /></button>
+              <input className="ghost" style={{ fontSize: 16 }} aria-label={`Name von ${r.name}`} defaultValue={r.name} key={r.name} maxLength={40}
+                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = r.name; e.currentTarget.blur(); } }}
+                onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== r.name) run(() => api.patch(`/api/rubrics/${r.id}`, { name: v })).then((ok) => { if (!ok) e.target.value = r.name; }); else e.target.value = r.name; }} />
+              <span className="muted small" style={{ flex: 'none' }}>{used(r)}</span>
+              <IconButton icon="chevU" label="Nach oben" tone="flat" onClick={() => move(i, -1)} disabled={i === 0} size={18} />
+              <IconButton icon="chevD" label="Nach unten" tone="flat" onClick={() => move(i, 1)} disabled={i === rubrics.length - 1} size={18} />
+              <IconButton icon="trash" label={`${r.name} löschen`} tone="danger" onClick={() => setDelAsk(delAsk === r.id ? null : r.id)} pressed={delAsk === r.id} />
+            </div>
+            {open === r.id && (
+              <div className="col" style={{ gap: 10, padding: '4px 0 6px 52px' }}>
+                <div className="row" style={{ gap: 6 }}>
+                  {ICONS.map((ic) => <button key={ic} type="button" className={`ib ${r.icon === ic ? 'on' : ''}`} aria-label={ic} aria-pressed={r.icon === ic} onClick={() => run(() => api.patch(`/api/rubrics/${r.id}`, { icon: ic }))}><Icon n={ic} size={18} /></button>)}
+                </div>
+                <div className="row" style={{ gap: 8 }}>
+                  {PALETTE.map((p, ti) => <button key={ti} type="button" aria-label={`Farbe ${ti + 1}`} aria-pressed={r.tone === ti} onClick={() => run(() => api.patch(`/api/rubrics/${r.id}`, { tone: ti }))} style={{ width: 32, height: 32, borderRadius: '50%', border: r.tone === ti ? '3px solid #1C1F23' : '2px solid #fff', background: p[0], boxShadow: `inset 0 0 0 5px ${p[0]}, 0 0 0 1px ${p[1]}`, cursor: 'pointer', padding: 0 }}><span style={{ display: 'block', width: 12, height: 12, borderRadius: '50%', background: p[1], margin: 'auto' }} /></button>)}
+                </div>
+              </div>
+            )}
+            {delAsk === r.id && (
+              <div className="warnbox row" style={{ justifyContent: 'space-between' }}>
+                <span style={{ flex: '1 1 240px' }}>„{r.name}“ löschen? {used(r) > 0 ? `Die ${used(r)} ${used(r) === 1 ? 'Info bleibt' : 'Infos bleiben'} erhalten und steht dann ohne Rubrik.` : 'Keine Info ist betroffen.'}</span>
+                <span className="row" style={{ gap: 8 }}><button className="btn" onClick={() => run(async () => { await api.del(`/api/rubrics/${r.id}`); setDelAsk(null); })}>Ja, löschen</button><button className="btn" onClick={() => setDelAsk(null)}>Abbrechen</button></span>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <form className="row" style={{ gap: 10, flexWrap: 'nowrap', borderTop: '1px solid #EADFB0', paddingTop: 12 }} onSubmit={(e) => { e.preventDefault(); const n = name.trim(); if (n) run(async () => { await api.post('/api/rubrics', { name: n, tone: rubrics.length % 5, icon: ICONS[rubrics.length % 6] }); setName(''); }); }}>
+        <input className="inp" aria-label="Neue Rubrik" placeholder="Neue Rubrik, dann Enter" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
+        <button className="ib go txt" type="submit" style={{ flex: 'none', minHeight: 48 }} disabled={!name.trim()}><Icon n="plus" size={18} />Anlegen</button>
+      </form>
+      {err && <div className="err" role="alert">{err}</div>}
+    </section>
+  );
+}
+
 export default function Infos() {
-  const { cards, openNew } = useApp();
-  const [rubric, setRubric] = useState(null);
+  const { cards, rubrics, openNew } = useApp();
+  const [sel, setSel] = useState('all');
   const [q, setQ] = useState('');
+  const [manage, setManage] = useState(false);
   const infos = cards.filter((c) => c.kind === 'info');
+  const noneCount = infos.filter((c) => !c.rubric_id).length;
+  const rOf = (c) => rubrics.find((r) => r.id === c.rubric_id);
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
+    const order = (c) => { const i = rubrics.findIndex((r) => r.id === c.rubric_id); return i < 0 ? 999 : i; };
     return infos
-      .filter((c) => (!rubric || c.rubric === rubric) && (!t || `${c.title} ${c.note} ${(c.files || []).map((f) => f.filename).join(' ')}`.toLowerCase().includes(t)))
-      .sort((a, b) => RUBRICS.findIndex((x) => x[0] === a.rubric) - RUBRICS.findIndex((x) => x[0] === b.rubric) || a.title.localeCompare(b.title, 'de'));
-  }, [infos, rubric, q]);
+      .filter((c) => (sel === 'all' || (sel === 'none' ? !c.rubric_id : c.rubric_id === sel)) && (!t || `${c.title} ${c.note} ${(c.files || []).map((f) => f.filename).join(' ')}`.toLowerCase().includes(t)))
+      .sort((a, b) => order(a) - order(b) || a.title.localeCompare(b.title, 'de'));
+  }, [infos, rubrics, sel, q]);
 
-  if (infos.length === 0) {
+  if (infos.length === 0 && rubrics.length === 0 && !manage) {
     return (
       <section className="card col" style={{ padding: '48px 24px', alignItems: 'center', textAlign: 'center', gap: 14 }}>
         <span style={{ width: 84, height: 84, borderRadius: 24, background: '#E1F0F1', color: '#0B5258', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon n="folder" size={42} /></span>
         <h2 style={{ fontSize: 20, fontWeight: 700 }}>Hier sammelst du, was du oft brauchst</h2>
-        <p className="muted" style={{ fontSize: 15, lineHeight: 1.55, maxWidth: 460 }}>Gruppenlisten, Anweisungen, Zugänge, Kontoprüfungen. Lege eine Info an und ziehe Dateien einfach darauf.</p>
-        <button className="ib go txt" style={{ minHeight: 48, padding: '0 22px' }} onClick={() => openNew('info')}><Icon n="plus" size={20} />Erste Info anlegen</button>
+        <p className="muted" style={{ fontSize: 15, lineHeight: 1.55, maxWidth: 460 }}>Gruppenlisten, Anweisungen, Zugänge, Kontoprüfungen. Lege eine Info an und ziehe Dateien einfach darauf. Rubriken denkst du dir selbst aus.</p>
+        <div className="row" style={{ gap: 10, justifyContent: 'center' }}>
+          <button className="ib go txt" style={{ minHeight: 48, padding: '0 22px' }} onClick={() => openNew('info')}><Icon n="plus" size={20} />Erste Info anlegen</button>
+          <button className="ib txt" style={{ minHeight: 48, padding: '0 18px' }} onClick={() => setManage(true)}><Icon n="gear" size={18} />Rubriken anlegen</button>
+        </div>
       </section>
     );
   }
@@ -96,19 +160,18 @@ export default function Infos() {
         <button className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={() => openNew('info')}><Icon n="plus" size={20} />Neue Info</button>
       </div>
       <div className="row" style={{ gap: 8 }} role="tablist" aria-label="Rubrik">
-        <button type="button" role="tab" aria-selected={!rubric} className={`tab ${!rubric ? 'tabon' : ''}`} onClick={() => setRubric(null)}>Alle · {infos.length}</button>
-        {RUBRICS.map(([n, icon]) => {
-          const cnt = infos.filter((c) => c.rubric === n).length;
-          if (!cnt && rubric !== n) return null;
-          return (
-            <button key={n} type="button" role="tab" aria-selected={rubric === n} className={`tab ${rubric === n ? 'tabon' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} onClick={() => setRubric(rubric === n ? null : n)}>
-              <Icon n={icon} size={16} />{n} · {cnt}
-            </button>
-          );
-        })}
+        <button type="button" role="tab" aria-selected={sel === 'all'} className={`tab ${sel === 'all' ? 'tabon' : ''}`} onClick={() => setSel('all')}>Alle · {infos.length}</button>
+        {rubrics.map((r) => (
+          <button key={r.id} type="button" role="tab" aria-selected={sel === r.id} className={`tab ${sel === r.id ? 'tabon' : ''}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} onClick={() => setSel(sel === r.id ? 'all' : r.id)}>
+            <Icon n={r.icon} size={16} />{r.name} · {infos.filter((c) => c.rubric_id === r.id).length}
+          </button>
+        ))}
+        {noneCount > 0 && rubrics.length > 0 && <button type="button" role="tab" aria-selected={sel === 'none'} className={`tab ${sel === 'none' ? 'tabon' : ''}`} onClick={() => setSel(sel === 'none' ? 'all' : 'none')}>Ohne Rubrik · {noneCount}</button>}
+        <IconButton icon="gear" label={manage ? 'Rubriken schließen' : 'Rubriken verwalten'} pressed={manage} onClick={() => setManage(!manage)} />
       </div>
-      {list.length === 0 && <Empty>Nichts gefunden.</Empty>}
-      <div className="igrid">{list.map((c) => <InfoCard key={c.id} c={c} />)}</div>
+      {manage && <RubricNote rubrics={rubrics} infos={infos} onClose={() => setManage(false)} />}
+      {infos.length > 0 && list.length === 0 && <Empty>Nichts gefunden.</Empty>}
+      <div className="igrid">{list.map((c) => <InfoCard key={c.id} c={c} rubric={rOf(c)} />)}</div>
     </>
   );
 }
