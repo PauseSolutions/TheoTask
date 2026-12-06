@@ -5,7 +5,6 @@ import { BLUE, today, addDays, WEEKDAY_NAMES } from '../util.js';
 import { buildMail } from '../mail.js';
 import MailEditor from '../MailEditor.jsx';
 import WhoAmI from '../WhoAmI.jsx';
-import RubricManager from '../RubricManager.jsx';
 
 const DEFAULT = { head: 'Liebe Geschwister,\n\nhier die Ansagen für die kommende Zeit:', item: '• {titel}, Ansage am {ansage}\n{text}', foot: 'Herzliche Grüße' };
 
@@ -82,7 +81,6 @@ export default function Template() {
       {congSaved && <div className="banner" style={{ padding: '6px 12px', alignSelf: 'flex-start' }}>{congSaved}</div>}
     </section>
     <div style={{ marginBottom: 20 }}><WhoAmI /></div>
-    <div style={{ marginBottom: 20 }}><RubricManager /></div>
     <InstallCard />
     <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>
       <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Wann ist Zusammenkunft?</h2>

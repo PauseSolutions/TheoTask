@@ -60,8 +60,6 @@ UPDATE cards SET status = 'gefragt' WHERE status = 'zugesagt';
 
 -- Umstellung älterer Datenbanken: feste Rubrik-Namen werden zu eigenen Rubriken
 ALTER TABLE cards ADD COLUMN IF NOT EXISTS rubric_id int REFERENCES rubrics(id) ON DELETE SET NULL;
--- Rubriken gelten für alle Bereiche: auch Projekte haben eine
-ALTER TABLE projects ADD COLUMN IF NOT EXISTS rubric_id int REFERENCES rubrics(id) ON DELETE SET NULL;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'cards' AND column_name = 'rubric') THEN

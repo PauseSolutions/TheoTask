@@ -8,7 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, pool, q, DEFAULT_TEMPLATE, normalizeFollowup } from './db.js';
-import { id as idOf, isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS } from './validate.js';
+import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS } from './validate.js';
 import { BackupError, createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
 import {
   COOKIE, MIN_PASSWORD, parseCookies, hashPassword, verifyPassword, createSession, destroySession,
@@ -196,7 +196,7 @@ const deDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE',
 app.get('/api/bootstrap', wrap(async (req, res) => {
   const [people, projects, tags, rubrics, tpl, md, fu] = await Promise.all([
     q('SELECT id, name, role, archived FROM people ORDER BY archived, lower(name)'),
-    q('SELECT id, name, end_date, archived, rubric_id FROM projects ORDER BY archived, id'),
+    q('SELECT id, name, end_date, archived FROM projects ORDER BY archived, id'),
     q('SELECT id, name FROM tags ORDER BY lower(name)'),
     q('SELECT id, name, icon, tone, position FROM rubrics ORDER BY position, id'),
     q("SELECT value FROM settings WHERE key='email_template'"),
@@ -238,10 +238,8 @@ const endDate = (v) => (v === null || v === undefined ? null : isDate(v) ? v : u
 app.post('/api/projects', wrap(async (req, res) => {
   const name = cleanName(req.body?.name);
   const end = endDate(req.body?.end_date);
-  const rubIn = req.body?.rubric_id;
-  const rub = rubIn === undefined || rubIn === null ? null : idOf(rubIn);
-  if (!name || end === undefined || rub === undefined) return bad(res);
-  res.status(201).json((await q('INSERT INTO projects(name, end_date, rubric_id) VALUES ($1,$2,$3) RETURNING id, name, end_date, archived, rubric_id', [name, end, rub]))[0]);
+  if (!name || end === undefined) return bad(res);
+  res.status(201).json((await q('INSERT INTO projects(name, end_date) VALUES ($1,$2) RETURNING id, name, end_date, archived', [name, end]))[0]);
 }));
 app.patch('/api/projects/:id', wrap(async (req, res) => {
   const b = req.body || {};
@@ -249,9 +247,8 @@ app.patch('/api/projects/:id', wrap(async (req, res) => {
   if ('name' in b) { const v = cleanName(b.name); if (!v) return bad(res); vals.push(v); sets.push(`name=$${vals.length}`); }
   if ('end_date' in b) { const v = endDate(b.end_date); if (v === undefined) return bad(res); vals.push(v); sets.push(`end_date=$${vals.length}`); }
   if ('archived' in b) { const v = bool(b.archived); if (v === undefined) return bad(res); vals.push(v); sets.push(`archived=$${vals.length}`); }
-  if ('rubric_id' in b) { const v = b.rubric_id === null ? null : idOf(b.rubric_id); if (v === undefined) return bad(res); vals.push(v); sets.push(`rubric_id=$${vals.length}`); }
   if (!sets.length) return bad(res);
-  const r = await q(`UPDATE projects SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, end_date, archived, rubric_id`, vals);
+  const r = await q(`UPDATE projects SET ${sets.join(',')} WHERE id=$1 RETURNING id, name, end_date, archived`, vals);
   r[0] ? res.json(r[0]) : res.status(404).json({ error: 'Nicht gefunden.' });
 }));
 

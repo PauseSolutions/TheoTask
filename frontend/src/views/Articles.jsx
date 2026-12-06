@@ -4,7 +4,6 @@ import { api } from '../api.js';
 import { useApp, Chip, Who, Empty, ListSearch } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { Popover } from '../dates.jsx';
-import { RubricFilter, inRubric } from '../RubricUI.jsx';
 import { cardMatches, TEAL, GREY, ago, prettyTitle } from '../util.js';
 
 const isUrl = (s) => /^https?:\/\/\S+$/.test(s.trim());
@@ -72,7 +71,6 @@ function ArticleCard({ c, tags, onToggleTag }) {
 export default function Articles() {
   const { cards, people, tags, reload, toast, discreet } = useApp();
   const [search, setSearch] = useState('');
-  const [rub, setRub] = useState('all');
   const [tag, setTag] = useState(null);
   const [manage, setManage] = useState(false);
   const [url, setUrl] = useState('');
@@ -80,7 +78,7 @@ export default function Articles() {
   const [err, setErr] = useState('');
 
   const arts = cards.filter((c) => c.kind === 'article').sort((a, b) => b.id - a.id);
-  const list = arts.filter((c) => (!tag || c.tag_ids.includes(tag)) && inRubric(c, rub) && cardMatches(c, search, people, discreet));
+  const list = arts.filter((c) => (!tag || c.tag_ids.includes(tag)) && cardMatches(c, search, people, discreet));
   const run = async (fn) => { setErr(''); try { await fn(); await reload(); } catch (e) { setErr(e.message); } };
 
   // Link eingefügt: sofort gemerkt, mit Rückgängig
@@ -101,7 +99,6 @@ export default function Articles() {
   return (
     <>
       <ListSearch value={search} onChange={setSearch} placeholder="Themen und Artikel durchsuchen" />
-      <RubricFilter value={rub} onChange={setRub} items={arts} />
       <form className="addbar" onSubmit={(e) => { e.preventDefault(); remember(url); }}>
         <Icon n="link" size={22} style={{ color: '#0B5258' }} />
         <input aria-label="Link zu einem Artikel" placeholder="Link von wol.jw.org oder jw.org einfügen" value={url} onChange={(e) => setUrl(e.target.value)}

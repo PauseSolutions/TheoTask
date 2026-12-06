@@ -57,8 +57,7 @@ export default function NewModal({ initial, onClose }) {
       if (type === 'ann') { body.announce_date = eff.announce_date; }
       if (type === 'agenda') body.ref = eff.ref;
       if (type === 'article') { body.tag_ids = eff.tag_ids; if (link) body.url = link; }
-      if (type !== 'ann' && eff.rubric_id) body.rubric_id = eff.rubric_id;
-      if (type === 'info') body.confidential = eff.confidential;
+      if (type === 'info') { body.rubric_id = eff.rubric_id; body.confidential = eff.confidential; }
       const card = await api.post('/api/cards', body);
       if (type === 'task') for (const s of steps) await api.post(`/api/cards/${card.id}/subtasks`, { title: s.title, person_ids: s.person_ids });
       if (files.length) await api.upload(`/api/cards/${card.id}/attachments`, files);
