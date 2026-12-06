@@ -3,6 +3,7 @@ import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty, ListSearch } f
 import { Icon, IconButton } from '../icons.jsx';
 import { PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
+import { RubricFilter, inRubric } from '../RubricUI.jsx';
 import { taskPeople } from '../util.js';
 import WhoAmI from '../WhoAmI.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining, cardMatches } from '../util.js';
@@ -23,6 +24,7 @@ export default function Tasks() {
   const [noDate, setNoDateS] = useState(() => localStorage.getItem(dkey) === '1');
   const setNoDate = (v) => { setNoDateS(v); try { localStorage.setItem(dkey, v ? '1' : '0'); } catch { /* egal */ } };
   const [search, setSearch] = useState('');
+  const [rub, setRub] = useState('all'); // Rubrik-Filter, dieselben Rubriken wie überall
   useEffect(() => { if (taskFilter) setTaskFilter(null); }, [taskFilter, setTaskFilter]);
   const [exp, setExp] = useState(false);
   const [expPerson, setExpPerson] = useState(null);
@@ -41,13 +43,13 @@ export default function Tasks() {
   };
   const doneAll = cards.filter((c) => c.kind === 'task' && c.archived);
   const doneList = doneAll
-    .filter((c) => inPerson(c) && (!project || c.project_id === project) && cardMatches(c, search, people, discreet))
+    .filter((c) => inPerson(c) && (!project || c.project_id === project) && inRubric(c, rub) && cardMatches(c, search, people, discreet))
     .sort((a, b) => (b.done_on || '').localeCompare(a.done_on || '') || b.id - a.id);
   const activePeople = people.filter((p) => !p.archived);
   const others = persons.filter((id) => id !== me?.id);
   const activeProjects = projects.filter((p) => !p.archived);
-  const filtered = all.filter((c) => inPerson(c) && (!project || c.project_id === project) && (!noDate || !c.due_date) && cardMatches(c, search, people, discreet));
-  const undated = all.filter((c) => !c.due_date && inPerson(c) && (!project || c.project_id === project)).length;
+  const filtered = all.filter((c) => inPerson(c) && (!project || c.project_id === project) && (!noDate || !c.due_date) && inRubric(c, rub) && cardMatches(c, search, people, discreet));
+  const undated = all.filter((c) => !c.due_date && inPerson(c) && (!project || c.project_id === project) && inRubric(c, rub)).length;
   const sorted = [...filtered].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
   const groups = [
     ['Überfällig und heute', sorted.filter((c) => c.due_date && diff(c.due_date) <= 0)],
@@ -107,6 +109,7 @@ export default function Tasks() {
             <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => inPerson(c) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
               { key: 'none', label: 'Ohne Termin', on: noDate, count: undated, onClick: () => setNoDate(true) }]} />
           </div>
+          <RubricFilter value={rub} onChange={setRub} items={all} />
           {activeProjects.length > 0 && (
             <div className="row" style={{ gap: 8 }}>
               <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Projekt</span>

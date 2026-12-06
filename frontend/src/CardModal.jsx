@@ -201,7 +201,7 @@ export default function CardModal({ id, onClose }) {
 
           <div style={{ flex: '1 1 270px', minWidth: 0 }}>
             <CardFields kind={c.kind} v={c} onChange={onField}
-              onManageTags={() => { setView('themen'); onClose(); }} onManageRubrics={() => { setView('infos'); onClose(); }} />
+              onManageTags={() => { setView('themen'); onClose(); }} onManageRubrics={() => { setView('vorlage'); onClose(); }} />
             {c.kind === 'agenda' && (
               <div style={{ marginTop: 22 }}><button className="ib txt" style={{ minHeight: 44 }} disabled={c.converted} onClick={() => run(async () => { await api.post(`/api/cards/${id}/convert`); })}><Icon n="arrowRight" size={18} />{c.converted ? 'Aufgabe bereits angelegt' : 'Als Aufgabe anlegen'}</button></div>
             )}

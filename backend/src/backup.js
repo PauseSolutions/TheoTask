@@ -29,7 +29,7 @@ async function snapshot() {
     const get = async (sql) => (await client.query(sql)).rows;
     const data = {
       people: await get('SELECT id, name, role, archived FROM people ORDER BY id'),
-      projects: await get('SELECT id, name, end_date, archived FROM projects ORDER BY id'),
+      projects: await get('SELECT id, name, end_date, archived, rubric_id FROM projects ORDER BY id'),
       tags: await get('SELECT id, name FROM tags ORDER BY id'),
       rubrics: await get('SELECT id, name, icon, tone, position FROM rubrics ORDER BY id'),
       cards: await get('SELECT id, kind, title, note, status, due_date, announce_date, mail_by, channel, ref, url, rubric_id, confidential, project_id, archived, done_on, converted, created_at, updated_at FROM cards ORDER BY id'),
@@ -175,7 +175,9 @@ export function validate(d) {
   const projects = list(d.projects, 'projects').map((p) => {
     const end = p.end_date === undefined ? null : p.end_date;
     check(str(p.name, 80, 1) && (end === null || isDate(end)) && typeof p.archived === 'boolean', 'Projekt ungültig');
-    return { id: p.id, name: p.name.trim(), end_date: end, archived: p.archived };
+    const rub = p.rubric_id === undefined ? null : p.rubric_id;
+    check(rub === null || Number.isInteger(rub), 'Projekt ungültig');
+    return { id: p.id, name: p.name.trim(), end_date: end, archived: p.archived, rubric_id: rub };
   });
   const projectIds = uniqueIds(projects, 'projects');
 
@@ -213,6 +215,7 @@ export function validate(d) {
   const rubricIds = uniqueIds(rubrics, 'rubrics');
   check(new Set(rubrics.map((r) => r.name)).size === rubrics.length, 'doppelte Rubriken');
   for (const c of cards) check(c.rubric_id === null || rubricIds.has(c.rubric_id), 'Karte verweist auf unbekannte Rubrik');
+  for (const p of projects) check(p.rubric_id === null || rubricIds.has(p.rubric_id), 'Projekt verweist auf unbekannte Rubrik');
   const cardIds = uniqueIds(cards, 'cards');
 
   const pairs = (rows, name, a, b, setB) => list(rows, name).map((r) => {
@@ -306,9 +309,9 @@ export async function importBackup(zipPath, uploadDir) {
       await client.query('DELETE FROM people');
       await bulk(client, 'people', [['id', 'int'], ['name', 'text'], ['role', 'text'], ['archived', 'boolean']], data.people);
       for (const m of meRows) await client.query('UPDATE users SET person_id = (SELECT id FROM people WHERE lower(name) = lower($2) LIMIT 1) WHERE id = $1', [m.id, m.name]);
-      await bulk(client, 'projects', [['id', 'int'], ['name', 'text'], ['end_date', 'date'], ['archived', 'boolean']], data.projects);
-      await bulk(client, 'tags', [['id', 'int'], ['name', 'text']], data.tags);
       await bulk(client, 'rubrics', [['id', 'int'], ['name', 'text'], ['icon', 'text'], ['tone', 'int'], ['position', 'int']], data.rubrics);
+      await bulk(client, 'projects', [['id', 'int'], ['name', 'text'], ['end_date', 'date'], ['archived', 'boolean'], ['rubric_id', 'int']], data.projects);
+      await bulk(client, 'tags', [['id', 'int'], ['name', 'text']], data.tags);
       await bulk(client, 'cards', [['id', 'int'], ['kind', 'text'], ['title', 'text'], ['note', 'text'], ['status', 'text'], ['due_date', 'date'], ['announce_date', 'date'], ['mail_by', 'date'], ['channel', 'text'], ['ref', 'text'], ['url', 'text'], ['rubric_id', 'int'], ['confidential', 'boolean'], ['project_id', 'int'], ['archived', 'boolean'], ['done_on', 'date'], ['converted', 'boolean'], ['created_at', 'timestamptz'], ['updated_at', 'timestamptz']], data.cards);
       await bulk(client, 'subtasks', [['id', 'int'], ['card_id', 'int'], ['position', 'int'], ['title', 'text'], ['done', 'boolean'], ['done_on', 'date'], ['created_at', 'timestamptz']], data.subtasks);
       await bulk(client, 'subtask_people', [['subtask_id', 'int'], ['person_id', 'int']], data.subtask_people);

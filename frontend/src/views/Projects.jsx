@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton, PRESETS } from '../dates.jsx';
+import { SnoozeButton, PRESETS, Popover } from '../dates.jsx';
+import { RubricPick, RubricChip, RubricFilter, inRubric } from '../RubricUI.jsx';
 import { PALETTE, WARN, GREY, TEAL, remaining, fmt } from '../util.js';
 
 function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }) {
@@ -25,6 +26,7 @@ function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }
         {r ? <Chip c={r.warn ? WARN : TEAL}><Icon n="calendar" size={14} />{r.text}</Chip> : <Chip c={GREY}><Icon n="repeat" size={14} />Läuft dauerhaft</Chip>}
         {p.end_date && <span className="muted small">bis {fmt(p.end_date)}</span>}
         {p.archived && <Chip c={GREY}><Icon n="archive" size={14} />Archiviert</Chip>}
+        <RubricChip id={p.rubric_id} />
       </div>
 
       <div className="col" style={{ gap: 6 }}>
@@ -36,6 +38,9 @@ function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }
 
       <div className="row" style={{ justifyContent: 'flex-end', gap: 6, flexWrap: 'nowrap' }}>
         <IconButton icon="tasks" label={`Aufgaben anzeigen (${stats.open})`} onClick={onTasks} />
+        <Popover trigger={({ toggle, open }) => <IconButton icon="folder" label="Rubrik wählen" onClick={toggle} pressed={open} />}>
+          {({ close }) => <div style={{ padding: 6, minWidth: 220 }}><div className="lbl" style={{ margin: '2px 2px 8px' }}>Rubrik</div><RubricPick value={p.rubric_id ?? null} onChange={(rid) => { onChange({ rubric_id: rid }); close(); }} /></div>}
+        </Popover>
         <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Enddatum" icon="calendar" removeLabel="Enddatum entfernen" onPick={(d) => onChange({ end_date: d })} />
         <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={onArchive} />
         <IconButton icon="trash" label="Projekt löschen" tone="danger" pressed={ask} onClick={() => setAsk(!ask)} />
@@ -56,6 +61,7 @@ export default function Projects() {
   const [name, setName] = useState('');
   const [end, setEnd] = useState(null);
   const [showArch, setShowArch] = useState(false);
+  const [rub, setRub] = useState('all');
   const [err, setErr] = useState('');
 
   const run = async (fn) => { setErr(''); try { await fn(); await reload(); return true; } catch (e) { setErr(e.message); return false; } };
@@ -63,8 +69,8 @@ export default function Projects() {
     open: cards.filter((c) => c.kind === 'task' && !c.archived && c.project_id === p.id).length,
     done: cards.filter((c) => c.kind === 'task' && c.archived && c.project_id === p.id).length,
   });
-  const active = projects.filter((p) => !p.archived);
-  const arch = projects.filter((p) => p.archived);
+  const active = projects.filter((p) => !p.archived && inRubric(p, rub));
+  const arch = projects.filter((p) => p.archived && inRubric(p, rub));
 
   const create = async (e) => {
     e.preventDefault();
@@ -110,6 +116,8 @@ export default function Projects() {
           <p className="muted" style={{ fontSize: 15, lineHeight: 1.55, maxWidth: 460 }}>Projekte bündeln Aufgaben, zum Beispiel „Dienstkomitee“ oder „Essen für den Kreisaufseher“. Aufgaben gehen auch ganz ohne Projekt.</p>
         </section>
       )}
+
+      {projects.length > 0 && <RubricFilter value={rub} onChange={setRub} items={projects} />}
 
       {active.length > 0 && <div className="agrid">{active.map((p, i) => card(p, i))}</div>}
 

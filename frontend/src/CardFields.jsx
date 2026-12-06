@@ -2,6 +2,7 @@ import { useApp, PersonPicker, Tabs } from './ctx.jsx';
 import { Icon } from './icons.jsx';
 import { DateField, PRESETS, annPresets } from './dates.jsx';
 import { STATUS, PALETTE } from './util.js';
+import { RubricPick } from './RubricUI.jsx';
 
 
 export const Label = ({ icon, children }) => (
@@ -74,16 +75,15 @@ export default function CardFields({ kind, v, onChange, onManageTags, onManageRu
           <input className="inp" placeholder="z. B. sfg Kap. 1 Abs. 3" value={v.ref} maxLength={500} onChange={(e) => onChange({ ref: e.target.value })} /></div>
       )}
 
+      {kind !== 'ann' && (
+        <div>
+          <Label icon="folder">Rubrik</Label>
+          <RubricPick value={v.rubric_id ?? null} onChange={(rid) => onChange({ rubric_id: rid })} onManage={onManageRubrics} />
+        </div>
+      )}
+
       {kind === 'info' && (
         <>
-          <div>
-            <Label icon="folder">Rubrik</Label>
-            {rubrics.length === 0 && <p className="muted" style={{ fontSize: 14 }}>Noch keine Rubriken. Lege sie unter Infos und Dokumente an.</p>}
-            <div className="row" style={{ gap: 6 }}>
-              <Tabs items={rubrics.map((r) => ({ key: r.id, label: r.name, on: v.rubric_id === r.id, onClick: () => onChange({ rubric_id: v.rubric_id === r.id ? null : r.id }) }))} />
-            </div>
-            {onManageRubrics && <div style={{ marginTop: 6 }}><button type="button" className="link" onClick={onManageRubrics}>Rubriken verwalten</button></div>}
-          </div>
           <div><button type="button" className={`ib txt ${v.confidential ? 'on' : ''}`} style={{ minHeight: 44 }} aria-pressed={v.confidential} onClick={() => onChange({ confidential: !v.confidential })}><Icon n="lock" size={18} />Vertraulich</button></div>
         </>
       )}

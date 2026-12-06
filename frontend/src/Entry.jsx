@@ -4,6 +4,7 @@ import { useApp, Chip, Who } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import { SnoozeButton, annPresets, PRESETS } from './dates.jsx';
 import { notePlain } from './richtext.js';
+import { RubricChip } from './RubricUI.jsx';
 import { isHidden, HIDDEN_TITLE, STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, rel, annKey, fileLabel, stepInfo, taskPeople } from './util.js';
 
 // Eine Art, alle Einträge zu zeigen: Aufgabe, Bekanntmachung, Agenda-Punkt (auch im Archiv und auf Heute).
@@ -94,6 +95,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
             {steps?.all && !secret && <Chip c={TEAL}><Icon n="check" size={13} />Alle {steps.total} Schritte erledigt</Chip>}
             {c.kind === 'task' && taskPeople(c).length === 0 && !archived && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
             {project && !secret && <Chip c={BLUE}><Icon n="briefcase" size={13} />{project.name}</Chip>}
+            {c.rubric_id && !secret && c.kind !== 'ann' && <RubricChip id={c.rubric_id} />}
             {c.kind === 'task' && !archived && !secret && (
               <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Nachgefragt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={13} /></button>
             )}
