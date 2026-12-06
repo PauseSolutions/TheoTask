@@ -58,7 +58,7 @@ Es gibt bewusst keinen Standard-Zugang. Im Container:
 
 ```bash
 pct enter 210
-theotask-user create-user dein-name
+/usr/local/bin/theotask-user create-user dein-name
 ```
 
 (`210` durch die Nummer deines Containers ersetzen.) Das Passwort mindestens 12 Zeichen, am besten ein langer Satz.

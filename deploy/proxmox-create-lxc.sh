@@ -67,7 +67,7 @@ echo " Fertig. TheoTask läuft in Container $CTID auf http://$IP:$PORT"
 echo
 echo " 1) Zugang anlegen (fragt nach dem Passwort):"
 echo "      pct enter $CTID"
-echo "      theotask-user create-user dein-name"
+echo "      /usr/local/bin/theotask-user create-user dein-name"
 echo " 2) In deinem Reverse-Proxy als Ziel eintragen: http://$IP:$PORT"
 echo "    (Beispiele in deploy/PROXMOX.md)"
 echo " 3) Im Browser über deine HTTPS-Adresse öffnen, anmelden, Sicherung einrichten."

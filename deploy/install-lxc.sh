@@ -89,6 +89,9 @@ find "$D" -type f -mtime +14 -delete
 EOF
 chmod 0750 /usr/local/bin/theotask-user /usr/local/bin/theotask-backup
 ln -sf /usr/local/bin/theotask-backup /etc/cron.daily/theotask-backup
+# auch in /usr/bin, denn "pct enter" hat /usr/local/bin nicht immer im Suchpfad
+ln -sf /usr/local/bin/theotask-user /usr/bin/theotask-user
+ln -sf /usr/local/bin/theotask-backup /usr/bin/theotask-backup
 
 echo
 IP="$(hostname -I | awk '{print $1}')"
@@ -97,5 +100,5 @@ echo "Trage diese Adresse als Ziel (Upstream) in deinen Reverse-Proxy ein, Beisp
 [ -n "${PROXY_IP:-}" ] || echo "Tipp: mit PROXY_IP=<IP deines Proxys> ./deploy/install-lxc.sh erreicht nur der Proxy den Port."
 if [ "$(runuser -u postgres -- psql -tAd theotask -c 'SELECT count(*) FROM users' 2>/dev/null || echo 0)" = "0" ]; then
   echo "Noch kein Zugang vorhanden. Lege deinen jetzt an (im Container):"
-  echo "    theotask-user create-user dein-name"
+  echo "    /usr/local/bin/theotask-user create-user dein-name"
 fi
