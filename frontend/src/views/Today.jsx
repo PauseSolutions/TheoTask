@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApp, Chip, Who, personColor } from '../ctx.jsx';
 import WhoAmI from '../WhoAmI.jsx';
 import Entry from '../Entry.jsx';
+import { taskPeople } from '../util.js';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
@@ -35,7 +36,8 @@ export default function Today() {
   const tasks = cards.filter((c) => c.kind === 'task' && !c.archived);
   const byDue = (a, b) => a.due_date.localeCompare(b.due_date);
   // Meine Aufgaben: erledige ich selbst. Nachfassen: gehören anderen, bei denen ich nachhake.
-  const isMine = (c) => c.person_ids.length === 0 || (me && c.person_ids.includes(me.id));
+  // Wer gerade dran ist (bei Aufgaben mit Schritten der aktuelle Schritt), bestimmt: meins oder nachfassen
+  const isMine = (c) => { const ids = taskPeople(c); return ids.length === 0 || (me && ids.includes(me.id)); };
   const dueNow = tasks.filter((c) => c.due_date && c.due_date <= t).sort(byDue);
   const mineNow = dueNow.filter(isMine);
   const follow = dueNow.filter((c) => !isMine(c));
@@ -57,7 +59,7 @@ export default function Today() {
   const groupByPerson = (list) => {
     const m = new Map();
     for (const c of list) {
-      const ids = c.person_ids.filter((id) => id !== me?.id);
+      const ids = taskPeople(c).filter((id) => id !== me?.id);
       for (const id of (ids.length ? ids : [0])) m.set(id, [...(m.get(id) || []), c]);
     }
     return [...m.entries()].sort((a, b) => (people.find((p) => p.id === a[0])?.name || '~').localeCompare(people.find((p) => p.id === b[0])?.name || '~', 'de'));

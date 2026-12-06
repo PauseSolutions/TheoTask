@@ -4,15 +4,18 @@ import { useApp } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CloseX from './CloseX.jsx';
 import { PRESETS } from './dates.jsx';
-import { fmtShort } from './util.js';
+import { fmtShort, taskPeople, currentStep } from './util.js';
+
+// Titel der Aufgabe, bei Schritten mit dem Schritt, der gerade dran ist
+const labelOf = (c) => { const s = currentStep(c); return s ? `${c.title} (Schritt: ${s.title})` : c.title; };
 
 // Nachricht aus der Vorlage: eine Aufgabe oder mehrere, je nach Auswahl
 export function buildFollowUp(tpl, { name, ich, list }) {
   const one = list.length === 1;
   return (one ? tpl.one : tpl.many)
     .split('{name}').join(name)
-    .split('{aufgabe}').join(one ? list[0].title : '')
-    .split('{liste}').join(list.map((c) => `• ${c.title}`).join('\n'))
+    .split('{aufgabe}').join(one ? labelOf(list[0]) : '')
+    .split('{liste}').join(list.map((c) => `• ${labelOf(c)}`).join('\n'))
     .split('{ich}').join(ich)
     .replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -22,7 +25,7 @@ export default function FollowUp({ personId, candidates, onClose }) {
   const { people, cards, me, followup, reload, toast } = useApp();
   const [pid, setPid] = useState(personId);
   const person = people.find((p) => p.id === pid);
-  const mine = (c) => c.kind === 'task' && !c.archived && c.person_ids.includes(pid);
+  const mine = (c) => c.kind === 'task' && !c.archived && taskPeople(c).includes(pid);
   const tasks = useMemo(() => cards.filter(mine).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999')), [cards, pid]); // eslint-disable-line react-hooks/exhaustive-deps
   const [off, setOff] = useState({});            // abgewählte Aufgaben je Person
   const [edited, setEdited] = useState({});      // von Hand geänderte Texte je Person

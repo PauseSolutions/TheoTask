@@ -3,6 +3,7 @@ import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.
 import { Icon, IconButton } from '../icons.jsx';
 import { PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
+import { taskPeople } from '../util.js';
 import { parseQuick } from '../quick.js';
 import { api } from '../api.js';
 import WhoAmI from '../WhoAmI.jsx';
@@ -47,7 +48,7 @@ export default function Tasks() {
 
   const all = cards.filter((c) => c.kind === 'task' && !c.archived);
   // "Meine" enthält auch Aufgaben, die noch niemandem gehören, damit nichts unsichtbar wird
-  const inPerson = (c) => !person || c.person_ids.includes(person) || (person === me?.id && c.person_ids.length === 0);
+  const inPerson = (c) => { const ids = taskPeople(c); return !person || ids.includes(person) || (person === me?.id && ids.length === 0); };
   const doneAll = cards.filter((c) => c.kind === 'task' && c.archived);
   const doneList = doneAll
     .filter((c) => inPerson(c) && (!project || c.project_id === project))
@@ -106,9 +107,9 @@ export default function Tasks() {
       {all.length > 0 && (
         <>
           <div className="row" style={{ gap: 8 }}>
-            <Tabs items={[...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: person === me.id, count: all.filter((c) => c.person_ids.includes(me.id) || c.person_ids.length === 0).length, onClick: () => setPerson(me.id) }] : []),
+            <Tabs items={[...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: person === me.id, count: all.filter((c) => { const ids = taskPeople(c); return ids.includes(me.id) || ids.length === 0; }).length, onClick: () => setPerson(me.id) }] : []),
               { key: 'all', label: 'Alle', on: !person, count: all.length, onClick: () => setPerson(null) },
-              ...activePeople.filter((p) => p.id !== me?.id).map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
+              ...activePeople.filter((p) => p.id !== me?.id).map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => taskPeople(c).includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
             {person && person !== me?.id && (
               <button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px', marginLeft: 'auto' }} onClick={() => openFollowUp(person)}>
                 <Icon n="chat" size={18} />Nachfragen bei {people.find((p) => p.id === person)?.name}</button>

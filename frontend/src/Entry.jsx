@@ -4,7 +4,7 @@ import { useApp, Chip, Who } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import { SnoozeButton, annPresets } from './dates.jsx';
 import { notePlain } from './richtext.js';
-import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, rel, annKey, fileLabel } from './util.js';
+import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, rel, annKey, fileLabel, stepInfo, taskPeople } from './util.js';
 
 // Eine Art, alle Einträge zu zeigen: Aufgabe, Bekanntmachung, Agenda-Punkt (auch im Archiv und auf Heute).
 // Links Symbol und Farbstreifen der Art, in der Mitte Titel, Notiz und Angaben, rechts immer dieselben Tasten:
@@ -33,8 +33,11 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
   const st = STATUS[c.status] || STATUS.offen;
   const project = c.kind === 'task' && c.project_id ? projects.find((p) => p.id === c.project_id) : null;
   const note = c.note ? notePlain(c.note) : '';
+  const steps = c.kind === 'task' && !archived ? stepInfo(c) : null; // null ohne Schritte
+  const inSteps = !!steps && !steps.all;
 
   function finish() {
+    if (inSteps) { actions.finishStep(c); return; } // ein Schritt ist erledigt, die Aufgabe bleibt
     const el = wrap.current;
     if (el) { el.style.height = `${el.offsetHeight}px`; el.getBoundingClientRect(); el.classList.add('leaving'); el.style.height = '0px'; }
     setTimeout(() => actions.finish(c), 220);
@@ -53,7 +56,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
 
   return (
     <div ref={wrap} className={`entry-wrap ${flat ? 'flat' : ''}`}>
-      {!archived && <div className="entry-swipe" style={{ opacity: Math.min(1, drag / 80) }} aria-hidden="true"><Icon n="check" size={22} />{K.done}</div>}
+      {!archived && <div className="entry-swipe" style={{ opacity: Math.min(1, drag / 80) }} aria-hidden="true"><Icon n="check" size={22} />{inSteps ? 'Schritt erledigt' : K.done}</div>}
       <article
         className={`entry ${hot ? 'hot' : ''} ${archived ? 'done' : ''} ${drag ? 'dragging' : ''} ${flat ? 'flat' : ''}`}
         style={{ '--k': hot ? '#E08A2E' : K.k, '--kbg': K.bg, transform: drag ? `translateX(${drag}px)` : undefined }}
@@ -65,8 +68,14 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
           <button type="button" className="t entry-title" onClick={() => openCard(c.id)}>{c.title}</button>
           {note && !plain && <p className="entry-note">{note}</p>}
           <div className="entry-meta">
-            <Who ids={c.person_ids} />
-            {c.kind === 'task' && c.person_ids.length === 0 && !archived && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
+            {inSteps ? (
+              <>
+                <span className="entry-step" title={`Schritt ${steps.index + 1} von ${steps.total}`}><Icon n="arrowRight" size={13} />Dran<i>· Schritt {steps.index + 1}/{steps.total}: {steps.current.title}</i></span>
+                <Who ids={taskPeople(c)} />
+              </>
+            ) : <Who ids={c.person_ids} />}
+            {steps?.all && <Chip c={TEAL}><Icon n="check" size={13} />Alle {steps.total} Schritte erledigt</Chip>}
+            {c.kind === 'task' && taskPeople(c).length === 0 && !archived && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
             {project && <Chip c={BLUE}><Icon n="briefcase" size={13} />{project.name}</Chip>}
             {c.kind === 'task' && !archived && (
               <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Nachgefragt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={13} /></button>
@@ -86,7 +95,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
               {c.kind === 'task' && <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />}
               {c.kind === 'ann' && <SnoozeButton value={c.announce_date} presets={annPresets(md)} mark={md} label="Ansage verschieben" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />}
               {c.kind === 'agenda' && !c.converted && <IconButton icon="arrowRight" label="Als Aufgabe anlegen" onClick={async () => { await api.post(`/api/cards/${c.id}/convert`); await reload(); }} />}
-              <IconButton icon="check" tone="ok" label={K.done} onClick={finish} />
+              <IconButton icon="check" tone="ok" label={inSteps ? 'Schritt erledigt' : K.done} onClick={finish} />
             </>
           )}
         </div>

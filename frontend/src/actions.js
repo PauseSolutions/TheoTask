@@ -43,5 +43,18 @@ export function useActions({ reload, toast, meetingDay }) {
     toast({ text: date ? `${fmt(date)} gesetzt` : 'Datum entfernt', action: 'Rückgängig', onAction: () => patch(c.id, { [field]: before }) });
   }
 
-  return { finish, reopen, snooze, cycleStatus, setDate, patch };
+  // Schritt einer Aufgabe erledigen: der nächste Schritt ist danach dran
+  async function finishStep(c) {
+    const step = (c.subtasks || []).find((s) => !s.done);
+    if (!step) return finish(c);
+    await api.patch(`/api/subtasks/${step.id}`, { done: true });
+    await reload();
+    const next = (c.subtasks || []).filter((s) => !s.done)[1];
+    toast({
+      text: next ? `Schritt „${short(step.title)}“ erledigt, weiter mit „${short(next.title)}“` : `Letzter Schritt „${short(step.title)}“ erledigt`,
+      action: 'Rückgängig', onAction: async () => { await api.patch(`/api/subtasks/${step.id}`, { done: false }); await reload(); },
+    });
+  }
+
+  return { finish, finishStep, reopen, snooze, cycleStatus, setDate, patch };
 }

@@ -36,6 +36,8 @@ async function snapshot() {
       card_people: await get('SELECT card_id, person_id FROM card_people ORDER BY card_id, person_id'),
       card_tags: await get('SELECT card_id, tag_id FROM card_tags ORDER BY card_id, tag_id'),
       comments: await get('SELECT id, card_id, kind, text, created_at FROM comments ORDER BY id'),
+      subtasks: await get('SELECT id, card_id, position, title, done, done_on, created_at FROM subtasks ORDER BY id'),
+      subtask_people: await get('SELECT subtask_id, person_id FROM subtask_people ORDER BY subtask_id, person_id'),
       attachments: await get('SELECT id, card_id, filename, stored_name, mime, size, created_at FROM attachments ORDER BY id'),
       settings: await get("SELECT key, value FROM settings WHERE key IN ('email_template', 'meeting_day', 'followup_template')"),
     };
@@ -220,6 +222,17 @@ export function validate(d) {
   const card_people = pairs(d.card_people, 'card_people', 'card_id', 'person_id', personIds);
   const card_tags = pairs(d.card_tags, 'card_tags', 'card_id', 'tag_id', tagIds);
 
+  // Teilaufgaben (ältere Sicherungen haben keine)
+  const subtasks = (Array.isArray(d.subtasks) ? d.subtasks : []).map((s) => {
+    check(cardIds.has(s.card_id) && str(s.title, 500, 1) && Number.isInteger(s.id) && typeof s.done === 'boolean', 'Schritt ungültig');
+    return { id: s.id, card_id: s.card_id, position: Number.isInteger(s.position) ? s.position : 0, title: s.title, done: s.done, done_on: s.done && isDate(s.done_on) ? s.done_on : null, created_at: when(s.created_at) };
+  });
+  const stepIds = uniqueIds(subtasks, 'subtasks');
+  const subtask_people = (Array.isArray(d.subtask_people) ? d.subtask_people : []).map((r) => {
+    check(stepIds.has(r.subtask_id) && personIds.has(r.person_id), 'Schritt: unbekannter Verweis');
+    return { subtask_id: r.subtask_id, person_id: r.person_id };
+  });
+
   const comments = list(d.comments, 'comments').map((c) => {
     check(cardIds.has(c.card_id) && ['comment', 'history'].includes(c.kind) && str(c.text, 20000, 1), 'Kommentar ungültig');
     return { id: c.id, card_id: c.card_id, kind: c.kind, text: c.text, created_at: when(c.created_at) };
@@ -245,7 +258,7 @@ export function validate(d) {
   const fu = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'followup_template');
   const fv = fu?.value;
   const followup = fv && typeof fv === 'object' && str(fv.subject ?? '', 300) && [fv.one, fv.many, fv.msg].every((x) => x === undefined || str(x, 5000)) ? normalizeFollowup(fv) : null;
-  return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, template, meetingDay, followup };
+  return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, subtasks, subtask_people, template, meetingDay, followup };
 }
 
 // ------------------------------------------------------------ Einspielen (ersetzt alle Daten)
@@ -287,7 +300,7 @@ export async function importBackup(zipPath, uploadDir) {
       await client.query('BEGIN');
       // Zuordnung "Das bin ich" merken. Personen NICHT per TRUNCATE ... CASCADE leeren, das würde auch alle Zugänge löschen.
       const meRows = (await client.query('SELECT u.id, p.name FROM users u JOIN people p ON p.id = u.person_id')).rows;
-      await client.query('TRUNCATE card_people, card_tags, comments, attachments, cards, projects, tags, rubrics RESTART IDENTITY');
+      await client.query('TRUNCATE subtask_people, subtasks, card_people, card_tags, comments, attachments, cards, projects, tags, rubrics RESTART IDENTITY');
       await client.query('DELETE FROM people');
       await bulk(client, 'people', [['id', 'int'], ['name', 'text'], ['role', 'text'], ['archived', 'boolean']], data.people);
       for (const m of meRows) await client.query('UPDATE users SET person_id = (SELECT id FROM people WHERE lower(name) = lower($2) LIMIT 1) WHERE id = $1', [m.id, m.name]);
@@ -295,11 +308,13 @@ export async function importBackup(zipPath, uploadDir) {
       await bulk(client, 'tags', [['id', 'int'], ['name', 'text']], data.tags);
       await bulk(client, 'rubrics', [['id', 'int'], ['name', 'text'], ['icon', 'text'], ['tone', 'int'], ['position', 'int']], data.rubrics);
       await bulk(client, 'cards', [['id', 'int'], ['kind', 'text'], ['title', 'text'], ['note', 'text'], ['status', 'text'], ['due_date', 'date'], ['announce_date', 'date'], ['mail_by', 'date'], ['channel', 'text'], ['ref', 'text'], ['url', 'text'], ['rubric_id', 'int'], ['confidential', 'boolean'], ['project_id', 'int'], ['archived', 'boolean'], ['done_on', 'date'], ['converted', 'boolean'], ['created_at', 'timestamptz'], ['updated_at', 'timestamptz']], data.cards);
+      await bulk(client, 'subtasks', [['id', 'int'], ['card_id', 'int'], ['position', 'int'], ['title', 'text'], ['done', 'boolean'], ['done_on', 'date'], ['created_at', 'timestamptz']], data.subtasks);
+      await bulk(client, 'subtask_people', [['subtask_id', 'int'], ['person_id', 'int']], data.subtask_people);
       await bulk(client, 'card_people', [['card_id', 'int'], ['person_id', 'int']], data.card_people);
       await bulk(client, 'card_tags', [['card_id', 'int'], ['tag_id', 'int']], data.card_tags);
       await bulk(client, 'comments', [['id', 'int'], ['card_id', 'int'], ['kind', 'text'], ['text', 'text'], ['created_at', 'timestamptz']], data.comments);
       await bulk(client, 'attachments', [['id', 'int'], ['card_id', 'int'], ['filename', 'text'], ['stored_name', 'text'], ['mime', 'text'], ['size', 'bigint'], ['created_at', 'timestamptz']], keep);
-      for (const t of ['people', 'projects', 'tags', 'rubrics', 'cards', 'comments', 'attachments']) {
+      for (const t of ['people', 'projects', 'tags', 'rubrics', 'cards', 'comments', 'attachments', 'subtasks']) {
         await client.query(`SELECT setval(pg_get_serial_sequence('${t}', 'id'), GREATEST((SELECT COALESCE(MAX(id), 0) FROM ${t}), 1), (SELECT COUNT(*) > 0 FROM ${t}))`);
       }
       if (data.template) {

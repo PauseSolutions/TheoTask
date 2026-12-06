@@ -81,6 +81,24 @@ CREATE TABLE IF NOT EXISTS card_people (
   PRIMARY KEY (card_id, person_id)
 );
 
+-- Teilaufgaben (Schritte): geordnet, jeder Schritt gehört einer oder mehreren Personen. Der nächste Schritt ist erst dran,
+-- wenn der vorherige erledigt ist.
+CREATE TABLE IF NOT EXISTS subtasks (
+  id serial PRIMARY KEY,
+  card_id int NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  position int NOT NULL DEFAULT 0,
+  title text NOT NULL,
+  done boolean NOT NULL DEFAULT false,
+  done_on date,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS subtasks_card_idx ON subtasks(card_id, position);
+CREATE TABLE IF NOT EXISTS subtask_people (
+  subtask_id int NOT NULL REFERENCES subtasks(id) ON DELETE CASCADE,
+  person_id int NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  PRIMARY KEY (subtask_id, person_id)
+);
+
 CREATE TABLE IF NOT EXISTS card_tags (
   card_id int NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
   tag_id int NOT NULL REFERENCES tags(id) ON DELETE CASCADE,

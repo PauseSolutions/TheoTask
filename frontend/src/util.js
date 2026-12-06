@@ -75,3 +75,13 @@ export const fileLabel = (n) => (n === 1 ? '1 Anhang' : `${n} Anhänge`);
 export const fmtSize = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`);
 
 export const annKey = (c) => c.announce_date || '9999-12-31';
+
+// Teilaufgaben (Schritte): der erste offene Schritt ist dran. Wer dran ist, bestimmt, wo die Aufgabe auftaucht.
+export const currentStep = (c) => (c.subtasks || []).find((s) => !s.done) || null;
+export const stepInfo = (c) => {
+  const st = c.subtasks || [];
+  if (!st.length) return null;
+  const i = st.findIndex((s) => !s.done);
+  return { total: st.length, done: st.filter((s) => s.done).length, current: i < 0 ? null : st[i], index: i < 0 ? st.length : i, all: i < 0 };
+};
+export const taskPeople = (c) => { const cur = currentStep(c); return cur && cur.person_ids.length ? cur.person_ids : c.person_ids; };

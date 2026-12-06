@@ -1,4 +1,5 @@
 import CloseX from './CloseX.jsx';
+import StepsEditor from './StepsEditor.jsx';
 import RichNote from './RichNote.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
@@ -23,6 +24,7 @@ export default function NewModal({ initial, onClose }) {
   const [v, setV] = useState({ ...EMPTY, person_ids: me ? [me.id] : [] });
   const [touched, setTouched] = useState({});
   const [files, setFiles] = useState([]);
+  const [steps, setSteps] = useState([]); // vorgemerkte Schritte, gelten nur für Aufgaben
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
@@ -57,6 +59,7 @@ export default function NewModal({ initial, onClose }) {
       if (type === 'article') { body.tag_ids = eff.tag_ids; if (link) body.url = link; }
       if (type === 'info') { body.rubric_id = eff.rubric_id; body.confidential = eff.confidential; }
       const card = await api.post('/api/cards', body);
+      if (type === 'task') for (const s of steps) await api.post(`/api/cards/${card.id}/subtasks`, { title: s.title, person_ids: s.person_ids });
       if (files.length) await api.upload(`/api/cards/${card.id}/attachments`, files);
       await reload();
       onClose();
@@ -117,6 +120,18 @@ export default function NewModal({ initial, onClose }) {
               <Label icon="edit">{type === 'ann' ? 'Text der Bekanntmachung' : 'Beschreibung und Notizen'}</Label>
               <RichNote value={note} onChange={setNote} />
             </div>
+            {type === 'task' && (
+              <div>
+                <Label icon="list">Schritte (optional)</Label>
+                <p className="muted small" style={{ margin: '-4px 0 10px', lineHeight: 1.5 }}>Mehrere Personen nacheinander. Der nächste Schritt ist erst dran, wenn der vorherige erledigt ist.</p>
+                <StepsEditor staged steps={steps}
+                  onAdd={(title, person_ids) => setSteps((o) => [...o, { id: `n${Date.now()}${Math.random()}`, title, person_ids, done: false }])}
+                  onUpdate={(s, part) => setSteps((o) => o.map((x) => (x.id === s.id ? { ...x, ...part } : x)))}
+                  onToggle={() => {}}
+                  onDelete={(s) => setSteps((o) => o.filter((x) => x.id !== s.id))}
+                  onMove={(s, dir) => setSteps((o) => { const i = o.findIndex((x) => x.id === s.id); const j = i + dir; if (j < 0 || j >= o.length) return o; const n = [...o]; [n[i], n[j]] = [n[j], n[i]]; return n; })} />
+              </div>
+            )}
             <div>
               <Label icon="paperclip">Anhänge</Label>
               {files.map((f, i) => (

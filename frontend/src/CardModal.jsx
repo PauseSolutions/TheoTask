@@ -6,6 +6,7 @@ import CardFields, { Label } from './CardFields.jsx';
 import EmlPreview from './EmlPreview.jsx';
 import { useFileDrop } from './files.jsx';
 import CloseX from './CloseX.jsx';
+import StepsEditor from './StepsEditor.jsx';
 import RichNote from './RichNote.jsx';
 import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
 
@@ -113,6 +114,19 @@ export default function CardModal({ id, onClose }) {
                 <Label icon="link">Link</Label>
                 <input className="inp" placeholder="https://wol.jw.org/…" defaultValue={c.url} onBlur={(e) => e.target.value !== c.url && patch({ url: e.target.value })} />
                 {/^https?:\/\//.test(c.url) && <p style={{ marginTop: 6 }}><a href={c.url} target="_blank" rel="noopener noreferrer" style={{ color: '#0B5258', fontWeight: 600 }}>Artikel öffnen</a></p>}
+              </div>
+            )}
+
+            {c.kind === 'task' && (
+              <div>
+                <Label icon="list">Schritte</Label>
+                <p className="muted small" style={{ margin: '-4px 0 10px', lineHeight: 1.5 }}>Mehrere Personen nacheinander: Der nächste Schritt ist erst dran, wenn der vorherige erledigt ist. In der Liste steht immer, wer gerade dran ist.</p>
+                <StepsEditor steps={c.subtasks || []}
+                  onAdd={(title, person_ids) => run(() => api.post(`/api/cards/${id}/subtasks`, { title, person_ids }))}
+                  onUpdate={(s, part) => run(() => api.patch(`/api/subtasks/${s.id}`, part))}
+                  onToggle={(s) => run(() => api.patch(`/api/subtasks/${s.id}`, { done: !s.done }))}
+                  onDelete={(s) => run(() => api.del(`/api/subtasks/${s.id}`))}
+                  onMove={(s, dir) => { const ids = (c.subtasks || []).map((x) => x.id); const i = ids.indexOf(s.id); const j = i + dir; if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; run(() => api.put(`/api/cards/${id}/subtasks/order`, { ids })); }} />
               </div>
             )}
 

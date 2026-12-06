@@ -289,3 +289,29 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 
 .gcard.kind-article::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:#455A12}
 .gcard:hover{transform:translateY(-1px)}
+
+/* ===== Schritte (Teilaufgaben) ===== */
+.steps{display:flex;flex-direction:column;gap:12px}
+.steps-head{display:flex;align-items:center;gap:12px}
+.steps-bar{flex:1;height:6px;border-radius:3px;background:#E3E1DA;overflow:hidden}.steps-bar span{display:block;height:100%;background:#0E6B73;border-radius:3px;transition:width .3s}
+.steps-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:10px 10px 10px 12px;border:1px solid #E3E1DA;border-radius:14px;background:#fff}
+.step.cur{border-color:#0E6B73;box-shadow:0 0 0 3px rgba(14,107,115,.12);background:#F4FAFA}
+.step.wait{background:#FAF9F6;color:#5A616B}
+.step.done .step-title{text-decoration:line-through;color:#5A616B}
+.step-dot{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid #CFCCC1;background:#fff;color:#3D434B;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.step.cur .step-dot{border-color:#0E6B73;color:#0E6B73}
+.step.cur .step-dot:hover{background:#0E6B73;color:#fff}
+.step.done .step-dot{background:#0E6B73;border-color:#0E6B73;color:#fff}
+.step.wait .step-dot{cursor:not-allowed;color:#8A9099}
+.step-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.step-title{font-size:16px;font-weight:650;width:100%;min-height:36px}
+.step-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.step-badge{background:#0E6B73;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.02em}
+.step-who{display:inline-flex;align-items:center;gap:5px;border:1px dashed #B8BCC2;background:none;border-radius:999px;padding:0 10px;min-height:32px;font-size:13px;font-weight:600;color:#3D434B;cursor:pointer}
+.step-who:hover,.step-who.on{border-color:#0E6B73;color:#0E6B73}
+.step-acts{flex:none;display:flex;align-items:center}
+.step-add{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px dashed #CFCCC1;border-radius:14px;background:#FAF9F6}
+.steps-all{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;color:#0B5258;background:#E1F0F1;border-radius:12px;padding:10px 12px}
+.entry-step{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:999px;background:#0E6B73;color:#fff;padding:3px 11px 3px 9px;font-size:13px;font-weight:700}
+.entry-step i{font-style:normal;font-weight:600;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
