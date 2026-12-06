@@ -51,7 +51,15 @@ const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', '
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
   const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, cards: [] });
-  const [view, setView] = useState('heute');
+  // Die Seite steht in der Adresse (z. B. /#/aufgaben), damit Neuladen und Zurück-Taste dort bleiben
+  const fromHash = () => { const k = window.location.hash.replace(/^#\/?/, ''); return HEADS[k] ? k : 'heute'; };
+  const [view, setViewState] = useState(fromHash);
+  const setView = useCallback((k) => { if (!HEADS[k]) return; setViewState(k); if (window.location.hash !== `#/${k}`) window.location.hash = `/${k}`; }, []);
+  useEffect(() => {
+    const onHash = () => setViewState(fromHash());
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
   const [openId, setOpenId] = useState(null);
   const [newType, setNewType] = useState(null);
   const [searching, setSearching] = useState(false);

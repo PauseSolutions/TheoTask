@@ -11,7 +11,7 @@ import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY, nextMeetings } from './util.
 const TYPES = [['task', 'Aufgabe', 'tasks'], ['ann', 'Bekanntmachung', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
 const VIEW_FOR = { task: 'aufgaben', ann: 'ann', agenda: 'agenda', article: 'themen', info: 'infos' };
 const NAME = { task: 'Aufgabe', ann: 'Bekanntmachung', agenda: 'Agendapunkt', article: 'Artikel', info: 'Info' };
-const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, project_id: null, announce_date: null, ref: '', rubric_id: null, confidential: false };
+const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, project_id: null, announce_date: null, url: '', ref: '', rubric_id: null, confidential: false };
 
 // Anlegen mit allen Details im selben Fenster: oben eine Zeile zum Tippen, darunter Beschreibung, Dateien und Felder.
 export default function NewModal({ initial, onClose }) {
@@ -37,7 +37,8 @@ export default function NewModal({ initial, onClose }) {
     due_date: type === 'task' ? (touched.due_date ? v.due_date : (parsed.date ?? v.due_date)) : null,
     announce_date: type === 'ann' ? (touched.announce_date ? v.announce_date : (parsed.date ?? v.announce_date ?? nextMeetings(md, 1)[0])) : null,
   };
-  const title = plain ? text.trim() : parsed.title;
+  const link = v.url.trim();
+  const title = type === 'article' ? (text.trim() || link) : plain ? text.trim() : parsed.title;
   const change = (part) => { setV((o) => ({ ...o, ...part })); setTouched((o) => ({ ...o, ...Object.fromEntries(Object.keys(part).map((k) => [k, true])) })); };
 
   async function save() {
@@ -52,7 +53,7 @@ export default function NewModal({ initial, onClose }) {
       }
       if (type === 'ann') { body.announce_date = eff.announce_date; }
       if (type === 'agenda') body.ref = eff.ref;
-      if (type === 'article') { body.tag_ids = eff.tag_ids; if (/^https?:\/\//.test(title)) body.url = title; }
+      if (type === 'article') { body.tag_ids = eff.tag_ids; if (link) body.url = link; }
       if (type === 'info') { body.rubric_id = eff.rubric_id; body.confidential = eff.confidential; }
       const card = await api.post('/api/cards', body);
       if (files.length) await api.upload(`/api/cards/${card.id}/attachments`, files);
@@ -87,8 +88,14 @@ export default function NewModal({ initial, onClose }) {
           <IconButton icon="x" label="Schließen (Esc)" onClick={onClose} tone="flat" />
         </div>
 
-        <input ref={ref} className="inp" style={{ fontSize: 22, fontWeight: 700, minHeight: 56 }} aria-label="Titel" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-          placeholder={type === 'article' ? 'Link von wol.jw.org oder jw.org einfügen' : type === 'info' ? 'Name der Info' : 'Was gibt’s? z. B. Hirtenbesuch Fam. K. @Björn morgen'} />
+        <input ref={ref} className="inp" style={{ fontSize: 22, fontWeight: 700, minHeight: 56 }} aria-label="Titel" maxLength={500} value={text} onChange={(e) => { const s = e.target.value; if (type === 'article' && /^https?:\/\/\S+$/.test(s.trim()) && !v.url) { setV((o) => ({ ...o, url: s.trim() })); setText(''); } else setText(s); }} onKeyDown={onKey}
+          placeholder={type === 'article' ? 'Titel des Artikels' : type === 'info' ? 'Name der Info' : 'Was gibt’s? z. B. Hirtenbesuch Fam. K. @Björn morgen'} />
+        {type === 'article' && (
+          <label className="col" style={{ gap: 6, margin: '12px 0 14px', fontSize: 13, fontWeight: 700, color: '#5A616B', letterSpacing: '.04em', textTransform: 'uppercase' }}>
+            <span className="row" style={{ gap: 6 }}><Icon n="link" size={14} />Link</span>
+            <input className="inp" style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0, fontSize: 15 }} aria-label="Link" inputMode="url" placeholder="https://wol.jw.org/… oder https://www.jw.org/…" maxLength={2000} value={v.url} onChange={(e) => setV((o) => ({ ...o, url: e.target.value }))} onKeyDown={onKey} />
+          </label>
+        )}
         <div className="muted small" style={{ lineHeight: 1.7, margin: '6px 0 14px' }}>
           {!plain && <><b>@</b>Person · {type === 'task' && <><b>#</b>Projekt · </>}<b>heute</b>, <b>morgen</b>, <b>Freitag</b>, <b>in 3 Tagen</b>, <b>24.12.</b> werden erkannt · </>}
           <span className="kbd">Enter</span> speichert, alles Weitere darunter ist optional
