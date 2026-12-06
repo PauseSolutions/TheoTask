@@ -413,3 +413,13 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .gal-x{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:1px solid #CFCCC1;background:#fff;color:#3D434B;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .entry-thumbs{display:flex;align-items:center;gap:6px;margin-top:2px}
 @media (max-width:900px){.gal-x{width:32px;height:32px}}
+
+/* Schmalere Personen-Knöpfe: nur der Name, die Zahl als kleine Blase darüber; immer eine Zeile, seitlich wischen */
+.tfilter{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-top:9px;margin-top:-9px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tfilter::-webkit-scrollbar{display:none}
+.tf-people{flex-wrap:nowrap;flex:none}.tf-proj{flex:none}
+.pchip{position:relative;height:36px;padding:0 14px}
+.pchip .pav,.pchip .pdot{display:none}
+.pchip small{position:absolute;right:-4px;top:-8px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ECEBE6;color:#3D434B;border:1.5px solid #F4F3EF;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
+.pchip.on small{background:#fff;color:#0B5258;border-color:#0E6B73}
+.pchip small.due{background:#E08A2E;color:#fff;border-color:#F4F3EF}.pchip.on small.due{border-color:#0E6B73}

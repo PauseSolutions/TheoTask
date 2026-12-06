@@ -14,7 +14,7 @@ export function NoDateSwitch({ on, count, onChange }) {
 }
 
 // Personen als Schalter-Knöpfe (mehrere = UND), Projekte als Symbole. Eine Zeile, am Handy seitlich wischen.
-// Zahl = offene Aufgaben der Person. Ein oranger Punkt heißt: davon ist etwas fällig oder überfällig.
+// Kleine Blase über dem Namen = offene Aufgaben der Person. Orange heißt: davon ist etwas fällig oder überfällig.
 export default function TaskFilter({ tasks, persons, onToggle, project, onProject }) {
   const { people, projects, me } = useApp();
   const t = today();
@@ -34,8 +34,7 @@ export default function TaskFilter({ tasks, persons, onToggle, project, onProjec
           return (
             <button key={p.id} type="button" aria-pressed={on} className={`pchip ${on ? 'on' : ''}`} onClick={() => onToggle(p.id)}
               title={s.due ? `${p.name}: ${s.n} offen, davon ${s.due} fällig oder überfällig` : `${p.name}: ${s.n} offen`}>
-              <span className="pav" aria-hidden="true">{p.name[0]?.toUpperCase()}</span>
-              {p.id === me?.id ? 'Ich' : p.name}<small>{s.n}</small>{s.due > 0 && <span className="pdot" aria-hidden="true" />}
+              {p.id === me?.id ? 'Ich' : p.name}<small className={s.due > 0 ? 'due' : ''}>{s.n}</small>
             </button>
           );
         })}
