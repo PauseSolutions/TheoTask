@@ -27,4 +27,4 @@ export const CARD_FIELDS = {
 };
 export const KINDS = ['task', 'ann', 'agenda', 'article', 'info'];
 export const RUBRIC_ICONS = ['list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'briefcase', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
-export const ROLES =['Ältester', 'DAG', 'Ohne Amt'];
+export const ROLES =['Ältester', 'DAG', 'Verkündiger'];

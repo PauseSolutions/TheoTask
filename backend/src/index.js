@@ -175,7 +175,7 @@ app.get('/api/bootstrap', wrap(async (req, res) => {
 }));
 
 // ---------- Personen
-const ROLES = oneOf('Ältester', 'DAG', 'Ohne Amt');
+const ROLES = oneOf('Ältester', 'DAG', 'Verkündiger');
 const cleanName = (v) => (typeof v === 'string' && v.trim() && v.trim().length <= 80 ? v.trim() : undefined);
 app.post('/api/people', wrap(async (req, res) => {
   const name = cleanName(req.body?.name);

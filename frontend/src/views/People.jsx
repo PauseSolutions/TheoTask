@@ -4,7 +4,7 @@ import { useApp, SectionTitle, Empty, personColor, Chip } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { STATUS, fmt, GREY } from '../util.js';
 
-const ROLES = [['Ältester', 'Älteste'], ['DAG', 'Dienstamtgehilfen (DAG)'], ['Ohne Amt', 'Ohne Amt']];
+const ROLES = [['Ältester', 'Älteste'], ['DAG', 'Dienstamtgehilfen (DAG)'], ['Verkündiger', 'Verkündiger']];
 
 function Role({ value, onChange }) {
   return (

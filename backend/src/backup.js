@@ -151,7 +151,7 @@ const CARD_DEFAULTS = { note: '', status: 'offen', due_date: null, announce_date
 export function validate(d) {
   check(d && typeof d === 'object', 'leer');
   const people = list(d.people, 'people').map((p) => {
-    const role = p.role === 'Extern' ? 'Ohne Amt' : p.role; // ältere Sicherungen
+    const role = p.role === 'Extern' || p.role === 'Ohne Amt' ? 'Verkündiger' : p.role; // ältere Sicherungen
     check(str(p.name, 80, 1) && p.name.trim() && ROLES.includes(role) && typeof p.archived === 'boolean', 'Person ungültig');
     return { id: p.id, name: p.name.trim(), role, archived: p.archived };
   });
