@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { api } from './api.js';
 import { useApp, Chip, Who } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
-import { SnoozeButton, annPresets } from './dates.jsx';
+import { SnoozeButton, annPresets, PRESETS } from './dates.jsx';
 import { notePlain } from './richtext.js';
 import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, rel, annKey, fileLabel, stepInfo, taskPeople } from './util.js';
 
@@ -33,6 +33,15 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
   const st = STATUS[c.status] || STATUS.offen;
   const project = c.kind === 'task' && c.project_id ? projects.find((p) => p.id === c.project_id) : null;
   const note = c.note ? notePlain(c.note) : '';
+  // Überfällige und heutige Aufgaben: gleich darunter auf ein neues Datum schieben, mit einem Tipp
+  const overdue = c.kind === 'task' && !archived && !!c.due_date && diff(c.due_date) <= 0;
+  const pushRow = overdue && !footer ? (
+    <div className="entry-push" role="group" aria-label="Auf ein Datum verschieben">
+      <span className="muted small" style={{ fontWeight: 700 }}>Verschieben auf</span>
+      {PRESETS.follow.map(([label, get]) => <button key={label} type="button" className="tab" onClick={() => actions.snooze(c, get())}>{label}</button>)}
+      <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} icon="calendar" label="Anderes Datum wählen" />
+    </div>
+  ) : null;
   const steps = c.kind === 'task' && !archived ? stepInfo(c) : null; // null ohne Schritte
   const inSteps = !!steps && !steps.all;
 
@@ -94,7 +103,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
             {archived && <Chip c={TEAL}><Icon n="check" size={13} />{K.done}{c.done_on ? ` ${fmt(c.done_on)}` : ''}</Chip>}
             {c.attachment_count > 0 && <Chip c={GREY}><Icon n="paperclip" size={13} />{fileLabel(c.attachment_count)}</Chip>}
           </div>
-          {footer}
+          {footer || pushRow}
         </div>
         <div className="entry-acts">
           {archived ? <IconButton icon="undo" label="Wieder öffnen" onClick={() => actions.reopen(c)} /> : (

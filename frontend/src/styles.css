@@ -325,3 +325,6 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .entry-trail .st.cur{color:#1C1F23;font-weight:700}
 
 @media (hover:none){.rt-view{padding-top:42px}}
+
+.entry-push{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:2px}
+.entry-push .tab{min-height:36px;padding:0 12px;font-size:14px}
