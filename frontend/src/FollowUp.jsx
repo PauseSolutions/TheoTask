@@ -29,7 +29,6 @@ export default function FollowUp({ personId, candidates, onClose }) {
   const chosen = tasks.filter((c) => !(off[pid] || []).includes(c.id));
   const auto = chosen.length ? buildFollowUp(followup, { name: person?.name || '', ich: me?.name || '', list: chosen }) : '';
   const text = edited[pid] ?? auto;
-  const subject = followup.subject.split('{name}').join(person?.name || '');
 
   const toggle = (id) => setOff({ ...off, [pid]: (off[pid] || []).includes(id) ? off[pid].filter((x) => x !== id) : [...(off[pid] || []), id] });
   const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* Text ist markierbar */ } };
@@ -69,9 +68,7 @@ export default function FollowUp({ personId, candidates, onClose }) {
             <textarea className="ta" style={{ minHeight: 190 }} aria-label={`Nachricht an ${person?.name}`} value={text} onChange={(e) => setEdited({ ...edited, [pid]: e.target.value })} />
             {edited[pid] !== undefined && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setEdited({ ...edited, [pid]: undefined })}>Text neu aus der Vorlage erzeugen</button>}
             <div className="row" style={{ gap: 8 }}>
-              <a className="ib go txt" style={{ minHeight: 44, padding: '0 16px' }} href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Icon n="chat" size={18} />WhatsApp</a>
-              <a className="ib txt" style={{ minHeight: 44, padding: '0 16px' }} href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}><Icon n="mail" size={18} />E-Mail</a>
-              <button type="button" className="ib txt" style={{ minHeight: 44, padding: '0 16px' }} onClick={copy}><Icon n={copied ? 'check' : 'link'} size={18} />{copied ? 'Kopiert' : 'Kopieren'}</button>
+              <button type="button" className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={copy}><Icon n={copied ? 'check' : 'link'} size={18} />{copied ? 'Kopiert' : 'Kopieren'}</button>
             </div>
             <div className="col" style={{ gap: 6, borderTop: '1px solid #EEECE6', paddingTop: 12 }}>
               <span className="muted small" style={{ fontWeight: 700 }}>Nachgefragt vermerken, nächste Wiedervorlage:</span>

@@ -42,8 +42,6 @@ export default function Template() {
     <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>
       <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Nachfragen bei Beteiligten</h2>
         <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Du fragst pro Person nach, wie ihre Aufgaben stehen. Hat sie nur eine, gilt die erste Vorlage, bei mehreren die zweite. Du kannst den Text vor dem Senden noch ändern.</p></div>
-      <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>Betreff der E-Mail
-        <input className="inp" maxLength={300} value={fu.subject} onChange={(e) => setFu({ ...fu, subject: e.target.value })} /></label>
       <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>Nachricht bei einer Aufgabe
         <textarea className="ta" style={{ minHeight: 130 }} maxLength={5000} value={fu.one} onChange={(e) => setFu({ ...fu, one: e.target.value })} /></label>
       <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>Nachricht bei mehreren Aufgaben
