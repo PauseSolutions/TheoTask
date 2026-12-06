@@ -145,7 +145,7 @@ export default function Tasks() {
                   </div>
                 </div>
                 <div className="acts">
-                  <IconButton icon="chat" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />
+                  <IconButton icon="chat" text="Nachfragen" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />
                   <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />
                   <IconButton icon="check" tone="ok" label="Erledigt" onClick={() => actions.finish(c)} />
                 </div>

@@ -21,7 +21,7 @@ function HCard({ c, chips }) {
         </div>
       </div>
       <div className="acts">
-        {c.kind === 'task' && <IconButton icon="chat" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />}
+        {c.kind === 'task' && <IconButton icon="chat" text="Nachfragen" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />}
         {c.kind === 'task' && <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />}
         {c.kind === 'ann' && <SnoozeButton value={c.announce_date} presets={annPresets(md)} mark={md} label="Ansage verschieben" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />}
         <IconButton icon="check" tone="ok" label={{ task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' }[c.kind]} onClick={() => actions.finish(c)} />
