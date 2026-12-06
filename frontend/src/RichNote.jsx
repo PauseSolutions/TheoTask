@@ -10,7 +10,7 @@ export default function RichNote({ value, onChange, onCommit, placeholder = 'Not
   const ed = useRef(null);
   const html = noteHtml(value);
 
-  useEffect(() => { if (edit && ed.current) { ed.current.innerHTML = html; ed.current.focus(); } }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (edit && ed.current) { try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* egal */ } ed.current.innerHTML = html; ed.current.focus(); } }, [edit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cmd = (c, arg) => { ed.current?.focus(); document.execCommand(c, false, arg); };
   const read = () => {

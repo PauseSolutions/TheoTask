@@ -10,7 +10,8 @@ DOMPurify.addHook('afterSanitizeAttributes', (n) => {
 export const clean = (html) => DOMPurify.sanitize(html, { ALLOWED_TAGS: TAGS, ALLOWED_ATTR: ATTRS, ALLOW_DATA_ATTR: false });
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const looksHtml = (s) => /^\s*<(p|div|table|ul|ol|h[1-3]|br|b|strong|i|em|span|blockquote)[\s>/]/i.test(s);
+// Auch Text, der mit einer unverpackten Zeile beginnt ("Zeile 1<div>Zeile 2</div>"), zählt als HTML
+const looksHtml = (s) => /<\/?(p|div|table|tr|td|ul|ol|li|h[1-3]|br|b|strong|i|em|u|span|blockquote|a)(\s[^>]*)?\/?>/i.test(s);
 
 // Alte Notizen sind Klartext, neue HTML. Beides wird sicher als HTML angezeigt.
 export const noteHtml = (note) => (!note ? '' : clean(looksHtml(note) ? note : esc(note).replace(/\n/g, '<br>')));
