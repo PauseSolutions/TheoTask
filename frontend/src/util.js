@@ -10,7 +10,11 @@ export const fmt = (s) => (s ? at(s).toLocaleDateString('de-DE', { weekday: 'sho
 export const rel = (n) => (n < 0 ? `seit ${-n} T. überfällig` : n === 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`);
 export const dayLabel = (s) => (s ? `${fmt(s)}, ${rel(diff(s))}` : 'keine');
 // Donnerstag der laufenden Woche (Woche beginnt am Montag)
-export const thursdayOfWeek = () => addDays(today(), 3 - ((new Date().getDay() + 6) % 7));
+export const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+// Tag der Zusammenkunft in der laufenden Woche (Woche beginnt am Montag); day: 0 = Sonntag ... 6 = Samstag
+export const meetingOfWeek = (day = 4) => addDays(today(), ((day + 6) % 7) - ((new Date().getDay() + 6) % 7));
+// Die nächsten Zusammenkünfte ab heute (heute zählt mit)
+export const nextMeetings = (day = 4, n = 4) => { const first = addDays(today(), (day - new Date().getDay() + 7) % 7); return Array.from({ length: n }, (_, i) => addDays(first, 7 * i)); };
 export const fmtShort = (s) => (s ? at(s).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }).replace(',', '') : '');
 export const daysUntilMonday = () => { const d = (new Date().getDay() + 6) % 7; return 7 - d; };
 export const addMonths = (s, m) => {

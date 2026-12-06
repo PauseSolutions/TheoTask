@@ -1,15 +1,15 @@
 // Ein-Tipp-Aktionen auf Karten, jeweils mit "Rückgängig" in der Meldung unten.
 import { api } from './api.js';
-import { today, thursdayOfWeek, fmt } from './util.js';
+import { today, meetingOfWeek, fmt } from './util.js';
 
 const short = (t) => (t.length > 40 ? `${t.slice(0, 38)}…` : t);
 
-export function useActions({ reload, toast }) {
+export function useActions({ reload, toast, meetingDay }) {
   const patch = async (id, body) => { await api.patch(`/api/cards/${id}`, body); await reload(); };
 
   // Erledigt / angesagt / besprochen
   async function finish(c) {
-    const body = { archived: true, done_on: c.kind === 'ann' ? thursdayOfWeek() : today() };
+    const body = { archived: true, done_on: c.kind === 'ann' ? meetingOfWeek(meetingDay) : today() };
     if (c.kind === 'task') body.status = 'erledigt';
     const back = { archived: false, done_on: c.done_on ?? null, ...(c.kind === 'task' ? { status: c.status } : {}) };
     await patch(c.id, body);

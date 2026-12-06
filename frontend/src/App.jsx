@@ -32,7 +32,7 @@ const HEADS = {
   archiv: ['Archiv', 'Alles Erledigte an einem Ort. Ein Tipp holt eine Karte zurück.'],
   personen: ['Personen', 'Älteste, DAG und andere anlegen. Archivierte Personen verschwinden aus der Auswahl, bleiben aber auf alten Karten stehen.'],
   projekte: ['Projekte', 'Aufgaben gehören zu einem Projekt, auf Wunsch mit Enddatum und Restzeit.'],
-  vorlage: ['E-Mail-Vorlage', 'So wird der Text für die Rundmail aus den gewählten Bekanntmachungen gebaut.'],
+  vorlage: ['Einstellungen', 'Wann ist Zusammenkunft, und wie der Text für die Rundmail gebaut wird.'],
   sicherung: ['Sicherung', 'Alle Daten und Anhänge sichern oder wiederherstellen, damit nichts verloren geht.'],
   konto: ['Konto', 'Passwort ändern und abmelden.'],
 };
@@ -42,7 +42,7 @@ const NAV = [
   ['heute', 'Heute', 'home'], ['aufgaben', 'Aufgaben', 'tasks'], ['ann', 'Bekanntmachungen', 'megaphone'], ['agenda', 'Ältestenbesprechung', 'meeting'],
   ['themen', 'Themen und Artikel', 'book', 'Nachschlagen'], ['infos', 'Infos und Dokumente', 'folder'],
   ['archiv', 'Archiv', 'archive', 'Verwaltung'], ['personen', 'Personen', 'people'], ['projekte', 'Projekte', 'briefcase'],
-  ['vorlage', 'E-Mail-Vorlage', 'mail', null, true], ['sicherung', 'Sicherung', 'shield', null, true],
+  ['vorlage', 'Einstellungen', 'gear', null, true], ['sicherung', 'Sicherung', 'shield', null, true],
 ];
 const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
 // Suche gibt es nur auf Seiten mit Karten, nicht in der Verwaltung
@@ -50,7 +50,7 @@ const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', '
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
-  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, cards: [] });
+  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, cards: [] });
   const [view, setView] = useState('heute');
   const [openId, setOpenId] = useState(null);
   const [newType, setNewType] = useState(null);
@@ -88,7 +88,7 @@ export default function App() {
 
   const reload = useCallback(async () => {
     const [b, cards] = await Promise.all([api.get('/api/bootstrap'), api.get('/api/cards')]);
-    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, cards });
+    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, cards });
   }, []);
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);
 
@@ -135,7 +135,7 @@ export default function App() {
     };
   }, [cards, data.people, data.projects]);
 
-  const actions = useActions({ reload, toast });
+  const actions = useActions({ reload, toast, meetingDay: data.meeting_day });
 
   if (auth.loading) return null;
   if (!auth.user) return <Login hasUsers={auth.hasUsers} onDone={checkAuth} />;

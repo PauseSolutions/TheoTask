@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, SectionTitle, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton, PRESETS } from '../dates.jsx';
-import { WARN, BLUE, diff, fmt, rel, annKey, buildMail, thursdayOfWeek } from '../util.js';
+import { SnoozeButton, annPresets } from '../dates.jsx';
+import { WARN, BLUE, diff, fmt, rel, annKey, buildMail, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
 
 // Kommt selten vor, deshalb nur auf Knopfdruck: Bekanntmachungen ankreuzen, Text kopieren, archivieren
 function MailDialog({ open, onClose }) {
-  const { template, reload, toast, setView } = useApp();
+  const { template, reload, toast, setView, meeting_day: md } = useApp();
   const [sel, setSel] = useState(() => open.map((c) => c.id));
   const [msg, setMsg] = useState('');
   const selected = open.filter((c) => sel.includes(c.id));
@@ -18,7 +18,7 @@ function MailDialog({ open, onClose }) {
   async function copyAndArchive() {
     const ids = selected.map((c) => c.id);
     try { await navigator.clipboard.writeText(mail); } catch { setMsg('Kopieren nicht möglich. Text markieren, dann Strg+C. Es wurde nichts archiviert.'); return; }
-    const day = thursdayOfWeek();
+    const day = meetingOfWeek(md);
     await api.post('/api/cards/bulk', { ids, patch: { archived: true, done_on: day } });
     await reload();
     onClose();
@@ -59,7 +59,7 @@ function MailDialog({ open, onClose }) {
                 : <textarea className="ta" readOnly aria-label="Erzeugter E-Mail-Text" style={{ minHeight: 280 }} value={mail} />}
               <button type="button" className="ib go txt" style={{ minHeight: 48 }} disabled={selected.length === 0} onClick={copyAndArchive}><Icon n="mail" size={20} />Kopieren und als angesagt archivieren</button>
               {msg && <span className="err">{msg}</span>}
-              <p className="muted small" style={{ lineHeight: 1.5 }}>Der Text landet in der Zwischenablage. Die gewählten Bekanntmachungen gelten als angesagt am Donnerstag dieser Woche und wandern ins Archiv. Rückgängig geht gleich danach.</p>
+              <p className="muted small" style={{ lineHeight: 1.5 }}>Der Text landet in der Zwischenablage. Die gewählten Bekanntmachungen gelten als angesagt am {WEEKDAY_NAMES[md]} dieser Woche und wandern ins Archiv. Rückgängig geht gleich danach.</p>
               <div><button type="button" className="link" onClick={() => { onClose(); setView('vorlage'); }}>Vorlage anpassen</button></div>
             </div>
           </div>
@@ -70,7 +70,7 @@ function MailDialog({ open, onClose }) {
 }
 
 export default function Announcements() {
-  const { cards, openCard, openNew, setView, actions } = useApp();
+  const { cards, openCard, openNew, setView, actions, meeting_day: md } = useApp();
   const [mailOpen, setMailOpen] = useState(false);
 
   const open = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
@@ -104,7 +104,7 @@ export default function Announcements() {
                   <div><div className="muted small" style={{ fontWeight: 600 }}>Ansage am</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{c.announce_date ? fmt(c.announce_date) : 'offen'}</div>{c.announce_date && <div className="muted small">{rel(diff(c.announce_date))}</div>}</div>
                 </div>
                 <div className="acts">
-                  <SnoozeButton value={c.announce_date} presets={PRESETS.ann} label="Ansage am" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />
+                  <SnoozeButton value={c.announce_date} presets={annPresets(md)} mark={md} label="Ansage am" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />
                   <IconButton icon="check" tone="ok" label="Angesagt" onClick={() => actions.finish(c)} />
                 </div>
               </div>

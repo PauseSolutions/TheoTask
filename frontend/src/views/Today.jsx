@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp, Chip, Who } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton, PRESETS } from '../dates.jsx';
+import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
 
 const DAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -9,7 +9,7 @@ const dayInfo = (iso) => { const d = new Date(iso + 'T12:00:00'); return { wd: D
 
 // Karte mit Sofort-Aktionen: Haken = erledigt, Uhr = verschieben. Titel öffnet die Karte.
 function HCard({ c, chips }) {
-  const { openCard, actions } = useApp();
+  const { openCard, actions, meeting_day: md } = useApp();
   return (
     <div className="hcard-row" style={{ marginTop: 0, background: '#fff', borderRadius: 16, padding: '14px 14px 14px 18px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -22,7 +22,7 @@ function HCard({ c, chips }) {
       </div>
       <div className="acts">
         {c.kind === 'task' && <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />}
-        {c.kind === 'ann' && <SnoozeButton value={c.announce_date} presets={PRESETS.ann} label="Ansage verschieben" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />}
+        {c.kind === 'ann' && <SnoozeButton value={c.announce_date} presets={annPresets(md)} mark={md} label="Ansage verschieben" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />}
         <IconButton icon="check" tone="ok" label={{ task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' }[c.kind]} onClick={() => actions.finish(c)} />
       </div>
     </div>

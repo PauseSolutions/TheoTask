@@ -6,7 +6,7 @@ import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
 import { FileTile, useFileDrop } from './files.jsx';
 import { parseQuick } from './quick.js';
-import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY } from './util.js';
+import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY, nextMeetings } from './util.js';
 
 const TYPES = [['task', 'Aufgabe', 'tasks'], ['ann', 'Bekanntmachung', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
 const VIEW_FOR = { task: 'aufgaben', ann: 'ann', agenda: 'agenda', article: 'themen', info: 'infos' };
@@ -15,7 +15,7 @@ const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, pr
 
 // Anlegen mit allen Details im selben Fenster: oben eine Zeile zum Tippen, darunter Beschreibung, Dateien und Felder.
 export default function NewModal({ initial, onClose }) {
-  const { people, projects, reload, setView, openCard, toast } = useApp();
+  const { people, projects, reload, setView, openCard, toast, meeting_day: md } = useApp();
   const [type, setType] = useState(initial);
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
@@ -35,7 +35,7 @@ export default function NewModal({ initial, onClose }) {
     person_ids: type === 'info' ? [] : (touched.person_ids ? v.person_ids : [...new Set([...parsed.personIds, ...v.person_ids])]),
     project_id: type === 'task' ? (touched.project_id ? v.project_id : (parsed.projectId ?? v.project_id)) : null,
     due_date: type === 'task' ? (touched.due_date ? v.due_date : (parsed.date ?? v.due_date)) : null,
-    announce_date: type === 'ann' ? (touched.announce_date ? v.announce_date : (parsed.date ?? v.announce_date)) : null,
+    announce_date: type === 'ann' ? (touched.announce_date ? v.announce_date : (parsed.date ?? v.announce_date ?? nextMeetings(md, 1)[0])) : null,
   };
   const title = plain ? text.trim() : parsed.title;
   const change = (part) => { setV((o) => ({ ...o, ...part })); setTouched((o) => ({ ...o, ...Object.fromEntries(Object.keys(part).map((k) => [k, true])) })); };

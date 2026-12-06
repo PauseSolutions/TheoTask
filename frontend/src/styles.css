@@ -190,3 +190,5 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 .chan button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 14px;border:1px solid #CFCCC1;border-radius:12px;background:#fff;text-align:left;cursor:pointer}
 .chan button strong{font-size:15px}.chan button span{font-size:13px;color:#5A616B}
 .chan button:hover{background:#F4F3EF}.chan button.on{border-color:#0E6B73;background:#E6F2F3;box-shadow:0 0 0 2px #0E6B73 inset}.chan button.on span{color:#0B5258}
+
+.cal-day.mark{box-shadow:inset 0 0 0 2px #F5B544}

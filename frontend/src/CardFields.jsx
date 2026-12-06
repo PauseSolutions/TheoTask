@@ -1,6 +1,6 @@
 import { useApp, PersonPicker, Tabs } from './ctx.jsx';
 import { Icon } from './icons.jsx';
-import { DateField, PRESETS } from './dates.jsx';
+import { DateField, PRESETS, annPresets } from './dates.jsx';
 import { STATUS, PALETTE } from './util.js';
 
 
@@ -11,7 +11,7 @@ export const Label = ({ icon, children }) => (
 // Felder rechts neben der Beschreibung. Gleich beim Anlegen und beim Öffnen.
 // v = aktuelle Werte, onChange(teil) = Änderung melden.
 export default function CardFields({ kind, v, onChange, onManageTags, onManageRubrics }) {
-  const { projects, tags, rubrics } = useApp();
+  const { projects, tags, rubrics, meeting_day: md } = useApp();
   const activeProjects = projects.filter((p) => !p.archived || p.id === v.project_id);
 
   return (
@@ -60,7 +60,7 @@ export default function CardFields({ kind, v, onChange, onManageTags, onManageRu
 
       {kind === 'ann' && (
         <>
-          <div><Label icon="calendar">Wann wird es angesagt?</Label><DateField value={v.announce_date} onChange={(d) => onChange({ announce_date: d })} presets={PRESETS.ann} /></div>
+          <div><Label icon="calendar">Wann wird es angesagt?</Label><DateField value={v.announce_date} onChange={(d) => onChange({ announce_date: d })} presets={annPresets(md)} mark={md} /></div>
         </>
       )}
 

@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip } from '../ctx.jsx';
-import { BLUE, buildMail, today, addDays } from '../util.js';
+import { BLUE, buildMail, today, addDays, WEEKDAY_NAMES } from '../util.js';
 
 const DEFAULT = { head: 'Liebe Geschwister,\n\nhier die Ansagen für die kommende Zeit:', item: '• {titel}, Ansage am {ansage}\n{text}', foot: 'Herzliche Grüße' };
 
 export default function Template() {
-  const { template, reload, cards } = useApp();
+  const { template, reload, cards, meeting_day: md } = useApp();
+  const setDay = async (day) => { await api.put('/api/settings/meeting_day', { day }); await reload(); };
   const [t, setT] = useState(template || DEFAULT);
   const [saved, setSaved] = useState('');
   useEffect(() => { if (template) setT(template); }, [template]);
@@ -25,6 +26,14 @@ export default function Template() {
     </label>
   );
   return (
+    <>
+    <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>
+      <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Wann ist Zusammenkunft?</h2>
+        <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Bekanntmachungen werden immer unter der Woche zur Zusammenkunft angesagt. Neue bekommen automatisch den nächsten Termin, und beim Archivieren gelten sie als an diesem Tag angesagt.</p></div>
+      <div className="seg" role="group" aria-label="Tag der Zusammenkunft" style={{ flexWrap: 'wrap', alignSelf: 'flex-start' }}>
+        {[1, 2, 3, 4, 5, 6, 0].map((d) => <button key={d} type="button" className={md === d ? 'on' : ''} aria-pressed={md === d} onClick={() => setDay(d)}>{WEEKDAY_NAMES[d]}</button>)}
+      </div>
+    </section>
     <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
       <section className="card col" style={{ flex: '1 1 380px', minWidth: 0, padding: 20, gap: 16 }}>
         {field('head', 'Anfang der E-Mail')}
@@ -47,5 +56,6 @@ export default function Template() {
         <div style={{ whiteSpace: 'pre-wrap', fontSize: 15, lineHeight: 1.55 }}>{buildMail(t, sample)}</div>
       </section>
     </div>
+    </>
   );
 }

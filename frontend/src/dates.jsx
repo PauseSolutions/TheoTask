@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon, IconButton } from './icons.jsx';
-import { today, addDays, addMonths, daysUntilMonday, fmt, fmtShort, diff, rel } from './util.js';
+import { today, addDays, addMonths, daysUntilMonday, fmt, fmtShort, diff, rel, nextMeetings } from './util.js';
 
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -13,8 +13,11 @@ export const PRESETS = {
   end: [['In 1 Monat', () => addMonths(today(), 1)], ['In 3 Monaten', () => addMonths(today(), 3)], ['In 6 Monaten', () => addMonths(today(), 6)], ['In 1 Jahr', () => addMonths(today(), 12)]],
 };
 
-// Monatskalender, Woche beginnt am Montag
-export function Calendar({ value, onPick }) {
+// Schnellwahl für Bekanntmachungen: die nächsten Zusammenkünfte
+export const annPresets = (day) => nextMeetings(day, 4).map((iso, i) => [i === 0 ? (iso === today() ? 'Heute (Zusammenkunft)' : 'Nächste Zusammenkunft') : i === 1 ? 'Übernächste' : `In ${i} Wochen`, () => iso]);
+
+// Monatskalender, Woche beginnt am Montag; mark = Wochentag (0 = So), der hervorgehoben wird
+export function Calendar({ value, onPick, mark }) {
   const [ym, setYm] = useState((value || today()).slice(0, 7));
   const [y, m] = ym.split('-').map(Number);
   const lead = (new Date(y, m - 1, 1, 12).getDay() + 6) % 7;
@@ -34,7 +37,7 @@ export function Calendar({ value, onPick }) {
         {cells.map((d, i) => {
           if (!d) return <div key={`e${i}`} />;
           const iso = `${ym}-${String(d).padStart(2, '0')}`;
-          const cls = ['cal-day', iso === value ? 'sel' : '', iso === t ? 'today' : '', iso < t ? 'past' : '', (i % 7) > 4 ? 'we' : ''].join(' ');
+          const cls = ['cal-day', iso === value ? 'sel' : '', iso === t ? 'today' : '', iso < t ? 'past' : '', (i % 7) > 4 ? 'we' : '', mark !== undefined && new Date(`${iso}T12:00:00`).getDay() === mark ? 'mark' : ''].join(' ');
           return <button key={iso} type="button" className={cls} aria-label={fmt(iso)} aria-pressed={iso === value} onClick={() => onPick(iso)}>{d}</button>;
         })}
       </div>
@@ -62,7 +65,7 @@ function QuickChips({ presets, value, onPick, onClear }) {
 }
 
 // Datumsfeld: Schnellwahl mit einem Tipp, Tag für Tag verschieben, Kalender bei Bedarf.
-export function DateField({ value, onChange, presets = PRESETS.follow, clearable = true, startOpen = false }) {
+export function DateField({ value, onChange, presets = PRESETS.follow, clearable = true, startOpen = false, mark }) {
   const [open, setOpen] = useState(startOpen);
   const pick = (v) => { onChange(v); setOpen(false); };
   return (
@@ -82,7 +85,7 @@ export function DateField({ value, onChange, presets = PRESETS.follow, clearable
         {value && <IconButton icon="chevR" label="Einen Tag später" onClick={() => onChange(addDays(value, 1))} />}
       </div>
       <QuickChips presets={presets} value={value} onPick={pick} onClear={value && clearable ? () => pick(null) : null} />
-      {open && <Calendar value={value} onPick={pick} />}
+      {open && <Calendar value={value} onPick={pick} mark={mark} />}
     </div>
   );
 }
@@ -109,7 +112,7 @@ export function Popover({ trigger, children, align = 'right', up = false }) {
 }
 
 // Wiedervorlage in zwei Tipps: Uhr-Symbol, dann Zeitpunkt
-export function SnoozeButton({ value, onPick, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock', removeLabel = 'Wiedervorlage entfernen' }) {
+export function SnoozeButton({ value, onPick, mark, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock', removeLabel = 'Wiedervorlage entfernen' }) {
   const [cal, setCal] = useState(false);
   return (
     <Popover trigger={({ toggle, open }) => <IconButton icon={icon} label={label} onClick={() => { setCal(false); toggle(); }} pressed={open} />}>
@@ -125,7 +128,7 @@ export function SnoozeButton({ value, onPick, presets = PRESETS.follow, label = 
             );
           })}
           <button type="button" className="prow" onClick={() => setCal(!cal)}><span><Icon n="calendar" size={16} style={{ display: 'inline-block', verticalAlign: '-3px', marginRight: 8 }} />Datum wählen</span></button>
-          {cal && <Calendar value={value} onPick={(v) => { onPick(v); close(); }} />}
+          {cal && <Calendar value={value} mark={mark} onPick={(v) => { onPick(v); close(); }} />}
           {value && <button type="button" className="prow" onClick={() => { onPick(null); close(); }}><span className="muted">{removeLabel}</span></button>}
         </div>
       )}

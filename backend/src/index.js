@@ -162,14 +162,15 @@ const deDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE',
 
 // ---------- Start-Daten
 app.get('/api/bootstrap', wrap(async (req, res) => {
-  const [people, projects, tags, rubrics, tpl] = await Promise.all([
+  const [people, projects, tags, rubrics, tpl, md] = await Promise.all([
     q('SELECT id, name, role, archived FROM people ORDER BY archived, lower(name)'),
     q('SELECT id, name, end_date, archived FROM projects ORDER BY archived, id'),
     q('SELECT id, name FROM tags ORDER BY lower(name)'),
     q('SELECT id, name, icon, tone, position FROM rubrics ORDER BY position, id'),
     q("SELECT value FROM settings WHERE key='email_template'"),
+    q("SELECT value FROM settings WHERE key='meeting_day'"),
   ]);
-  res.json({ user: req.user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE });
+  res.json({ user: req.user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4 });
 }));
 
 // ---------- Personen
@@ -466,6 +467,14 @@ app.delete('/api/attachments/:id', wrap(async (req, res) => {
 }));
 
 // ---------- Einstellungen: E-Mail-Vorlage
+// Wochentag der Zusammenkunft (0 = Sonntag ... 6 = Samstag). Bekanntmachungen werden dafür geplant.
+app.put('/api/settings/meeting_day', wrap(async (req, res) => {
+  const day = req.body?.day;
+  if (!Number.isInteger(day) || day < 0 || day > 6) return bad(res);
+  await q("INSERT INTO settings(key, value) VALUES ('meeting_day', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ day })]);
+  res.json({ meeting_day: day });
+}));
+
 app.put('/api/settings/email_template', wrap(async (req, res) => {
   const { head, item, foot } = req.body || {};
   if (![head, item, foot].every((v) => typeof v === 'string' && v.length <= 5000)) return bad(res);
