@@ -1,3 +1,4 @@
+import { notePlain } from '../richtext.js';
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, SectionTitle, Empty } from '../ctx.jsx';
@@ -97,7 +98,7 @@ export default function Announcements() {
               <div key={c.id} className="card row" style={{ padding: '16px 20px', gap: 20, borderColor: hot ? '#E0A66A' : '#E3E1DA' }}>
                 <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                   <button className="t" onClick={() => openCard(c.id)}>{c.title}</button>
-                  {c.note && <p className="muted" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{c.note}</p>}
+                  {c.note && <p className="muted" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{notePlain(c.note)}</p>}
                   <div className="row" style={{ gap: 8, marginTop: 10 }}><Who ids={c.person_ids} /><Chip c={BLUE}>{c.channel}</Chip><FilesChip n={c.attachment_count} /></div>
                 </div>
                 <div className="row" style={{ gap: 22, flex: '0 0 auto' }}>

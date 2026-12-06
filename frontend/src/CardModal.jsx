@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { useApp, Chip, PersonPicker, Tabs } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
+import RichNote from './RichNote.jsx';
 import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
 
 const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Punkt für die Ältestenbesprechung'], article: ['book', 'Artikel'], info: ['folder', 'Info'] };
@@ -96,7 +97,7 @@ export default function CardModal({ id, onClose }) {
           <div className="col" style={{ flex: '2 1 440px', minWidth: 0, gap: 26 }}>
             <div>
               <Label icon="edit">{c.kind === 'ann' ? 'Text der Bekanntmachung' : 'Beschreibung und Notizen'}</Label>
-              <textarea className="ta" style={{ minHeight: 110 }} placeholder="Notiz hinzufügen …" value={note} onChange={(e) => setNote(e.target.value)} onBlur={saveText} />
+              <RichNote value={note} onChange={setNote} onCommit={(v) => patch({ note: v })} />
             </div>
 
             {c.kind === 'article' && (

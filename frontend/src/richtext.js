@@ -1,0 +1,25 @@
+import DOMPurify from 'dompurify';
+
+const TAGS = ['p', 'div', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'h1', 'h2', 'h3', 'ul', 'ol', 'li', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'colgroup', 'col', 'blockquote', 'hr', 'span'];
+const ATTRS = ['href', 'colspan', 'rowspan', 'target', 'rel'];
+
+DOMPurify.addHook('afterSanitizeAttributes', (n) => {
+  if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer'); }
+});
+
+export const clean = (html) => DOMPurify.sanitize(html, { ALLOWED_TAGS: TAGS, ALLOWED_ATTR: ATTRS, ALLOW_DATA_ATTR: false });
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const looksHtml = (s) => /^\s*<(p|div|table|ul|ol|h[1-3]|br|b|strong|i|em|span|blockquote)[\s>/]/i.test(s);
+
+// Alte Notizen sind Klartext, neue HTML. Beides wird sicher als HTML angezeigt.
+export const noteHtml = (note) => (!note ? '' : clean(looksHtml(note) ? note : esc(note).replace(/\n/g, '<br>')));
+
+// Klartext für Vorschau und Suche
+export const notePlain = (note) => {
+  if (!note) return '';
+  if (!looksHtml(note)) return note;
+  const d = document.createElement('div');
+  d.innerHTML = clean(note).replace(/<\/(p|div|tr|li|h[1-3])>/gi, '$&\n').replace(/<\/(td|th)>/gi, '$& ');
+  return (d.textContent || '').replace(/\n{2,}/g, '\n').trim();
+};

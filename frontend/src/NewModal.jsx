@@ -1,3 +1,4 @@
+import RichNote from './RichNote.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
 import { useApp, Chip } from './ctx.jsx';
@@ -104,7 +105,7 @@ export default function NewModal({ initial, onClose }) {
           <div className="col" style={{ flex: '2 1 380px', minWidth: 0, gap: 22 }}>
             <div>
               <Label icon="edit">{type === 'ann' ? 'Text der Bekanntmachung' : 'Beschreibung und Notizen'}</Label>
-              <textarea className="ta" style={{ minHeight: 110 }} placeholder="Notiz hinzufügen …" value={note} onChange={(e) => setNote(e.target.value)} maxLength={20000} />
+              <RichNote value={note} onChange={setNote} />
             </div>
             <div>
               <Label icon="paperclip">Anhänge</Label>

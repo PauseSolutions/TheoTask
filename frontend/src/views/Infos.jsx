@@ -1,3 +1,4 @@
+import { notePlain } from '../richtext.js';
 import { useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Empty } from '../ctx.jsx';
@@ -37,7 +38,7 @@ function InfoCard({ c, rubric }) {
       <div className="col" style={{ padding: '14px 16px 12px', gap: 8, flex: 1 }}>
         <div className="row" style={{ gap: 6, color: tone[1], fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}><Icon n={r.icon} size={14} />{r.name}</div>
         <button className="t stretch clamp2" style={{ fontSize: 17, fontWeight: 700 }} onClick={() => openCard(c.id)}>{c.title}</button>
-        {c.note && <p className="muted clamp2" style={{ fontSize: 14, lineHeight: 1.5 }}>{c.note}</p>}
+        {c.note && <p className="muted clamp2" style={{ fontSize: 14, lineHeight: 1.5 }}>{notePlain(c.note)}</p>}
         {files.length > 0 && (
           <div className="row" style={{ gap: 8, marginTop: 2 }}>
             {files.slice(0, 3).map((f) => <FileTile key={f.id} name={f.filename} mime={f.mime} size={38} />)}
@@ -135,7 +136,7 @@ export default function Infos() {
     const t = q.trim().toLowerCase();
     const order = (c) => { const i = rubrics.findIndex((r) => r.id === c.rubric_id); return i < 0 ? 999 : i; };
     return infos
-      .filter((c) => (sel === 'all' || (sel === 'none' ? !c.rubric_id : c.rubric_id === sel)) && (!t || `${c.title} ${c.note} ${(c.files || []).map((f) => f.filename).join(' ')}`.toLowerCase().includes(t)))
+      .filter((c) => (sel === 'all' || (sel === 'none' ? !c.rubric_id : c.rubric_id === sel)) && (!t || `${c.title} ${notePlain(c.note)} ${(c.files || []).map((f) => f.filename).join(' ')}`.toLowerCase().includes(t)))
       .sort((a, b) => order(a) - order(b) || a.title.localeCompare(b.title, 'de'));
   }, [infos, rubrics, sel, q]);
 

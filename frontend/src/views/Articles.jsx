@@ -1,3 +1,4 @@
+import { notePlain } from '../richtext.js';
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, Empty } from '../ctx.jsx';
@@ -51,7 +52,7 @@ function ArticleCard({ c, tags, onToggleTag }) {
         <span className="muted small" style={{ flex: 'none' }}>{ago(c.created_at)}</span>
       </div>
       <button className="t stretch clamp3" style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.3 }} onClick={() => openCard(c.id)}>{title}</button>
-      {c.note && <p className="clamp3" style={{ fontSize: 14, lineHeight: 1.55, padding: '10px 12px', background: '#FAF9F6', borderRadius: 12, color: '#3D434B', whiteSpace: 'pre-wrap' }}>{c.note}</p>}
+      {c.note && <p className="clamp3" style={{ fontSize: 14, lineHeight: 1.55, padding: '10px 12px', background: '#FAF9F6', borderRadius: 12, color: '#3D434B', whiteSpace: 'pre-wrap' }}>{notePlain(c.note)}</p>}
       <div className="row" style={{ gap: 6 }}>
         {c.tag_ids.map((id) => { const t = tags.find((x) => x.id === id); return t && <Chip key={id} c={TEAL}>{t.name}</Chip>; })}
         <Who ids={c.person_ids} />

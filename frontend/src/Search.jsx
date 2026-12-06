@@ -1,3 +1,4 @@
+import { notePlain } from './richtext.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, Chip } from './ctx.jsx';
 import { Icon } from './icons.jsx';
@@ -16,7 +17,7 @@ export default function Search({ onClose }) {
     const t = q.trim().toLowerCase();
     if (!t) return cards.filter((c) => !c.archived).sort((a, b) => b.id - a.id).slice(0, 8);
     return cards
-      .filter((c) => `${c.title} ${c.note} ${c.ref} ${c.url}`.toLowerCase().includes(t))
+      .filter((c) => `${c.title} ${notePlain(c.note)} ${c.ref} ${c.url}`.toLowerCase().includes(t))
       .sort((a, b) => Number(a.archived) - Number(b.archived) || b.id - a.id)
       .slice(0, 30);
   }, [q, cards]);
