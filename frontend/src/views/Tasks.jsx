@@ -5,6 +5,7 @@ import { PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
 import { taskPeople } from '../util.js';
 import WhoAmI from '../WhoAmI.jsx';
+import TaskFilter, { NoDateSwitch } from '../TaskFilter.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining, cardMatches } from '../util.js';
 
 export default function Tasks() {
@@ -87,31 +88,19 @@ export default function Tasks() {
         </section>
       )}
 
-      <ListSearch value={search} onChange={setSearch} placeholder="Aufgaben durchsuchen" />
+      <ListSearch value={search} onChange={setSearch} placeholder="Aufgaben durchsuchen" right={all.length > 0 ? <NoDateSwitch on={noDate} count={undated} onChange={setNoDate} /> : null} />
       {!me && people.some((p) => !p.archived) && <WhoAmI />}
       {all.length === 0 && <Empty>Noch keine Aufgaben. <button className="link" onClick={() => openNew('task')}>Erste Aufgabe erfassen</button></Empty>}
       {all.length > 0 && (
         <>
-          <div className="row" style={{ gap: 8 }}>
-            <Tabs items={[{ key: 'all', label: 'Alle', on: persons.length === 0, count: all.length, onClick: () => setPersons([]) },
-              ...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: persons.includes(me.id), count: all.filter((c) => { const ids = taskPeople(c); return ids.includes(me.id) || ids.length === 0; }).length, onClick: () => togglePerson(me.id) }] : []),
-              ...activePeople.filter((p) => p.id !== me?.id).map((p) => ({ key: p.id, label: p.name, on: persons.includes(p.id), count: all.filter((c) => taskPeople(c).includes(p.id)).length, onClick: () => togglePerson(p.id) }))]} />
-            {others.length > 0 && (
-              <button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px', marginLeft: 'auto' }} onClick={() => openFollowUp(others[0], others)}>
-                <Icon n="chat" size={18} />Nachfragen bei {others.map((id) => people.find((p) => p.id === id)?.name).join(', ')}</button>
-            )}
-          </div>
-          {persons.length > 1 && <div className="muted small">Zeigt nur Aufgaben, an denen alle Gewählten beteiligt sind.</div>}
-          <div className="row" style={{ gap: 8 }}>
-            <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Termin</span>
-            <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => inPerson(c) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
-              { key: 'none', label: 'Ohne Termin', on: noDate, count: undated, onClick: () => setNoDate(true) }]} />
-          </div>
-          {activeProjects.length > 0 && (
-            <div className="row" style={{ gap: 8 }}>
-              <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Projekt</span>
-              <Tabs items={[{ key: 'all', label: 'Alle', on: !project, count: all.length, onClick: () => setProject(null) },
-                ...activeProjects.map((p) => ({ key: p.id, label: p.name, on: project === p.id, count: all.filter((c) => c.project_id === p.id).length, onClick: () => setProject(p.id) }))]} />
+          <TaskFilter tasks={all} persons={persons} onToggle={togglePerson} project={project} onProject={setProject} />
+          {(others.length > 0 || persons.length > 1) && (
+            <div className="row" style={{ gap: 10, justifyContent: 'space-between' }}>
+              <span className="muted small">{persons.length > 1 ? 'Nur Aufgaben, an denen alle Gewählten beteiligt sind.' : ''}</span>
+              {others.length > 0 && (
+                <button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px' }} onClick={() => openFollowUp(others[0], others)}>
+                  <Icon n="chat" size={18} />Nachfragen bei {others.map((id) => people.find((p) => p.id === id)?.name).join(', ')}</button>
+              )}
             </div>
           )}
         </>
@@ -127,7 +116,7 @@ export default function Tasks() {
           {list.map((c) => (
             <Entry key={c.id} c={c} footer={!c.due_date && (
               <div className="row" style={{ gap: 6 }} role="group" aria-label="Termin setzen">
-                <span className="muted small" style={{ fontWeight: 700, marginRight: 2 }}>Termin</span>
+                <span className="muted small" style={{ fontWeight: 700, marginRight: 2 }}>Termin setzen</span>
                 {PRESETS.follow.map(([label, get]) => (
                   <button key={label} type="button" className="tab" onClick={() => actions.snooze(c, get())}>{label}</button>
                 ))}

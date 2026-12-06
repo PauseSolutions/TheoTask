@@ -141,12 +141,13 @@ export function PersonPicker({ value, onChange, inline = false }) {
 }
 
 // Große Suche oben auf der Seite: filtert die Liste darunter sofort beim Tippen
-export function ListSearch({ value, onChange, placeholder }) {
+export function ListSearch({ value, onChange, placeholder, right = null }) {
   return (
     <label className="searchbox big">
       <Icon n="search" size={22} style={{ color: '#5A616B', flex: 'none' }} />
       <input type="search" aria-label={placeholder} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" enterKeyHint="search" />
       {value && <button type="button" className="searchclear" aria-label="Suche leeren" onClick={() => onChange('')}><Icon n="x" size={18} /></button>}
+      {right}
     </label>
   );
 }

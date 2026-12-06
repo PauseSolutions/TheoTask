@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton, PRESETS } from '../dates.jsx';
+import { SnoozeButton, PRESETS, Popover } from '../dates.jsx';
+
+const ICONS = ['briefcase', 'list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
 import { PALETTE, WARN, GREY, TEAL, remaining, fmt } from '../util.js';
 
 function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }) {
@@ -15,7 +17,18 @@ function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }
   return (
     <article className="gcard" style={{ padding: '16px 16px 12px', gap: 12, overflow: 'visible', opacity: p.archived ? 0.8 : 1, background: p.archived ? '#FAF9F6' : '#fff' }}>
       <div className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
-        <span style={{ flex: 'none', width: 44, height: 44, borderRadius: 12, background: tone[0], color: tone[1], display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon n="briefcase" size={22} /></span>
+        <Popover align="left" trigger={({ toggle, open }) => (
+          <button type="button" className="ib" aria-label="Symbol des Projekts ändern" title="Symbol ändern" aria-expanded={open} onClick={toggle} style={{ flex: 'none', width: 44, height: 44, borderRadius: 12, background: tone[0], color: tone[1], border: 0 }}><Icon n={p.icon || 'briefcase'} size={22} /></button>
+        )}>
+          {({ close }) => (
+            <div style={{ padding: 6, minWidth: 220 }}>
+              <div className="lbl" style={{ margin: '2px 2px 8px' }}>Symbol</div>
+              <div className="row" style={{ gap: 6 }}>
+                {ICONS.map((ic) => <button key={ic} type="button" className={`ib ${p.icon === ic ? 'on' : ''}`} aria-label={ic} aria-pressed={p.icon === ic} onClick={() => { onChange({ icon: ic }); close(); }}><Icon n={ic} size={20} /></button>)}
+              </div>
+            </div>
+          )}
+        </Popover>
         <input className="ghost" aria-label={`Name von ${p.name}`} defaultValue={p.name} key={p.name} maxLength={80}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = p.name; e.currentTarget.blur(); } }}
           onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) onChange({ name: v }); else e.target.value = p.name; }} />
