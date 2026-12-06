@@ -69,10 +69,12 @@ export default function StepsEditor({ steps, onAdd, onUpdate, onToggle, onDelete
           <input className="inp" aria-label="Neuer Schritt" placeholder={steps.length ? 'Nächsten Schritt hinzufügen …' : 'Ersten Schritt hinzufügen …'} value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} />
           <button type="submit" className="ib go" aria-label="Schritt hinzufügen" disabled={!title.trim()} style={{ flex: 'none' }}><Icon n="plus" size={20} /></button>
         </div>
-        <div className="col" style={{ gap: 6 }}>
-          <span className="muted small" style={{ fontWeight: 700 }}>Wer ist bei diesem Schritt dran?{who.length ? ` ${who.map(name).join(', ')}` : ''}</span>
-          <PersonPicker value={who} onChange={setWho} />
-        </div>
+        {title.trim() && ( // Namen erst zeigen, wenn ein Schritt getippt wird
+          <div className="col" style={{ gap: 6 }}>
+            <span className="muted small" style={{ fontWeight: 700 }}>Wer ist bei diesem Schritt dran?{who.length ? ` ${who.map(name).join(', ')}` : ''}</span>
+            <PersonPicker value={who} onChange={setWho} />
+          </div>
+        )}
       </form>
     </div>
   );
