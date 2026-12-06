@@ -50,7 +50,14 @@ export default function Tasks() {
 
   const all = cards.filter((c) => c.kind === 'task' && !c.archived);
   // "Meine" enthält auch Aufgaben, die noch niemandem gehören, damit nichts unsichtbar wird
-  const inPerson = (c) => { const ids = taskPeople(c); return persons.length === 0 || persons.some((id) => ids.includes(id)) || (!!me && persons.includes(me.id) && ids.length === 0); };
+  // Mehrere gewählte Personen heißen UND: nur Aufgaben, an denen alle beteiligt sind (Aufgabe oder irgendein Schritt).
+  // Bei einer einzelnen Person zählt, wer gerade dran ist; "Meine" enthält auch Aufgaben ohne Zuständige.
+  const involved = (c) => [...new Set([...(c.person_ids || []), ...(c.subtasks || []).flatMap((s) => s.person_ids || [])])];
+  const inPerson = (c) => {
+    if (persons.length === 0) return true;
+    if (persons.length === 1) { const ids = taskPeople(c); return ids.includes(persons[0]) || (persons[0] === me?.id && ids.length === 0); }
+    const ids = involved(c); return persons.every((id) => ids.includes(id));
+  };
   const doneAll = cards.filter((c) => c.kind === 'task' && c.archived);
   const doneList = doneAll
     .filter((c) => inPerson(c) && (!project || c.project_id === project))
@@ -117,6 +124,7 @@ export default function Tasks() {
                 <Icon n="chat" size={18} />Nachfragen bei {others.map((id) => people.find((p) => p.id === id)?.name).join(', ')}</button>
             )}
           </div>
+          {persons.length > 1 && <div className="muted small">Zeigt nur Aufgaben, an denen alle Gewählten beteiligt sind.</div>}
           <div className="row" style={{ gap: 8 }}>
             <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Termin</span>
             <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => inPerson(c) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
@@ -151,7 +159,7 @@ export default function Tasks() {
           ))}
         </section>
       ))}
-      {all.length > 0 && groups.length === 0 && <Empty>{persons.length ? 'Für diese Auswahl gibt es keine offenen Aufgaben.' : 'Keine offenen Aufgaben.'}{persons.length > 0 && <> <button className="link" onClick={() => setPersons([])}>Alle anzeigen</button></>}</Empty>}
+      {all.length > 0 && groups.length === 0 && <Empty>{persons.length ? (persons.length > 1 ? 'Keine offene Aufgabe, an der alle Gewählten beteiligt sind.' : 'Für diese Auswahl gibt es keine offenen Aufgaben.') : 'Keine offenen Aufgaben.'}{persons.length > 0 && <> <button className="link" onClick={() => setPersons([])}>Alle anzeigen</button></>}</Empty>}
       {showDone && (
         <section className="col" style={{ gap: 10 }}>
           <SectionTitle>Erledigt · {doneList.length}</SectionTitle>
