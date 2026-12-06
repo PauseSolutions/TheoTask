@@ -88,11 +88,13 @@ const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).cat
 const bad = (res, msg = 'Ungültige Eingabe.') => res.status(400).json({ error: msg });
 
 // ---------- Anmeldung
+const getCongregation = async () => (await q("SELECT value FROM settings WHERE key='congregation'"))[0]?.value?.name || 'Musterstadt-Nord';
+
 app.get('/api/auth/status', wrap(async (req, res) => {
   const [{ n }] = await q('SELECT count(*)::int AS n FROM users');
   const token = parseCookies(req.headers.cookie)[COOKIE];
   const user = await userFromToken(token);
-  res.json({ hasUsers: n > 0, user });
+  res.json({ hasUsers: n > 0, user, congregation: await getCongregation() });
 }));
 
 app.post('/api/auth/login', wrap(async (req, res) => {
@@ -207,7 +209,7 @@ app.get('/api/bootstrap', wrap(async (req, res) => {
     const m = people.find((p) => !p.archived && p.name.trim().toLowerCase() === String(user.username).trim().toLowerCase());
     if (m) { await q('UPDATE users SET person_id=$2 WHERE id=$1', [user.id, m.id]); user = { ...user, person_id: m.id }; }
   }
-  res.json({ user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4, followup: normalizeFollowup(fu[0]?.value) });
+  res.json({ user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4, followup: normalizeFollowup(fu[0]?.value), congregation: await getCongregation() });
 }));
 
 // ---------- Personen
@@ -522,6 +524,14 @@ app.put('/api/settings/followup_template', wrap(async (req, res) => {
   res.json({ subject, one, many });
 }));
 
+// Name der Versammlung (Anmeldeseite, Kopfzeile, Fenstertitel)
+app.put('/api/settings/congregation', wrap(async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  if (!name || name.length > 60) return bad(res);
+  await q("INSERT INTO settings(key, value) VALUES ('congregation', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ name })]);
+  res.json({ congregation: name });
+}));
+
 // Wochentag der Zusammenkunft (0 = Sonntag ... 6 = Samstag). Bekanntmachungen werden dafür geplant.
 app.put('/api/settings/meeting_day', wrap(async (req, res) => {
   const day = req.body?.day;
@@ -591,10 +601,19 @@ app.patch('/api/subtasks/:id', wrap(async (req, res) => {
       await client.query('UPDATE subtasks SET done=true, done_on=CURRENT_DATE WHERE id=$1', [sid]);
       const who = (await client.query('SELECT person_id FROM subtask_people WHERE subtask_id=$1', [sid])).rows.map((r) => r.person_id);
       await addHistory(client, step.card_id, `Schritt „${title ?? step.title}“ erledigt${who.length ? ` (${await namesOf(client, who)})` : ''}`);
+      // War das der letzte Schritt, ist die Aufgabe damit erledigt
+      const left = (await client.query('SELECT count(*)::int AS n FROM subtasks WHERE card_id=$1 AND NOT done', [step.card_id])).rows[0].n;
+      if (left === 0) {
+        const done = await client.query("UPDATE cards SET archived=true, status='erledigt', done_on=CURRENT_DATE WHERE id=$1 AND NOT archived", [step.card_id]);
+        if (done.rowCount) await addHistory(client, step.card_id, 'Alle Schritte erledigt, Aufgabe abgeschlossen');
+      }
     } else if (b.done === false && step.done) {
       // Wieder öffnen betrifft auch alle späteren Schritte, sonst wäre die Reihenfolge gebrochen
       await client.query('UPDATE subtasks SET done=false, done_on=NULL WHERE card_id=$1 AND position >= $2', [step.card_id, step.position]);
       await addHistory(client, step.card_id, `Schritt „${title ?? step.title}“ wieder geöffnet`);
+      // War die Aufgabe durch die Schritte abgeschlossen, ist sie damit wieder offen
+      const back = await client.query("UPDATE cards SET archived=false, status='offen', done_on=NULL WHERE id=$1 AND archived AND kind='task'", [step.card_id]);
+      if (back.rowCount) await addHistory(client, step.card_id, 'Aufgabe wieder geöffnet');
     }
     await client.query('UPDATE cards SET updated_at=now() WHERE id=$1', [step.card_id]);
     await client.query('COMMIT');

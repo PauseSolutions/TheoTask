@@ -39,7 +39,7 @@ async function snapshot() {
       subtasks: await get('SELECT id, card_id, position, title, done, done_on, created_at FROM subtasks ORDER BY id'),
       subtask_people: await get('SELECT subtask_id, person_id FROM subtask_people ORDER BY subtask_id, person_id'),
       attachments: await get('SELECT id, card_id, filename, stored_name, mime, size, created_at FROM attachments ORDER BY id'),
-      settings: await get("SELECT key, value FROM settings WHERE key IN ('email_template', 'meeting_day', 'followup_template')"),
+      settings: await get("SELECT key, value FROM settings WHERE key IN ('email_template', 'meeting_day', 'followup_template', 'congregation')"),
     };
     await client.query('COMMIT');
     return data;
@@ -253,12 +253,14 @@ export function validate(d) {
     check(v && str(v.head, 5000) && str(v.item, 5000) && str(v.foot, 5000), 'E-Mail-Vorlage ungültig');
     template = { head: v.head, item: v.item, foot: v.foot };
   }
+  const cg = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'congregation');
+  const congregation = cg && str(cg.value?.name, 60, 1) ? cg.value.name.trim() : null;
   const md = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'meeting_day');
   const meetingDay = md && Number.isInteger(md.value?.day) && md.value.day >= 0 && md.value.day <= 6 ? md.value.day : null;
   const fu = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'followup_template');
   const fv = fu?.value;
   const followup = fv && typeof fv === 'object' && str(fv.subject ?? '', 300) && [fv.one, fv.many, fv.msg].every((x) => x === undefined || str(x, 5000)) ? normalizeFollowup(fv) : null;
-  return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, subtasks, subtask_people, template, meetingDay, followup };
+  return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, subtasks, subtask_people, template, meetingDay, followup, congregation };
 }
 
 // ------------------------------------------------------------ Einspielen (ersetzt alle Daten)
@@ -319,6 +321,9 @@ export async function importBackup(zipPath, uploadDir) {
       }
       if (data.template) {
         await client.query("INSERT INTO settings(key, value) VALUES ('email_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify(data.template)]);
+      }
+      if (data.congregation) {
+        await client.query("INSERT INTO settings(key, value) VALUES ('congregation', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ name: data.congregation })]);
       }
       if (data.followup) {
         await client.query("INSERT INTO settings(key, value) VALUES ('followup_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify(data.followup)]);

@@ -39,9 +39,10 @@ export default function StepsEditor({ steps, onAdd, onUpdate, onToggle, onDelete
                 {s.done ? <Icon n="check" size={18} /> : state === 'wait' ? <Icon n="lock" size={15} /> : i + 1}
               </button>
               <div className="step-main">
-                <input key={`${s.id}-${s.title}`} className="ghost step-title" aria-label={`Schritt ${i + 1}`} defaultValue={s.title} maxLength={500}
-                  onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== s.title) onUpdate(s, { title: v }); else e.target.value = s.title; }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+                <div key={`${s.id}-${s.title}`} className="step-title" contentEditable suppressContentEditableWarning role="textbox" aria-label={`Schritt ${i + 1}`}
+                  onBlur={(e) => { const v = e.currentTarget.textContent.trim().slice(0, 500); if (v && v !== s.title) onUpdate(s, { title: v }); else e.currentTarget.textContent = s.title; }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+                  onPaste={(e) => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s*\n\s*/g, ' ')); }}>{s.title}</div>
                 <div className="step-meta">
                   <Who ids={s.person_ids} />
                   <Popover align="left" trigger={({ toggle, open }) => (
@@ -62,7 +63,7 @@ export default function StepsEditor({ steps, onAdd, onUpdate, onToggle, onDelete
           );
         })}
       </ol>
-      {steps.length > 0 && cur === -1 && !staged && <p className="steps-all"><Icon n="check" size={16} />Alle Schritte erledigt. Du kannst die Aufgabe jetzt abschließen.</p>}
+      {steps.length > 0 && cur === -1 && !staged && <p className="steps-all"><Icon n="check" size={16} />Alle Schritte erledigt, die Aufgabe ist abgeschlossen.</p>}
       <form className="step-add" onSubmit={add}>
         <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
           <input className="inp" aria-label="Neuer Schritt" placeholder={steps.length ? 'Nächsten Schritt hinzufügen …' : 'Ersten Schritt hinzufügen …'} value={title} maxLength={500} onChange={(e) => setTitle(e.target.value)} />

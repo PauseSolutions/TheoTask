@@ -37,10 +37,11 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
   const inSteps = !!steps && !steps.all;
 
   function finish() {
-    if (inSteps) { actions.finishStep(c); return; } // ein Schritt ist erledigt, die Aufgabe bleibt
+    // Ein Schritt ist erledigt. Nur beim letzten Schritt ist auch die Aufgabe fertig und der Eintrag verschwindet.
+    if (inSteps && steps.index < steps.total - 1) { actions.finishStep(c); return; }
     const el = wrap.current;
     if (el) { el.style.height = `${el.offsetHeight}px`; el.getBoundingClientRect(); el.classList.add('leaving'); el.style.height = '0px'; }
-    setTimeout(() => actions.finish(c), 220);
+    setTimeout(() => (inSteps ? actions.finishStep(c) : actions.finish(c)), 220);
   }
   const open = (e) => { if (e.target.closest('button,a,input,label,textarea,.popwrap')) return; openCard(c.id); };
 

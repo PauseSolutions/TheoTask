@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { api } from './api.js';
-import { Logo } from './ctx.jsx';
+import { Logo, BrandName } from './ctx.jsx';
 
-export default function Login({ hasUsers, onDone }) {
+export default function Login({ hasUsers, congregation, onDone }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -29,7 +29,7 @@ export default function Login({ hasUsers, onDone }) {
         <div className="row" style={{ gap: 14, flexWrap: 'nowrap' }}>
           <Logo size={48} />
           <div>
-            <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1 }}>Spandau-<span style={{ color: '#0E6B73' }}>Ost</span></div>
+            <div><BrandName name={congregation} size={26} /></div>
             <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Ältesten-Cockpit</div>
           </div>
         </div>

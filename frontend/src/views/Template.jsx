@@ -41,7 +41,11 @@ function InstallCard() {
 
 export default function Template() {
   const { template, reload, cards, meeting_day: md } = useApp();
-  const { followup } = useApp();
+  const { followup, congregation } = useApp();
+  const [cong, setCong] = useState(congregation || '');
+  const [congSaved, setCongSaved] = useState('');
+  useEffect(() => { setCong(congregation || ''); }, [congregation]);
+  const saveCong = async () => { await api.put('/api/settings/congregation', { name: cong.trim() }); await reload(); setCongSaved('Gespeichert.'); setTimeout(() => setCongSaved(''), 2500); };
   const [fu, setFu] = useState(followup || { subject: '', one: '', many: '' });
   const [fuSaved, setFuSaved] = useState('');
   useEffect(() => { if (followup) setFu(followup); }, [followup]);
@@ -67,6 +71,15 @@ export default function Template() {
   );
   return (
     <>
+    <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>
+      <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Name der Versammlung</h2>
+        <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Erscheint auf der Anmeldeseite, in der Kopfzeile und im Fenstertitel. Das letzte Wort wird farbig hervorgehoben.</p></div>
+      <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
+        <input className="inp" aria-label="Name der Versammlung" maxLength={60} value={cong} onChange={(e) => setCong(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
+        <button className="btn pri" onClick={saveCong} disabled={!cong.trim() || cong.trim() === congregation}>Speichern</button>
+      </div>
+      {congSaved && <div className="banner" style={{ padding: '6px 12px', alignSelf: 'flex-start' }}>{congSaved}</div>}
+    </section>
     <div style={{ marginBottom: 20 }}><WhoAmI /></div>
     <InstallCard />
     <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>

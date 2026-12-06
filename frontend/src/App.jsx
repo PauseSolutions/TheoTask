@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, setUnauthorizedHandler, setOfflineHandler } from './api.js';
-import { Ctx, Logo } from './ctx.jsx';
+import { Ctx, Logo, BrandName } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import { Popover } from './dates.jsx';
 import Login from './Login.jsx';
@@ -51,7 +51,7 @@ const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', '
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
-  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, followup: null, cards: [] });
+  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, followup: null, congregation: '', cards: [] });
   // Die Seite steht in der Adresse (z. B. /#/aufgaben), damit Neuladen und Zurück-Taste dort bleiben
   const fromHash = () => { const k = window.location.hash.replace(/^#\/?/, ''); return HEADS[k] ? k : 'heute'; };
   const [view, setViewState] = useState(fromHash);
@@ -84,10 +84,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
+  const congTitle = data.congregation || auth.congregation;
+  useEffect(() => { document.title = congTitle ? `${congTitle} · Ältesten-Cockpit` : 'Ältesten-Cockpit'; }, [congTitle]);
+
   const checkAuth = useCallback(async () => {
     try {
       const s = await api.get('/api/auth/status');
-      setAuth({ loading: false, hasUsers: s.hasUsers, user: s.user });
+      setAuth({ loading: false, hasUsers: s.hasUsers, user: s.user, congregation: s.congregation || '' });
     } catch (e) {
       // Kein Netz oder Server aus: nicht so tun, als wäre man abgemeldet
       setAuth({ loading: false, hasUsers: true, user: null, down: !!e?.offline });
@@ -100,7 +103,7 @@ export default function App() {
   const reload = useCallback(async () => {
     const [b, cards] = await Promise.all([api.get('/api/bootstrap'), api.get('/api/cards')]);
     if (b.user) setAuth((a) => (a.user && a.user.person_id !== b.user.person_id ? { ...a, user: { ...a.user, person_id: b.user.person_id } } : a));
-    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, followup: b.followup, cards });
+    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, followup: b.followup, congregation: b.congregation || '', cards });
   }, []);
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);
 
@@ -162,7 +165,7 @@ export default function App() {
       </div>
     );
   }
-  if (!auth.user) return <Login hasUsers={auth.hasUsers} onDone={checkAuth} />;
+  if (!auth.user) return <Login hasUsers={auth.hasUsers} congregation={auth.congregation} onDone={checkAuth} />;
 
   const ctx = {
     ...data, user: auth.user, me: data.people.find((p) => p.id === auth.user.person_id) || null,
@@ -183,7 +186,7 @@ export default function App() {
           <IconButton icon="menu" label="Menü öffnen" onClick={() => setMenuOpen(true)} size={24} />
           <Logo size={32} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>Spandau-<span style={{ color: '#0E6B73' }}>Ost</span></div>
+            <div><BrandName name={data.congregation} size={17} /></div>
             <div className="muted small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
           </div>
           {canSearch && <IconButton icon="search" label="Suchen" onClick={() => setSearching(true)} />}
@@ -193,7 +196,7 @@ export default function App() {
           <div className="row" style={{ padding: '0 12px 18px', gap: 12, flexWrap: 'nowrap' }}>
             <Logo size={40} />
             <div>
-              <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1 }}>Spandau-<span style={{ color: '#0E6B73' }}>Ost</span></div>
+              <div><BrandName name={data.congregation} size={20} /></div>
               <div className="muted small" style={{ marginTop: 4 }}>Ältesten-Cockpit</div>
             </div>
           </div>

@@ -46,4 +46,10 @@ export async function migrate() {
     "INSERT INTO settings(key, value) VALUES ('followup_template', $1) ON CONFLICT (key) DO NOTHING",
     [JSON.stringify(DEFAULT_FOLLOWUP)]
   );
+  // Name der Versammlung: bestehende Installationen behalten ihren bisherigen Namen, neue starten neutral
+  const existing = (await pool.query('SELECT count(*)::int AS n FROM users')).rows[0].n > 0;
+  await pool.query(
+    "INSERT INTO settings(key, value) VALUES ('congregation', $1) ON CONFLICT (key) DO NOTHING",
+    [JSON.stringify({ name: existing ? 'Spandau-Ost' : 'Musterstadt-Nord' })]
+  );
 }

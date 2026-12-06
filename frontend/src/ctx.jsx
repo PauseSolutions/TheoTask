@@ -4,6 +4,16 @@ import { PALETTE, GREY, fileLabel } from './util.js';
 export const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
 
+// Name der Versammlung, das letzte Wort in Akzentfarbe (z. B. Musterstadt-Nord)
+export function BrandName({ name, size = 20 }) {
+  const m = String(name || '').match(/^(.*[-\s])([^-\s]+)$/);
+  return (
+    <span style={{ fontSize: size, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>
+      {m ? <>{m[1]}<span style={{ color: '#0E6B73' }}>{m[2]}</span></> : <span style={{ color: '#0E6B73' }}>{name}</span>}
+    </span>
+  );
+}
+
 export function Logo({ size = 40 }) {
   return (
     <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" style={{ flex: 'none', display: 'block' }}>

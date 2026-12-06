@@ -51,7 +51,7 @@ export function useActions({ reload, toast, meetingDay }) {
     await reload();
     const next = (c.subtasks || []).filter((s) => !s.done)[1];
     toast({
-      text: next ? `Schritt „${short(step.title)}“ erledigt, weiter mit „${short(next.title)}“` : `Letzter Schritt „${short(step.title)}“ erledigt`,
+      text: next ? `Schritt „${short(step.title)}“ erledigt, weiter mit „${short(next.title)}“` : `Letzter Schritt „${short(step.title)}“ erledigt, Aufgabe abgeschlossen`,
       action: 'Rückgängig', onAction: async () => { await api.patch(`/api/subtasks/${step.id}`, { done: false }); await reload(); },
     });
   }
