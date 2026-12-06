@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { api } from './api.js';
 import { useApp } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
+import CloseX from './CloseX.jsx';
 import { PRESETS } from './dates.jsx';
 import { fmtShort } from './util.js';
 
@@ -40,6 +41,7 @@ export default function FollowUp({ personId, candidates, onClose }) {
 
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <CloseX onClick={onClose} />
       <div className="dialog" role="dialog" aria-label="Nachfragen" style={{ maxWidth: 660 }}>
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginBottom: 8 }}>
           <div><h2 style={{ fontSize: 20, fontWeight: 700 }}>Nachfragen bei {person?.name}</h2>

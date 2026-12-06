@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useApp, Chip, Who, personColor } from '../ctx.jsx';
+import WhoAmI from '../WhoAmI.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
@@ -147,6 +148,8 @@ export default function Today() {
           </div>
         </div>
       </section>
+
+      {!me && people.some((p) => !p.archived) && <WhoAmI />}
 
       <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
         <div className="col" style={{ flex: '2 1 520px', minWidth: 0, gap: 16 }}>

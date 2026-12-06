@@ -45,14 +45,16 @@ export default function Tasks() {
   const [showDone, setShowDone] = useState(false);
 
   const all = cards.filter((c) => c.kind === 'task' && !c.archived);
+  // "Meine" enthält auch Aufgaben, die noch niemandem gehören, damit nichts unsichtbar wird
+  const inPerson = (c) => !person || c.person_ids.includes(person) || (person === me?.id && c.person_ids.length === 0);
   const doneAll = cards.filter((c) => c.kind === 'task' && c.archived);
   const doneList = doneAll
-    .filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project))
+    .filter((c) => inPerson(c) && (!project || c.project_id === project))
     .sort((a, b) => (b.done_on || '').localeCompare(a.done_on || '') || b.id - a.id);
   const activePeople = people.filter((p) => !p.archived);
   const activeProjects = projects.filter((p) => !p.archived);
-  const filtered = all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project) && (!noDate || !c.due_date));
-  const undated = all.filter((c) => !c.due_date && (!person || c.person_ids.includes(person)) && (!project || c.project_id === project)).length;
+  const filtered = all.filter((c) => inPerson(c) && (!project || c.project_id === project) && (!noDate || !c.due_date));
+  const undated = all.filter((c) => !c.due_date && inPerson(c) && (!project || c.project_id === project)).length;
   const sorted = [...filtered].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
   const groups = [
     ['Überfällig und heute', sorted.filter((c) => c.due_date && diff(c.due_date) <= 0)],
@@ -103,7 +105,7 @@ export default function Tasks() {
       {all.length > 0 && (
         <>
           <div className="row" style={{ gap: 8 }}>
-            <Tabs items={[...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: person === me.id, count: all.filter((c) => c.person_ids.includes(me.id)).length, onClick: () => setPerson(me.id) }] : []),
+            <Tabs items={[...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: person === me.id, count: all.filter((c) => c.person_ids.includes(me.id) || c.person_ids.length === 0).length, onClick: () => setPerson(me.id) }] : []),
               { key: 'all', label: 'Alle', on: !person, count: all.length, onClick: () => setPerson(null) },
               ...activePeople.filter((p) => p.id !== me?.id).map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
             {person && person !== me?.id && (
@@ -113,7 +115,7 @@ export default function Tasks() {
           </div>
           <div className="row" style={{ gap: 8 }}>
             <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Termin</span>
-            <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
+            <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => inPerson(c) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
               { key: 'none', label: 'Ohne Termin', on: noDate, count: undated, onClick: () => setNoDate(true) }]} />
           </div>
           {activeProjects.length > 0 && (

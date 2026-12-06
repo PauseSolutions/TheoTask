@@ -1,3 +1,4 @@
+import CloseX from './CloseX.jsx';
 import { notePlain } from './richtext.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, Chip } from './ctx.jsx';
@@ -32,6 +33,7 @@ export default function Search({ onClose }) {
 
   return (
     <div className="overlay" style={{ zIndex: 50 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <CloseX onClick={onClose} />
       <div className="dialog sm col" role="dialog" aria-label="Suche" style={{ marginTop: 40, padding: 16, gap: 8 }}>
         <div className="row" style={{ gap: 10, flexWrap: 'nowrap', padding: '0 6px' }}>
           <Icon n="search" size={22} style={{ color: '#5A616B' }} />

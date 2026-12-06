@@ -99,6 +99,7 @@ export default function App() {
 
   const reload = useCallback(async () => {
     const [b, cards] = await Promise.all([api.get('/api/bootstrap'), api.get('/api/cards')]);
+    if (b.user) setAuth((a) => (a.user && a.user.person_id !== b.user.person_id ? { ...a, user: { ...a.user, person_id: b.user.person_id } } : a));
     setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, followup: b.followup, cards });
   }, []);
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);

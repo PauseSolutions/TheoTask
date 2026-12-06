@@ -6,6 +6,7 @@ import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
 import { buildMail, copyMail } from '../mail.js';
+import CloseX from '../CloseX.jsx';
 
 // Kommt selten vor, deshalb nur auf Knopfdruck: Bekanntmachungen ankreuzen, Text kopieren, archivieren
 function MailDialog({ open, onClose }) {
@@ -32,6 +33,7 @@ function MailDialog({ open, onClose }) {
 
   return (
     <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <CloseX onClick={onClose} />
       <div className="dialog col" style={{ width: 760, gap: 16 }} role="dialog" aria-label="E-Mail-Text erzeugen" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
           <div><h2 style={{ fontSize: 20, fontWeight: 700 }}>E-Mail-Text erzeugen</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Wähle die Bekanntmachungen, der Text entsteht daneben.</p></div>

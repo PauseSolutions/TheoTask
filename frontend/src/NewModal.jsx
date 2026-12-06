@@ -1,3 +1,4 @@
+import CloseX from './CloseX.jsx';
 import RichNote from './RichNote.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
@@ -76,8 +77,9 @@ export default function NewModal({ initial, onClose }) {
 
   return (
     <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <CloseX onClick={onClose} />
       <div className={`dialog ${dropping ? 'dropping' : ''}`} role="dialog" aria-label="Neu erfassen" {...dropProps} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginBottom: 14, gap: 8 }}>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14, gap: 8 }}>
           <div className="seg types" role="tablist" aria-label="Art der Karte" style={{ maxWidth: 'calc(100% - 52px)' }}>
             {TYPES.map(([k, l, ic]) => (
               <button key={k} type="button" role="tab" aria-selected={type === k} aria-label={l} title={l} className={type === k ? 'on' : ''} onClick={() => { setType(k); ref.current?.focus(); }}>

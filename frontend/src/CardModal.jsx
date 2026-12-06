@@ -5,6 +5,7 @@ import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
 import EmlPreview from './EmlPreview.jsx';
 import { useFileDrop } from './files.jsx';
+import CloseX from './CloseX.jsx';
 import RichNote from './RichNote.jsx';
 import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
 
@@ -75,8 +76,9 @@ export default function CardModal({ id, onClose }) {
 
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <CloseX onClick={close} />
       <div className={`dialog ${dropping ? 'dropping' : ''}`} role="dialog" aria-label="Karte" {...dropProps}>
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14, flexWrap: 'nowrap', gap: 8 }}>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14, gap: 8 }}>
           <div className="row" style={{ gap: 8 }}>
             <Chip c={['#E1F0F1', '#0B5258']}><Icon n={icon} size={15} />{typeName}</Chip>
             {c.archived && <Chip><Icon n="archive" size={14} />Archiviert{c.done_on ? ` · ${dayLabel(c.done_on).split(',')[0]}` : ''}</Chip>}
