@@ -44,3 +44,15 @@ export function guardStrayDrops() {
   const stop = (e) => { if (hasFiles(e)) e.preventDefault(); };
   window.addEventListener('dragover', stop); window.addEventListener('drop', stop);
 }
+
+// Kleine Vorschau eines Bildanhangs. Lädt erst beim Sichtbarwerden, fällt bei Fehlern auf das Dateisymbol zurück.
+export function Thumb({ file, size = 64, radius = 10, onClick, title }) {
+  const [bad, setBad] = useState(false);
+  const box = { width: size, height: size, borderRadius: radius, flex: 'none', overflow: 'hidden', background: '#ECEBE6', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #E3E1DA', padding: 0 };
+  const inner = bad
+    ? <FileTile name={file.filename} mime={file.mime} size={Math.round(size * 0.6)} />
+    : <img src={`/api/attachments/${file.id}?inline=1`} alt={file.filename} loading="lazy" decoding="async" onError={() => setBad(true)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />;
+  return onClick
+    ? <button type="button" className="thumb" style={{ ...box, cursor: 'pointer' }} title={title || file.filename} aria-label={title || `Bild ${file.filename} ansehen`} onClick={onClick}>{inner}</button>
+    : <span style={box} title={title || file.filename}>{inner}</span>;
+}

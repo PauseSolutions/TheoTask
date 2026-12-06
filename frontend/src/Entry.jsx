@@ -4,6 +4,7 @@ import { useApp, Chip, Who } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import { SnoozeButton, annPresets, PRESETS } from './dates.jsx';
 import { notePlain } from './richtext.js';
+import { Thumb, isImage } from './files.jsx';
 import { isHidden, HIDDEN_TITLE, STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, rel, annKey, fileLabel, stepInfo, taskPeople } from './util.js';
 
 // Eine Art, alle Einträge zu zeigen: Aufgabe, Bekanntmachung, Agenda-Punkt (auch im Archiv und auf Heute).
@@ -104,6 +105,12 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
             {archived && <Chip c={TEAL}><Icon n="check" size={13} />{K.done}{c.done_on ? ` ${fmt(c.done_on)}` : ''}</Chip>}
             {c.attachment_count > 0 && !secret && <Chip c={GREY}><Icon n="paperclip" size={13} />{fileLabel(c.attachment_count)}</Chip>}
           </div>
+          {!secret && (c.files || []).filter(isImage).length > 0 && (
+            <div className="entry-thumbs" aria-label="Bilder im Anhang">
+              {(c.files || []).filter(isImage).slice(0, 4).map((f) => <Thumb key={f.id} file={f} size={44} radius={8} />)}
+              {(c.files || []).filter(isImage).length > 4 && <span className="muted small" style={{ fontWeight: 700 }}>+{(c.files || []).filter(isImage).length - 4}</span>}
+            </div>
+          )}
         </div>
         <div className="entry-acts">
           {archived ? <IconButton icon="undo" label="Wieder öffnen" onClick={() => actions.reopen(c)} /> : (

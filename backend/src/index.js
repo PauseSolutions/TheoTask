@@ -480,6 +480,7 @@ app.get('/api/attachments/:id', wrap(async (req, res) => {
   res.setHeader('Content-Type', r.mime);
   res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
   res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(r.filename)}`);
+  if (inline) res.setHeader('Cache-Control', 'private, max-age=86400'); // Anhänge ändern sich nie: Bilder im Browser merken, Vorschauen laden dann sofort
   res.sendFile(path.join(UPLOAD_DIR, r.stored_name), (e) => { if (e && !res.headersSent) res.status(404).json({ error: 'Datei fehlt.' }); });
 }));
 
