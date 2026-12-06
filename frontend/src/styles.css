@@ -200,3 +200,26 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 }
 /* In der festen Spalte dürfen Karten nicht zusammengedrückt werden, die Spalte scrollt stattdessen */
 .main > *{flex-shrink:0}
+
+/* App-Gefühl auf iPhone, iPad und Mac: Sicherheitsabstände, kein Zoom beim Tippen, kein Text-Aufblasen */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.toast{bottom:calc(20px + env(safe-area-inset-bottom))}
+@media (max-width:900px){
+  .topbar{padding-top:calc(8px + env(safe-area-inset-top))}
+  .side{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .main{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .inp,.ta,select,input[type=text],input[type=password],input[type=search],input[type=url]{font-size:16px}
+}
+@media (display-mode:standalone){body{overscroll-behavior-y:none}}
+
+/* Personengruppe auf Heute: Name, Anzahl und Nachfragen in einer Kopfzeile, Aufgaben darunter in derselben Karte */
+.grp{background:#fff;border:1px solid #E3E1DA;border-radius:18px;overflow:hidden}
+.grp-head{display:flex;align-items:center;gap:12px;padding:12px 14px 12px 16px;background:#FAF9F6;border-bottom:1px solid #EEECE6}
+.grp-name{flex:1;min-width:0;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.grp-av{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+.grp-body .hcard-row{border-radius:0!important;border-top:1px solid #EEECE6}
+.grp-body .hcard-row:first-child{border-top:0}
+.mail-prev{padding:14px 16px;border:1px solid #E3E1DA;border-radius:12px;background:#fff;min-height:200px}
+.mail-prev div{margin:0}
+.mail-ed div,.mail-ed p{margin:0}

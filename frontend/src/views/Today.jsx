@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApp, Chip, Who } from '../ctx.jsx';
+import { useApp, Chip, Who, personColor } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
@@ -145,11 +145,6 @@ export default function Today() {
               {doneToday > 0 && <span style={{ opacity: 0.85 }}> {doneToday} schon erledigt.</span>}
             </p>
           </div>
-          <div className="row" style={{ gap: 8 }}>
-            <button className="hbtn" onClick={() => openNew('task')}><Icon n="plus" size={18} />Aufgabe</button>
-            <button className="hbtn" onClick={() => openNew('ann')}><Icon n="megaphone" size={18} />Bekanntmachung</button>
-            <button className="hbtn" onClick={() => openNew('agenda')}><Icon n="meeting" size={18} />Agenda-Punkt</button>
-          </div>
         </div>
       </section>
 
@@ -162,15 +157,23 @@ export default function Today() {
           </div>
           <div className="col" style={{ gap: 12 }}>
             {(active.k === 'follow' || active.k === 'wait')
-              ? groupByPerson(active.items).map(([pid, list]) => (
-                <section key={pid} className="col" style={{ gap: 8 }}>
-                  <div className="row" style={{ justifyContent: 'space-between', gap: 10 }}>
-                    <h3 style={{ fontSize: 16, fontWeight: 700 }}>{people.find((p) => p.id === pid)?.name || 'Niemand zugewiesen'} <span className="muted small" style={{ fontWeight: 600 }}>· {list.length}</span></h3>
-                    {pid > 0 && <button type="button" className="ib go txt" style={{ minHeight: 40, padding: '0 14px' }} onClick={() => openFollowUp(pid)}><Icon n="chat" size={18} />Nachfragen</button>}
-                  </div>
-                  {list.map(render)}
-                </section>
-              ))
+              ? groupByPerson(active.items).map(([pid, list]) => {
+                const pn = people.find((p) => p.id === pid);
+                const col = pid ? personColor(people, pid) : GREY;
+                return (
+                  <section key={pid} className="grp">
+                    <div className="grp-head">
+                      <div className="grp-name">
+                        <span className="grp-av" style={{ background: col[0], color: col[1] }} aria-hidden="true">{(pn?.name || '?')[0]}</span>
+                        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{pn?.name || 'Niemand zugewiesen'}</span>
+                        <span className="muted small" style={{ fontWeight: 600 }}>{list.length === 1 ? '1 Aufgabe' : `${list.length} Aufgaben`}</span>
+                      </div>
+                      {pid > 0 && <button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px', flex: 'none' }} onClick={() => openFollowUp(pid)}><Icon n="chat" size={18} />Nachfragen</button>}
+                    </div>
+                    <div className="grp-body">{list.map(render)}</div>
+                  </section>
+                );
+              })
               : active.items.map(render)}
             {active.items.length === 0 && (
               <div className="card col" style={{ padding: '36px 20px', alignItems: 'center', textAlign: 'center', gap: 10 }}>

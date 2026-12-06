@@ -1,9 +1,42 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip } from '../ctx.jsx';
-import { BLUE, buildMail, today, addDays, WEEKDAY_NAMES } from '../util.js';
+import { BLUE, today, addDays, WEEKDAY_NAMES } from '../util.js';
+import { buildMail } from '../mail.js';
+import MailEditor from '../MailEditor.jsx';
 
 const DEFAULT = { head: 'Liebe Geschwister,\n\nhier die Ansagen für die kommende Zeit:', item: '• {titel}, Ansage am {ansage}\n{text}', foot: 'Herzliche Grüße' };
+
+// Als App installieren: Chrome/Edge bieten einen Knopf, Safari (Mac und iPhone) geht über das Teilen-Menü
+function InstallCard() {
+  const [ev, setEv] = useState(null);
+  const [done, setDone] = useState(false);
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone;
+  useEffect(() => {
+    const on = (e) => { e.preventDefault(); setEv(e); };
+    window.addEventListener('beforeinstallprompt', on);
+    window.addEventListener('appinstalled', () => setDone(true));
+    return () => window.removeEventListener('beforeinstallprompt', on);
+  }, []);
+  const secure = window.isSecureContext;
+  return (
+    <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>
+      <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Als App installieren</h2>
+        <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Dann startet das Cockpit wie eine App mit eigenem Symbol und ohne Browserleiste, auf Mac, iPhone und iPad.</p></div>
+      {standalone || done ? <div className="banner">Du nutzt das Cockpit schon als App.</div> : (
+        <>
+          {ev && <div><button type="button" className="btn pri" onClick={async () => { ev.prompt(); await ev.userChoice; setEv(null); }}>App jetzt installieren</button></div>}
+          <div className="col" style={{ gap: 8, fontSize: 14, lineHeight: 1.55 }}>
+            <div><strong>iPhone und iPad (Safari):</strong> Teilen-Symbol antippen, dann „Zum Home-Bildschirm“ und „Hinzufügen“.</div>
+            <div><strong>Mac (Safari):</strong> Menü „Ablage“, dann „Zum Dock hinzufügen“.</div>
+            <div><strong>Mac oder Windows (Chrome, Edge):</strong> Symbol „Installieren“ rechts in der Adresszeile oder der Knopf oben.</div>
+          </div>
+          {!secure && <p className="muted small" style={{ lineHeight: 1.5 }}>Hinweis: Diese Adresse ist nicht verschlüsselt (kein HTTPS). Das Symbol auf dem Home-Bildschirm klappt trotzdem, das Zwischenspeichern der Oberfläche für schnelleren Start geht aber erst mit HTTPS, wie auf deinem Server im Proxmox-Container.</p>}
+        </>
+      )}
+    </section>
+  );
+}
 
 export default function Template() {
   const { template, reload, cards, meeting_day: md } = useApp();
@@ -25,13 +58,15 @@ export default function Template() {
     ];
   })();
   const save = async () => { await api.put('/api/settings/email_template', t); await reload(); setSaved('Gespeichert.'); setTimeout(() => setSaved(''), 2500); };
+  const [rev, setRev] = useState(0); // erzwingt neues Laden der Editoren nach „Standardvorlage laden“
   const field = (k, label) => (
-    <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>{label}
-      <textarea className="ta" style={{ minHeight: 96 }} value={t[k]} maxLength={5000} onChange={(e) => setT({ ...t, [k]: e.target.value })} />
-    </label>
+    <div className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>{label}
+      <MailEditor key={`${k}-${rev}`} value={t[k]} label={label} onChange={(v) => setT((o) => ({ ...o, [k]: v }))} />
+    </div>
   );
   return (
     <>
+    <InstallCard />
     <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>
       <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Wann ist Zusammenkunft?</h2>
         <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Bekanntmachungen werden immer unter der Woche zur Zusammenkunft angesagt. Neue bekommen automatisch den nächsten Termin, und beim Archivieren gelten sie als an diesem Tag angesagt.</p></div>
@@ -57,18 +92,18 @@ export default function Template() {
         <div>
           <div className="muted small" style={{ fontWeight: 700, marginBottom: 8 }}>Platzhalter für die Zeile</div>
           <div className="row" style={{ gap: 6 }}>{['{titel}', '{ansage}', '{text}'].map((p) => <Chip key={p} c={BLUE}>{p}</Chip>)}</div>
-          <p className="muted small" style={{ marginTop: 8, lineHeight: 1.5 }}>Leere Platzhalter fallen samt ihrer Zeile weg.</p>
+          <p className="muted small" style={{ marginTop: 8, lineHeight: 1.5 }}>Leere Platzhalter fallen samt ihrer Zeile weg. Mit F, K und U machst du Text fett, kursiv oder unterstrichen, das bleibt in der E-Mail erhalten.</p>
         </div>
         <div className="row" style={{ gap: 10 }}>
           <button className="btn pri" onClick={save}>Vorlage speichern</button>
-          <button className="btn" onClick={() => setT(DEFAULT)}>Standardvorlage laden</button>
+          <button className="btn" onClick={() => { setT(DEFAULT); setRev((r) => r + 1); }}>Standardvorlage laden</button>
           <span className="muted small">{saved}</span>
         </div>
       </section>
       <section className="card" style={{ flex: '1 1 380px', minWidth: 0, padding: 20, background: '#FAF9F6' }}>
         <h2 style={{ fontSize: 17, fontWeight: 700 }}>Vorschau</h2>
         <p className="muted small" style={{ margin: '2px 0 12px' }}>Mit {sample.length} aktuellen Bekanntmachungen</p>
-        <div style={{ whiteSpace: 'pre-wrap', fontSize: 15, lineHeight: 1.55 }}>{buildMail(t, sample)}</div>
+        <div className="rt mail-prev" dangerouslySetInnerHTML={{ __html: buildMail(t, sample).html }} />
       </section>
     </div>
     </>

@@ -1,4 +1,3 @@
-import { notePlain } from './richtext.js';
 export const iso = (d) => {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
   return z.toISOString().slice(0, 10);
@@ -75,14 +74,4 @@ export const PALETTE = [TEAL, BLUE, WARN, ['#F1E8F8', '#6A2C91'], ['#EAF0DA', '#
 export const fileLabel = (n) => (n === 1 ? '1 Anhang' : `${n} Anhänge`);
 export const fmtSize = (b) => (b < 1024 ? `${b} B` : b < 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`);
 
-// E-Mail-Text aus der Vorlage
-export function fillItem(tpl, c) {
-  return tpl.item
-    .split('{titel}').join(c.title)
-    .split('{ansage}').join(fmt(c.announce_date))
-    .split('{mailbis}').join('') // alte Vorlagen
-    .split('{text}').join(notePlain(c.note))
-    .split('\n').filter((l) => l.trim() !== '').join('\n');
-}
-export const buildMail = (tpl, list) => [tpl.head, list.map((c) => fillItem(tpl, c)).join('\n'), tpl.foot].join('\n\n');
 export const annKey = (c) => c.announce_date || '9999-12-31';

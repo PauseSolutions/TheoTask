@@ -94,7 +94,7 @@ export default function Tasks() {
 
       <form className="card row" style={{ padding: 10, gap: 10, flexWrap: 'nowrap' }} onSubmit={add}>
         <input ref={inRef} className="inp" style={{ fontSize: 17, minHeight: 48, border: 0, flex: 1, minWidth: 0 }} aria-label="Neue Aufgabe schnell eintippen" maxLength={500}
-          placeholder="Neue Aufgabe eintippen, Enter speichert. Ohne Datum landet sie unter „Ohne Termin“." value={text} onChange={(e) => setText(e.target.value)} />
+          placeholder="Neue Aufgabe eintippen, Enter speichert" value={text} onChange={(e) => setText(e.target.value)} />
         <button className="ib go" type="submit" aria-label="Aufgabe anlegen" disabled={!text.trim() || adding} style={{ minHeight: 48, minWidth: 48 }}><Icon n="plus" size={22} /></button>
       </form>
       {!me && people.some((p) => !p.archived) && <WhoAmI />}
@@ -106,16 +106,16 @@ export default function Tasks() {
             <Tabs items={[...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: person === me.id, count: all.filter((c) => c.person_ids.includes(me.id)).length, onClick: () => setPerson(me.id) }] : []),
               { key: 'all', label: 'Alle', on: !person, count: all.length, onClick: () => setPerson(null) },
               ...activePeople.filter((p) => p.id !== me?.id).map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
+            {person && person !== me?.id && (
+              <button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px', marginLeft: 'auto' }} onClick={() => openFollowUp(person)}>
+                <Icon n="chat" size={18} />Nachfragen bei {people.find((p) => p.id === person)?.name}</button>
+            )}
           </div>
           <div className="row" style={{ gap: 8 }}>
             <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Termin</span>
             <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
               { key: 'none', label: 'Ohne Termin', on: noDate, count: undated, onClick: () => setNoDate(true) }]} />
           </div>
-          {person && person !== me?.id && (
-            <div><button type="button" className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={() => openFollowUp(person)}>
-              <Icon n="chat" size={18} />Bei {people.find((p) => p.id === person)?.name} nachfragen · {all.filter((c) => c.person_ids.includes(person)).length}</button></div>
-          )}
           {activeProjects.length > 0 && (
             <div className="row" style={{ gap: 8 }}>
               <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Projekt</span>

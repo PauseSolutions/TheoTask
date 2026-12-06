@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { simpleParser } from 'mailparser';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, pool, q, DEFAULT_TEMPLATE, normalizeFollowup } from './db.js';
@@ -16,7 +17,11 @@ import {
 } from './auth.js';
 
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || '127.0.0.1'; // nie direkt ins Netz, davor sitzt nginx
+const HOST = process.env.HOST || '127.0.0.1'; // lokal nur Loopback; im Container 0.0.0.0, davor sitzt dein Proxy
+// Betrieb hinter einem Proxy: TRUST_PROXY = IP (oder Netz) deines Proxys, ALLOW_FROM = wer den Port überhaupt erreichen darf,
+// PUBLIC_HOST = Adresse, unter der die App im Browser erreichbar ist (z. B. cockpit.example.org)
+const TRUST_PROXY = (process.env.TRUST_PROXY || '').trim();
+const PUBLIC_HOST = (process.env.PUBLIC_HOST || '').trim().toLowerCase();
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(here, '../../frontend/dist');
@@ -24,7 +29,25 @@ fs.mkdirSync(UPLOAD_DIR, { recursive: true, mode: 0o700 });
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 'loopback'); // X-Forwarded-For nur von nginx auf demselben Rechner
+app.set('trust proxy', TRUST_PROXY ? TRUST_PROXY.split(',').map((s) => s.trim()).filter(Boolean) : 'loopback'); // X-Forwarded-* nur vom eigenen Proxy
+
+// Wer den Port erreichen darf. Ohne ALLOW_FROM: jeder, der ihn erreicht (dann Firewall/Proxy davor verlassen).
+const ALLOW_FROM = (process.env.ALLOW_FROM || '').split(',').map((s) => s.trim()).filter(Boolean);
+if (ALLOW_FROM.length) {
+  const list = new net.BlockList();
+  for (const a of ALLOW_FROM) {
+    const [ip, bits] = a.split('/');
+    const fam = net.isIP(ip) === 6 ? 'ipv6' : 'ipv4';
+    if (bits) list.addSubnet(ip, Number(bits), fam); else list.addAddress(ip, fam);
+  }
+  list.addAddress('127.0.0.1', 'ipv4'); list.addAddress('::1', 'ipv6');
+  app.use((req, res, next) => {
+    const raw = req.socket.remoteAddress || '';
+    const ip = raw.startsWith('::ffff:') ? raw.slice(7) : raw;
+    if (list.check(ip, net.isIP(ip) === 6 ? 'ipv6' : 'ipv4')) return next();
+    req.socket.destroy();
+  });
+}
 
 // ---------- Sicherheits-Header
 app.use((req, res, next) => {
@@ -51,7 +74,11 @@ app.use('/api', (req, res, next) => {
   const origin = req.get('origin');
   if (origin) {
     let ok = false;
-    try { ok = new URL(origin).host === req.get('host'); } catch { /* ungültig */ }
+    try {
+      const h = new URL(origin).host.toLowerCase();
+      // Host-Kopf, bei vertrauenswürdigem Proxy zusätzlich X-Forwarded-Host, dazu die festgelegte öffentliche Adresse
+      ok = h === (req.get('host') || '').toLowerCase() || (!!TRUST_PROXY && new URL(origin).hostname.toLowerCase() === (req.hostname || '').toLowerCase()) || (!!PUBLIC_HOST && h === PUBLIC_HOST);
+    } catch { /* ungültig */ }
     if (!ok) return res.status(403).json({ error: 'Anfrage abgelehnt.' });
   }
   next();
@@ -628,7 +655,11 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Nicht gefunden.' })
 
 // ---------- Frontend (lokal aus einem Prozess; auf dem Server liefert nginx die Dateien aus)
 if (fs.existsSync(DIST)) {
-  app.use(express.static(DIST, { index: false, maxAge: '1h' }));
+  app.use(express.static(DIST, {
+    index: false, maxAge: '1h',
+    // Service Worker und Manifest nie lange zwischenspeichern, sonst kommen Updates nicht an
+    setHeaders: (res, file) => { if (/(sw\.js|manifest\.webmanifest)$/.test(file)) res.setHeader('Cache-Control', 'no-cache'); },
+  }));
   app.get('*', (req, res) => res.sendFile(path.join(DIST, 'index.html')));
 }
 

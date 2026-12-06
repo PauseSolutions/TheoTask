@@ -88,8 +88,9 @@ export default function App() {
     try {
       const s = await api.get('/api/auth/status');
       setAuth({ loading: false, hasUsers: s.hasUsers, user: s.user });
-    } catch {
-      setAuth({ loading: false, hasUsers: true, user: null });
+    } catch (e) {
+      // Kein Netz oder Server aus: nicht so tun, als wäre man abgemeldet
+      setAuth({ loading: false, hasUsers: true, user: null, down: !!e?.offline });
     }
   }, []);
   useEffect(() => { checkAuth(); }, [checkAuth]);
@@ -148,6 +149,18 @@ export default function App() {
   const actions = useActions({ reload, toast, meetingDay: data.meeting_day });
 
   if (auth.loading) return null;
+  if (!auth.user && auth.down) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 24, textAlign: 'center' }}>
+        <div className="col" style={{ gap: 14, alignItems: 'center', maxWidth: 380 }}>
+          <Logo size={56} />
+          <h1 style={{ fontSize: 22, fontWeight: 800 }}>Keine Verbindung zum Server</h1>
+          <p className="muted" style={{ fontSize: 15, lineHeight: 1.5 }}>Prüfe das Netz oder ob der Server läuft. Deine Daten sind sicher auf dem Server.</p>
+          <button className="btn pri" onClick={() => { setAuth((a) => ({ ...a, loading: true })); checkAuth(); }}>Erneut versuchen</button>
+        </div>
+      </div>
+    );
+  }
   if (!auth.user) return <Login hasUsers={auth.hasUsers} onDone={checkAuth} />;
 
   const ctx = {

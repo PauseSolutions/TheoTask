@@ -4,7 +4,8 @@ import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, SectionTitle, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
-import { WARN, BLUE, diff, fmt, rel, annKey, buildMail, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
+import { WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
+import { buildMail, copyMail } from '../mail.js';
 
 // Kommt selten vor, deshalb nur auf Knopfdruck: Bekanntmachungen ankreuzen, Text kopieren, archivieren
 function MailDialog({ open, onClose }) {
@@ -12,12 +13,12 @@ function MailDialog({ open, onClose }) {
   const [sel, setSel] = useState(() => open.map((c) => c.id));
   const [msg, setMsg] = useState('');
   const selected = open.filter((c) => sel.includes(c.id));
-  const mail = template ? buildMail(template, [...selected].sort((a, b) => (a.announce_date || '9999').localeCompare(b.announce_date || '9999'))) : '';
+  const mail = template ? buildMail(template, [...selected].sort((a, b) => (a.announce_date || '9999').localeCompare(b.announce_date || '9999'))) : { html: '', text: '' };
   const toggle = (id) => setSel(sel.includes(id) ? sel.filter((i) => i !== id) : [...sel, id]);
 
   async function copyAndArchive() {
     const ids = selected.map((c) => c.id);
-    try { await navigator.clipboard.writeText(mail); } catch { setMsg('Kopieren nicht möglich. Text markieren, dann Strg+C. Es wurde nichts archiviert.'); return; }
+    try { await copyMail(mail); } catch { setMsg('Kopieren nicht möglich. Text markieren, dann Strg+C. Es wurde nichts archiviert.'); return; }
     const day = meetingOfWeek(md);
     await api.post('/api/cards/bulk', { ids, patch: { archived: true, done_on: day } });
     await reload();
@@ -56,10 +57,10 @@ function MailDialog({ open, onClose }) {
             <div className="col" style={{ flex: '1.2 1 320px', minWidth: 0, gap: 10 }}>
               {selected.length === 0
                 ? <div className="muted" style={{ padding: 24, border: '1px dashed #CFCCC1', borderRadius: 12, fontSize: 15, textAlign: 'center' }}>Hake links mindestens eine Bekanntmachung an.</div>
-                : <textarea className="ta" readOnly aria-label="Erzeugter E-Mail-Text" style={{ minHeight: 280 }} value={mail} />}
+                : <div className="rt mail-prev" aria-label="Erzeugte E-Mail" dangerouslySetInnerHTML={{ __html: mail.html }} />}
               <button type="button" className="ib go txt" style={{ minHeight: 48 }} disabled={selected.length === 0} onClick={copyAndArchive}><Icon n="mail" size={20} />Kopieren und als angesagt archivieren</button>
               {msg && <span className="err">{msg}</span>}
-              <p className="muted small" style={{ lineHeight: 1.5 }}>Der Text landet in der Zwischenablage. Die gewählten Bekanntmachungen gelten als angesagt am {WEEKDAY_NAMES[md]} dieser Woche und wandern ins Archiv. Rückgängig geht gleich danach.</p>
+              <p className="muted small" style={{ lineHeight: 1.5 }}>Der Text landet formatiert in der Zwischenablage (fett, kursiv und unterstrichen bleiben beim Einfügen ins Mail-Programm erhalten). Die gewählten Bekanntmachungen gelten als angesagt am {WEEKDAY_NAMES[md]} dieser Woche und wandern ins Archiv. Rückgängig geht gleich danach.</p>
               <div><button type="button" className="link" onClick={() => { onClose(); setView('vorlage'); }}>Vorlage anpassen</button></div>
             </div>
           </div>

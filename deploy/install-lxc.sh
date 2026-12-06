@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
-# Installiert TheoTask in einem Debian-12/Ubuntu-24.04-Container (LXC): nginx + Node + PostgreSQL.
-# Als root im Container ausführen, aus dem geklonten Repository:   ./deploy/install-lxc.sh
-# Erneut ausführen = Update (Datenbank, Dateien und Zugänge bleiben erhalten).
+# Installiert TheoTask in einem Debian-12/Ubuntu-24.04-Container (LXC): Node + PostgreSQL, die App lauscht auf Port 3000.
+# TLS und die Adresse im Internet macht dein eigener Reverse-Proxy (siehe deploy/PROXMOX.md).
+# Als root im Container ausführen, aus dem Projektordner:   ./deploy/install-lxc.sh
+# Optionen als Umgebungsvariablen:
+#   PROXY_IP=192.168.1.5     IP deines Proxys: nur sie erreicht den Port, ihrem X-Forwarded-For wird vertraut
+#   PUBLIC_HOST=cockpit.example.org   Adresse im Browser (für den Schutz vor fremden Anfragen)
+#   COOKIE_SECURE=0          nur wenn du OHNE HTTPS testest (Standard 1: Anmeldung nur über HTTPS)
+#   PORT=3000
+# Erneut ausführen = Update (Datenbank, Dateien und Zugänge bleiben erhalten, /etc/theotask.env wird nicht überschrieben).
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Bitte als root ausführen."; exit 1; }
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
@@ -12,7 +18,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 echo "==> Pakete"
 apt-get update -qq
-apt-get install -y -qq ca-certificates curl gnupg openssl rsync nginx postgresql unattended-upgrades >/dev/null
+apt-get install -y -qq ca-certificates curl gnupg openssl rsync postgresql unattended-upgrades >/dev/null
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
   echo "==> Node.js 22 (offizielles NodeSource-Repository)"
   install -d -m 0755 /etc/apt/keyrings
@@ -35,9 +41,12 @@ if [ ! -f "$ENVF" ]; then
   umask 077
   cat > "$ENVF" <<EOF
 NODE_ENV=production
-PORT=3000
-HOST=127.0.0.1
-COOKIE_SECURE=1
+PORT=${PORT:-3000}
+HOST=0.0.0.0
+COOKIE_SECURE=${COOKIE_SECURE:-1}
+TRUST_PROXY=${PROXY_IP:-}
+ALLOW_FROM=${PROXY_IP:-}
+PUBLIC_HOST=${PUBLIC_HOST:-}
 UPLOAD_DIR=$DATA/uploads
 DATABASE_URL=postgres://theotask:$DBPASS@127.0.0.1:5432/theotask
 EOF
@@ -81,24 +90,12 @@ EOF
 chmod 0750 /usr/local/bin/theotask-user /usr/local/bin/theotask-backup
 ln -sf /usr/local/bin/theotask-backup /etc/cron.daily/theotask-backup
 
-echo "==> nginx mit HTTPS"
-install -d -m 0750 /etc/nginx/tls
-if [ ! -f /etc/nginx/tls/theotask.crt ]; then
-  HOSTN="$(hostname)"; IPS="$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9.]+$' | sed 's/^/IP:/' | paste -sd, -)"
-  SAN="DNS:$HOSTN,DNS:localhost${IPS:+,$IPS}"
-  openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes -subj "/CN=$HOSTN" -addext "subjectAltName=$SAN" \
-    -keyout /etc/nginx/tls/theotask.key -out /etc/nginx/tls/theotask.crt 2>/dev/null
-  chmod 0600 /etc/nginx/tls/theotask.key
-fi
-rm -f /etc/nginx/sites-enabled/default
-install -m 0644 "$SRC/deploy/nginx.conf" /etc/nginx/conf.d/theotask.conf
-nginx -t
-systemctl enable --now nginx >/dev/null
-systemctl reload nginx
-
 echo
-echo "Fertig. TheoTask läuft auf https://$(hostname -I | awk '{print $1}')/"
+IP="$(hostname -I | awk '{print $1}')"
+echo "Fertig. TheoTask läuft im Container auf http://$IP:${PORT:-3000}/"
+echo "Trage diese Adresse als Ziel (Upstream) in deinen Reverse-Proxy ein, Beispiele: deploy/PROXMOX.md"
+[ -n "${PROXY_IP:-}" ] || echo "Tipp: mit PROXY_IP=<IP deines Proxys> ./deploy/install-lxc.sh erreicht nur der Proxy den Port."
 if [ "$(runuser -u postgres -- psql -tAd theotask -c 'SELECT count(*) FROM users' 2>/dev/null || echo 0)" = "0" ]; then
-  echo "Noch kein Zugang vorhanden. Lege deinen jetzt an:"
+  echo "Noch kein Zugang vorhanden. Lege deinen jetzt an (im Container):"
   echo "    theotask-user create-user dein-name"
 fi

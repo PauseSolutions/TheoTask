@@ -15,3 +15,8 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>
 );
+
+// App installierbar machen (nur mit HTTPS oder auf localhost, nur in der fertigen Version)
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+}
