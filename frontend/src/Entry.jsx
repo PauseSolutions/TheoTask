@@ -104,7 +104,6 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
             {archived && <Chip c={TEAL}><Icon n="check" size={13} />{K.done}{c.done_on ? ` ${fmt(c.done_on)}` : ''}</Chip>}
             {c.attachment_count > 0 && !secret && <Chip c={GREY}><Icon n="paperclip" size={13} />{fileLabel(c.attachment_count)}</Chip>}
           </div>
-          {footer || pushRow}
         </div>
         <div className="entry-acts">
           {archived ? <IconButton icon="undo" label="Wieder öffnen" onClick={() => actions.reopen(c)} /> : (
@@ -116,6 +115,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
             </>
           )}
         </div>
+        {(footer || pushRow) && <div className="entry-foot">{footer || pushRow}</div>}
       </article>
     </div>
   );

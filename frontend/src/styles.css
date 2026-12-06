@@ -270,8 +270,8 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .entry-tile{width:34px!important;height:34px!important;border-radius:10px}
   .entry-title{font-size:15.5px}
 }
-@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.main>*{animation:viewin .22s ease both}
+@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.main>*{animation:viewin .22s ease backwards}
 @media (prefers-reduced-motion:reduce){.main>*{animation:none}.entry,.entry-wrap{transition:none}}
 
 /* ===== Untere Leiste auf dem Handy (wie in einer App): Heute, Aufgaben, Neu, Ansagen, Mehr ===== */
@@ -333,3 +333,18 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .entry.secret .entry-title{font-size:14px;font-weight:500;color:#8A9098;display:inline-flex;align-items:center;gap:5px}
 .entry.secret .entry-tile{opacity:.45}
 .entry.secret .entry-body{gap:4px}
+
+/* Handy: Aufklappfenster als Blatt am unteren Rand, nie aus dem Bild; Verschieben-Tasten ordentlich in einem Raster nebeneinander */
+@media (max-width:900px){
+  .pop:not(.usermenu .pop){position:fixed;left:8px;right:8px;top:auto !important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 90px - env(safe-area-inset-top));overflow-y:auto;transform:none !important;z-index:70;box-shadow:0 -8px 40px rgba(0,0,0,.28)}
+  .entry-foot{padding-left:0}
+  .entry-push{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+  .entry-push > span{grid-column:1/-1}
+  .entry-push .tab{width:100%;min-height:44px;padding:0 4px;justify-content:center;white-space:normal;line-height:1.15;text-align:center;font-size:14px}
+  .entry-push .popwrap{display:flex}
+  .entry-push .popwrap > .ib{width:100%;min-height:44px}
+}
+
+.entry{flex-wrap:wrap}.entry-body{flex:1 1 0}
+.entry-foot{flex:0 0 100%;min-width:0;padding-left:54px}
+@media (max-width:900px){.entry-foot{padding-left:0}}
