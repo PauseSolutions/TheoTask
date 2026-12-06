@@ -112,6 +112,10 @@ export default function Tasks() {
             <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
               { key: 'none', label: 'Ohne Termin', on: noDate, count: undated, onClick: () => setNoDate(true) }]} />
           </div>
+          {person && person !== me?.id && (
+            <div><button type="button" className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={() => openFollowUp(person)}>
+              <Icon n="chat" size={18} />Bei {people.find((p) => p.id === person)?.name} nachfragen · {all.filter((c) => c.person_ids.includes(person)).length}</button></div>
+          )}
           {activeProjects.length > 0 && (
             <div className="row" style={{ gap: 8 }}>
               <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Projekt</span>
@@ -145,7 +149,6 @@ export default function Tasks() {
                   </div>
                 </div>
                 <div className="acts">
-                  <IconButton icon="chat" text="Nachfragen" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />
                   <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />
                   <IconButton icon="check" tone="ok" label="Erledigt" onClick={() => actions.finish(c)} />
                 </div>

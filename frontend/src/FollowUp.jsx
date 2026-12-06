@@ -1,51 +1,86 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api } from './api.js';
 import { useApp } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
-import { addDays, today } from './util.js';
+import { PRESETS } from './dates.jsx';
+import { fmtShort } from './util.js';
 
-const fill = (s, v) => s.split('{name}').join(v.name).split('{aufgabe}').join(v.aufgabe).split('{ich}').join(v.ich);
+// Nachricht aus der Vorlage: eine Aufgabe oder mehrere, je nach Auswahl
+export function buildFollowUp(tpl, { name, ich, list }) {
+  const one = list.length === 1;
+  return (one ? tpl.one : tpl.many)
+    .split('{name}').join(name)
+    .split('{aufgabe}').join(one ? list[0].title : '')
+    .split('{liste}').join(list.map((c) => `• ${c.title}`).join('\n'))
+    .split('{ich}').join(ich)
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
 
-// Nachfrage bei den Beteiligten einer Aufgabe: Text aus der Vorlage, pro Person, per WhatsApp, E-Mail oder zum Kopieren.
-export default function FollowUp({ card, onClose }) {
-  const { people, me, followup, reload, toast } = useApp();
-  const others = card.person_ids.map((id) => people.find((p) => p.id === id)).filter((p) => p && p.id !== me?.id);
-  const targets = others.length ? others : [{ id: 0, name: '' }];
-  const ich = me?.name || '';
-  const [texts, setTexts] = useState(() => Object.fromEntries(targets.map((p) => [p.id, fill(followup.msg, { name: p.name, aufgabe: card.title, ich }).replace(/^Hallo ,/, 'Hallo,').replace(/\n+$/, '')])));
-  const [copied, setCopied] = useState(null);
-  const subject = fill(followup.subject, { name: '', aufgabe: card.title, ich });
+// Nachfrage pro Person: alle offenen Aufgaben dieser Person zum Abhaken, die Nachricht passt sich an.
+export default function FollowUp({ personId, candidates, onClose }) {
+  const { people, cards, me, followup, reload, toast } = useApp();
+  const [pid, setPid] = useState(personId);
+  const person = people.find((p) => p.id === pid);
+  const mine = (c) => c.kind === 'task' && !c.archived && c.person_ids.includes(pid);
+  const tasks = useMemo(() => cards.filter(mine).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999')), [cards, pid]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [off, setOff] = useState({});            // abgewählte Aufgaben je Person
+  const [edited, setEdited] = useState({});      // von Hand geänderte Texte je Person
+  const [copied, setCopied] = useState(false);
+  const chosen = tasks.filter((c) => !(off[pid] || []).includes(c.id));
+  const auto = chosen.length ? buildFollowUp(followup, { name: person?.name || '', ich: me?.name || '', list: chosen }) : '';
+  const text = edited[pid] ?? auto;
+  const subject = followup.subject.split('{name}').join(person?.name || '');
 
-  const copy = async (id) => { try { await navigator.clipboard.writeText(texts[id]); setCopied(id); setTimeout(() => setCopied(null), 1800); } catch { /* Text ist markierbar */ } };
-  async function markAsked() {
-    await api.patch(`/api/cards/${card.id}`, { status: 'gefragt', due_date: addDays(today(), 7) });
+  const toggle = (id) => setOff({ ...off, [pid]: (off[pid] || []).includes(id) ? off[pid].filter((x) => x !== id) : [...(off[pid] || []), id] });
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* Text ist markierbar */ } };
+  async function markAsked(date) {
+    await Promise.all(chosen.map((c) => api.patch(`/api/cards/${c.id}`, { status: 'gefragt', due_date: date })));
     await reload(); onClose();
-    toast({ text: 'Als nachgefragt vermerkt, Wiedervorlage in 7 Tagen' });
+    toast({ text: `${chosen.length === 1 ? '1 Aufgabe' : `${chosen.length} Aufgaben`} als nachgefragt vermerkt, Wiedervorlage ${fmtShort(date)}` });
   }
 
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
-      <div className="dialog" role="dialog" aria-label="Nachfragen" style={{ maxWidth: 640 }}>
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginBottom: 6 }}>
-          <div><h2 style={{ fontSize: 20, fontWeight: 700 }}>Nachfragen</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>{card.title}</p></div>
+      <div className="dialog" role="dialog" aria-label="Nachfragen" style={{ maxWidth: 660 }}>
+        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginBottom: 8 }}>
+          <div><h2 style={{ fontSize: 20, fontWeight: 700 }}>Nachfragen bei {person?.name}</h2>
+            <p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Wie stehen seine Aufgaben? Wähle, wonach du fragst.</p></div>
           <IconButton icon="x" label="Schließen (Esc)" tone="flat" onClick={onClose} />
         </div>
-        {others.length === 0 && <p className="muted small" style={{ margin: '8px 0' }}>Bei dieser Aufgabe ist niemand außer dir eingetragen. Der Text ist ohne Namen.</p>}
-        {targets.map((p) => (
-          <div key={p.id} className="col" style={{ gap: 8, padding: '14px 0', borderTop: '1px solid #EEECE6' }}>
-            {p.name && <strong style={{ fontSize: 15 }}>{p.name}</strong>}
-            <textarea className="ta" style={{ minHeight: 150 }} aria-label={`Nachricht${p.name ? ` an ${p.name}` : ''}`} value={texts[p.id]} onChange={(e) => setTexts({ ...texts, [p.id]: e.target.value })} />
+        {candidates.length > 1 && (
+          <div className="row" style={{ gap: 6, marginBottom: 8 }}>
+            {candidates.map((id) => <button key={id} type="button" className={`tab ${id === pid ? 'tabon' : ''}`} onClick={() => setPid(id)}>{people.find((p) => p.id === id)?.name}</button>)}
+          </div>
+        )}
+        {tasks.length === 0 && <p className="muted" style={{ margin: '12px 0' }}>{person?.name} hat keine offenen Aufgaben.</p>}
+        <div className="col" style={{ gap: 4 }}>
+          {tasks.map((c) => {
+            const on = !(off[pid] || []).includes(c.id);
+            return (
+              <label key={c.id} className="row" style={{ gap: 12, flexWrap: 'nowrap', padding: '8px 10px', border: '1px solid #E3E1DA', borderRadius: 12, cursor: 'pointer', background: on ? '#E6F2F3' : '#fff' }}>
+                <input type="checkbox" checked={on} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73', flex: 'none' }} />
+                <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{c.title}</span>
+              </label>
+            );
+          })}
+        </div>
+        {chosen.length > 0 && (
+          <div className="col" style={{ gap: 8, marginTop: 14 }}>
+            <textarea className="ta" style={{ minHeight: 190 }} aria-label={`Nachricht an ${person?.name}`} value={text} onChange={(e) => setEdited({ ...edited, [pid]: e.target.value })} />
+            {edited[pid] !== undefined && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setEdited({ ...edited, [pid]: undefined })}>Text neu aus der Vorlage erzeugen</button>}
             <div className="row" style={{ gap: 8 }}>
-              <a className="ib go txt" style={{ minHeight: 44, padding: '0 16px' }} href={`https://wa.me/?text=${encodeURIComponent(texts[p.id])}`} target="_blank" rel="noopener noreferrer"><Icon n="chat" size={18} />WhatsApp</a>
-              <a className="ib txt" style={{ minHeight: 44, padding: '0 16px' }} href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(texts[p.id])}`}><Icon n="mail" size={18} />E-Mail</a>
-              <button type="button" className="ib txt" style={{ minHeight: 44, padding: '0 16px' }} onClick={() => copy(p.id)}><Icon n={copied === p.id ? 'check' : 'link'} size={18} />{copied === p.id ? 'Kopiert' : 'Kopieren'}</button>
+              <a className="ib go txt" style={{ minHeight: 44, padding: '0 16px' }} href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Icon n="chat" size={18} />WhatsApp</a>
+              <a className="ib txt" style={{ minHeight: 44, padding: '0 16px' }} href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}><Icon n="mail" size={18} />E-Mail</a>
+              <button type="button" className="ib txt" style={{ minHeight: 44, padding: '0 16px' }} onClick={copy}><Icon n={copied ? 'check' : 'link'} size={18} />{copied ? 'Kopiert' : 'Kopieren'}</button>
+            </div>
+            <div className="col" style={{ gap: 6, borderTop: '1px solid #EEECE6', paddingTop: 12 }}>
+              <span className="muted small" style={{ fontWeight: 700 }}>Nachgefragt vermerken, nächste Wiedervorlage:</span>
+              <div className="row" style={{ gap: 6 }}>
+                {PRESETS.follow.map(([label, get]) => <button key={label} type="button" className="tab" onClick={() => markAsked(get())}>{label}</button>)}
+              </div>
             </div>
           </div>
-        ))}
-        <div className="row" style={{ gap: 10, borderTop: '1px solid #EEECE6', paddingTop: 14 }}>
-          <button type="button" className="btn pri" onClick={markAsked}>Als nachgefragt vermerken</button>
-          <span className="muted small">Setzt den Stand auf „Nachgefragt“ und die Wiedervorlage auf in 7 Tagen.</span>
-        </div>
+        )}
       </div>
     </div>
   );

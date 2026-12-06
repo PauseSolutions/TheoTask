@@ -68,7 +68,7 @@ export default function App() {
   const [toastItem, setToastItem] = useState(null);
   const [offline, setOffline] = useState(false);
   const [taskFilter, setTaskFilter] = useState(null);
-  const [followCard, setFollowCard] = useState(null);
+  const [followFor, setFollowFor] = useState(null);
   const timer = useRef(null);
 
   const toast = useCallback((t) => {
@@ -103,7 +103,7 @@ export default function App() {
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);
 
   // Tastenkürzel: n = neu, / = Suche (nicht beim Tippen in Feldern)
-  const anyModal = !!(openId || newType || searching || followCard);
+  const anyModal = !!(openId || newType || searching || followFor);
   useEffect(() => {
     if (!auth.user) return undefined;
     const onKey = (e) => {
@@ -153,7 +153,7 @@ export default function App() {
   const ctx = {
     ...data, user: auth.user, me: data.people.find((p) => p.id === auth.user.person_id) || null,
     setMe: async (pid) => { await api.put('/api/me/person', { person_id: pid }); await checkAuth(); },
-    openFollowUp: setFollowCard, reload, view, setView, toast, actions, taskFilter, setTaskFilter,
+    openFollowUp: (personId, candidates) => setFollowFor({ personId, candidates: candidates || [personId] }), reload, view, setView, toast, actions, taskFilter, setTaskFilter,
     openCard: setOpenId, openNew: (t) => setNewType(t || 'task'), openSearch: () => setSearching(true), logout,
   };
 
@@ -238,7 +238,7 @@ export default function App() {
         )}
         {openId && <CardModal id={openId} onClose={() => setOpenId(null)} />}
         {newType && <NewModal initial={newType} onClose={() => setNewType(null)} />}
-        {followCard && data.followup && <FollowUp card={followCard} onClose={() => setFollowCard(null)} />}
+        {followFor && data.followup && <FollowUp personId={followFor.personId} candidates={followFor.candidates} onClose={() => setFollowFor(null)} />}
         {searching && <Search onClose={() => setSearching(false)} />}
         {toastItem && (
           <div className="toast" role="status" aria-live="polite">

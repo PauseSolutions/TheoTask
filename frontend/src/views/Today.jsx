@@ -9,7 +9,7 @@ const dayInfo = (iso) => { const d = new Date(iso + 'T12:00:00'); return { wd: D
 
 // Karte mit Sofort-Aktionen: Haken = erledigt, Uhr = verschieben. Titel öffnet die Karte.
 function HCard({ c, chips }) {
-  const { openCard, actions, openFollowUp, meeting_day: md } = useApp();
+  const { openCard, actions, meeting_day: md } = useApp();
   return (
     <div className="hcard-row" style={{ marginTop: 0, background: '#fff', borderRadius: 16, padding: '14px 14px 14px 18px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -21,7 +21,6 @@ function HCard({ c, chips }) {
         </div>
       </div>
       <div className="acts">
-        {c.kind === 'task' && <IconButton icon="chat" text="Nachfragen" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />}
         {c.kind === 'task' && <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />}
         {c.kind === 'ann' && <SnoozeButton value={c.announce_date} presets={annPresets(md)} mark={md} label="Ansage verschieben" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />}
         <IconButton icon="check" tone="ok" label={{ task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' }[c.kind]} onClick={() => actions.finish(c)} />
@@ -42,7 +41,7 @@ function Tile({ icon, tone, count, label, sub, on, hot, onClick }) {
 }
 
 export default function Today() {
-  const { cards, people, projects, user, setView, openNew, openCard } = useApp();
+  const { cards, people, projects, user, me, setView, openNew, openCard, openFollowUp } = useApp();
   const [tab, setTab] = useState(null);
   const [day, setDay] = useState(0);
   const t = today();
@@ -52,24 +51,38 @@ export default function Today() {
   const pName = (id) => projects.find((p) => p.id === id)?.name;
 
   const tasks = cards.filter((c) => c.kind === 'task' && !c.archived);
-  const follow = tasks.filter((c) => c.due_date && c.due_date <= t).sort((a, b) => a.due_date.localeCompare(b.due_date));
-  const waiting = tasks.filter((c) => c.status === 'gefragt');
+  const byDue = (a, b) => a.due_date.localeCompare(b.due_date);
+  // Meine Aufgaben: erledige ich selbst. Nachfassen: gehören anderen, bei denen ich nachhake.
+  const isMine = (c) => c.person_ids.length === 0 || (me && c.person_ids.includes(me.id));
+  const dueNow = tasks.filter((c) => c.due_date && c.due_date <= t).sort(byDue);
+  const mineNow = dueNow.filter(isMine);
+  const follow = dueNow.filter((c) => !isMine(c));
+  const waiting = tasks.filter((c) => c.status === 'gefragt' && !isMine(c));
   const annOpen = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
   const annSoon = annOpen.filter((c) => diff(annKey(c)) <= 3);
-  const agenda = cards.filter((c) => c.kind === 'agenda' && !c.archived);
   const doneToday = cards.filter((c) => c.archived && c.done_on === t).length;
-  const need = follow.length + annSoon.length;
+  const need = mineNow.length + follow.length + annSoon.length;
 
   const tabs = [
-    { k: 'follow', icon: 'clock', tone: follow.length ? WARN : TEAL, label: 'Nachfassen', sub: 'heute oder überfällig', items: follow, hot: true },
+    { k: 'mine', icon: 'tasks', tone: mineNow.length ? WARN : TEAL, label: 'Für mich', sub: 'was du selbst erledigst', items: mineNow, hot: true },
+    { k: 'follow', icon: 'clock', tone: follow.length ? WARN : TEAL, label: 'Nachfassen', sub: 'bei anderen nachhaken', items: follow, hot: true },
     { k: 'ann', icon: 'megaphone', tone: BLUE, label: 'Bekanntmachungen', sub: 'in den nächsten Tagen', items: annSoon },
-    { k: 'agenda', icon: 'meeting', tone: PALETTE[3], label: 'Besprechung', sub: 'offene Punkte', items: agenda.slice(0, 6), total: agenda.length },
     { k: 'wait', icon: 'repeat', tone: PALETTE[4], label: 'Wartet auf Antwort', sub: 'nachgefragt', items: waiting },
   ];
   const active = tabs.find((x) => x.k === (tab || (tabs.find((x2) => x2.items.length) || tabs[0]).k));
 
+  // Aufgaben je Beteiligtem (ohne mich); eine Aufgabe mit zwei Beteiligten steht bei beiden
+  const groupByPerson = (list) => {
+    const m = new Map();
+    for (const c of list) {
+      const ids = c.person_ids.filter((id) => id !== me?.id);
+      for (const id of (ids.length ? ids : [0])) m.set(id, [...(m.get(id) || []), c]);
+    }
+    return [...m.entries()].sort((a, b) => (people.find((p) => p.id === a[0])?.name || '~').localeCompare(people.find((p) => p.id === b[0])?.name || '~', 'de'));
+  };
+
   const render = (c) => {
-    if (c.kind === 'task' && active.k === 'follow') return <HCard key={c.id} c={c} chips={[...(c.project_id ? [[pName(c.project_id), BLUE]] : []), [STATUS[c.status][0], STATUS[c.status].slice(1)], [dayLabel(c.due_date), WARN]]} />;
+    if (c.kind === 'task' && (active.k === 'follow' || active.k === 'mine')) return <HCard key={c.id} c={c} chips={[...(c.project_id ? [[pName(c.project_id), BLUE]] : []), [STATUS[c.status][0], STATUS[c.status].slice(1)], [dayLabel(c.due_date), WARN]]} />;
     if (c.kind === 'ann') return <HCard key={c.id} c={c} chips={[...(c.announce_date ? [[`Ansage ${fmt(c.announce_date)}`, GREY]] : [])]} />;
     if (c.kind === 'agenda') return <HCard key={c.id} c={c} chips={c.ref ? [[c.ref, BLUE]] : []} />;
     return <HCard key={c.id} c={c} chips={[...(c.due_date ? [[dayLabel(c.due_date), diff(c.due_date) <= 0 ? WARN : GREY]] : [])]} />;
@@ -148,7 +161,17 @@ export default function Today() {
             ))}
           </div>
           <div className="col" style={{ gap: 12 }}>
-            {active.items.map(render)}
+            {(active.k === 'follow' || active.k === 'wait')
+              ? groupByPerson(active.items).map(([pid, list]) => (
+                <section key={pid} className="col" style={{ gap: 8 }}>
+                  <div className="row" style={{ justifyContent: 'space-between', gap: 10 }}>
+                    <h3 style={{ fontSize: 16, fontWeight: 700 }}>{people.find((p) => p.id === pid)?.name || 'Niemand zugewiesen'} <span className="muted small" style={{ fontWeight: 600 }}>· {list.length}</span></h3>
+                    {pid > 0 && <button type="button" className="ib go txt" style={{ minHeight: 40, padding: '0 14px' }} onClick={() => openFollowUp(pid)}><Icon n="chat" size={18} />Nachfragen</button>}
+                  </div>
+                  {list.map(render)}
+                </section>
+              ))
+              : active.items.map(render)}
             {active.items.length === 0 && (
               <div className="card col" style={{ padding: '36px 20px', alignItems: 'center', textAlign: 'center', gap: 10 }}>
                 <span style={{ width: 56, height: 56, borderRadius: '50%', background: '#E1F0F1', color: '#0B5258', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon n="check" size={28} /></span>
@@ -156,15 +179,14 @@ export default function Today() {
                 <div className="muted" style={{ fontSize: 15 }}>{active.label}: alles im grünen Bereich.</div>
               </div>
             )}
-            {active.k === 'agenda' && agenda.length > 6 && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setView('agenda')}>Alle {agenda.length} Punkte ansehen</button>}
-            {active.k !== 'agenda' && active.items.length > 0 && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setView(active.k === 'ann' ? 'ann' : 'aufgaben')}>Alle ansehen</button>}
+            {active.items.length > 0 && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setView(active.k === 'ann' ? 'ann' : 'aufgaben')}>Alle ansehen</button>}
           </div>
         </div>
 
         <aside className="card col" style={{ flex: '1 1 300px', minWidth: 0, padding: '18px 16px 14px', gap: 10 }} aria-label="Diese Woche">
           <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 17, fontWeight: 700 }}>Diese Woche</h2><span className="muted small">Wiedervorlagen und Ansagen</span></div>
           {overdue.length > 0 && (
-            <button type="button" className="wkrow" style={{ background: WARN[0], color: WARN[1] }} onClick={() => { setTab('follow'); }}>
+            <button type="button" className="wkrow" style={{ background: WARN[0], color: WARN[1] }} onClick={() => { setTab(mineNow.length ? 'mine' : 'follow'); }}>
               <span className="wkdate" style={{ background: '#fff', color: WARN[1] }}><Icon n="clock" size={18} /></span>
               <span style={{ fontWeight: 700 }}>{overdue.length} überfällig</span>
             </button>

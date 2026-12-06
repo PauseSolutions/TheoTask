@@ -119,7 +119,7 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 .hero h2{color:#fff}
 .hbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
 .hbtn:hover{background:rgba(255,255,255,.22)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:12px}
 .tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:14px 16px;border:1px solid #E3E1DA;border-radius:18px;background:#fff;cursor:pointer;transition:box-shadow .15s,border-color .15s}
 .tile:hover{box-shadow:0 8px 24px rgba(28,31,35,.08)}
 .tile.on{border-color:#0E6B73;box-shadow:0 0 0 3px #CDE6E8}

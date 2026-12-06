@@ -12,7 +12,7 @@ const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'],
 const FINISH = { task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' };
 
 export default function CardModal({ id, onClose }) {
-  const { projects, tags, reload, setView, actions, openFollowUp } = useApp();
+  const { projects, tags, reload, setView, actions, openFollowUp, me } = useApp();
   const [c, setC] = useState(null);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -84,7 +84,7 @@ export default function CardModal({ id, onClose }) {
           <div className="acts">
             {archivable && !c.archived && <button type="button" className="ib go txt" style={{ minHeight: 44 }} onClick={async () => { saveText(); await actions.finish(c); onClose(); }}><Icon n="check" size={20} />{FINISH[c.kind]}</button>}
             {archivable && c.archived && <button type="button" className="ib txt" style={{ minHeight: 44 }} onClick={() => patch({ archived: false, done_on: null, ...(c.kind === 'task' ? { status: 'offen' } : {}) })}><Icon n="undo" size={18} />Wieder öffnen</button>}
-            {c.kind === 'task' && !c.archived && <IconButton icon="chat" text="Nachfragen" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />}
+            {c.kind === 'task' && !c.archived && c.person_ids.some((id) => id !== me?.id) && <IconButton icon="chat" text="Nachfragen" label="Bei den Beteiligten nachfragen (WhatsApp, E-Mail)" onClick={() => { const o = c.person_ids.filter((id) => id !== me?.id); openFollowUp(o[0], o); }} />}
             <IconButton icon="trash" label="Karte löschen" tone="danger" onClick={() => setDelAsk(!delAsk)} pressed={delAsk} />
             <IconButton icon="x" label="Schließen (Esc)" tone="flat" onClick={close} />
           </div>

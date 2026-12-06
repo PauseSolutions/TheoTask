@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { migrate, pool, q, DEFAULT_TEMPLATE, DEFAULT_FOLLOWUP } from './db.js';
+import { migrate, pool, q, DEFAULT_TEMPLATE, normalizeFollowup } from './db.js';
 import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS } from './validate.js';
 import { BackupError, createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
 import {
@@ -171,7 +171,7 @@ app.get('/api/bootstrap', wrap(async (req, res) => {
     q("SELECT value FROM settings WHERE key='meeting_day'"),
     q("SELECT value FROM settings WHERE key='followup_template'"),
   ]);
-  res.json({ user: req.user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4, followup: fu[0]?.value || DEFAULT_FOLLOWUP });
+  res.json({ user: req.user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4, followup: normalizeFollowup(fu[0]?.value) });
 }));
 
 // ---------- Personen
@@ -479,10 +479,11 @@ app.put('/api/me/person', wrap(async (req, res) => {
 
 // Vorlage für die Nachfrage bei Beteiligten (E-Mail und WhatsApp). Platzhalter: {name} {aufgabe} {ich}
 app.put('/api/settings/followup_template', wrap(async (req, res) => {
-  const { subject, msg } = req.body || {};
-  if (typeof subject !== 'string' || typeof msg !== 'string' || subject.length > 300 || msg.length > 5000 || !msg.trim()) return bad(res);
-  await q("INSERT INTO settings(key, value) VALUES ('followup_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ subject, msg })]);
-  res.json({ subject, msg });
+  const { subject, one, many } = req.body || {};
+  const okText = (v) => typeof v === 'string' && v.trim() && v.length <= 5000;
+  if (typeof subject !== 'string' || subject.length > 300 || !okText(one) || !okText(many)) return bad(res);
+  await q("INSERT INTO settings(key, value) VALUES ('followup_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ subject, one, many })]);
+  res.json({ subject, one, many });
 }));
 
 // Wochentag der Zusammenkunft (0 = Sonntag ... 6 = Samstag). Bekanntmachungen werden dafür geplant.

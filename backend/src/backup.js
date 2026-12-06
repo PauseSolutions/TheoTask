@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { pool } from './db.js';
+import { pool, normalizeFollowup } from './db.js';
 import { CARD_FIELDS, KINDS, ROLES, RUBRIC_ICONS as ICONS, isId, isDate } from './validate.js';
 
 const FORMAT = 'theotask-backup';
@@ -231,7 +231,8 @@ export function validate(d) {
   const md = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'meeting_day');
   const meetingDay = md && Number.isInteger(md.value?.day) && md.value.day >= 0 && md.value.day <= 6 ? md.value.day : null;
   const fu = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'followup_template');
-  const followup = fu && str(fu.value?.msg, 5000) && str(fu.value?.subject ?? '', 300) ? { subject: fu.value.subject ?? '', msg: fu.value.msg } : null;
+  const fv = fu?.value;
+  const followup = fv && typeof fv === 'object' && str(fv.subject ?? '', 300) && [fv.one, fv.many, fv.msg].every((x) => x === undefined || str(x, 5000)) ? normalizeFollowup(fv) : null;
   return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, template, meetingDay, followup };
 }
 
