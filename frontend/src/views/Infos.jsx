@@ -186,7 +186,7 @@ export default function Infos() {
   return (
     <>
       <div className="row" style={{ gap: 12 }}>
-        <label className="searchbox"><Icon n="search" size={18} style={{ color: '#5A616B' }} /><input aria-label="Infos durchsuchen" placeholder="Infos und Dateien durchsuchen" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="searchbox big" style={{ flex: '1 1 220px', width: 'auto' }}><Icon n="search" size={22} style={{ color: '#5A616B' }} /><input aria-label="Infos durchsuchen" placeholder="Infos und Dateien durchsuchen" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <div className="seg" role="group" aria-label="Ansicht">
           <button type="button" className={mode === 'grid' ? 'on' : ''} aria-pressed={mode === 'grid'} aria-label="Kacheln" title="Kacheln" onClick={() => setMode('grid')}><Icon n="tasks" size={18} /></button>
           <button type="button" className={mode === 'list' ? 'on' : ''} aria-pressed={mode === 'list'} aria-label="Liste" title="Liste" onClick={() => setMode('list')}><Icon n="list" size={18} /></button>

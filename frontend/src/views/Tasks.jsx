@@ -1,16 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
+import { useEffect, useState } from 'react';
+import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty, ListSearch } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
 import { taskPeople } from '../util.js';
-import { parseQuick } from '../quick.js';
-import { api } from '../api.js';
 import WhoAmI from '../WhoAmI.jsx';
-import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining } from '../util.js';
+import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining, cardMatches } from '../util.js';
 
 export default function Tasks() {
-  const { cards, people, projects, openCard, openNew, openFollowUp, actions, taskFilter, setTaskFilter, me, user } = useApp();
+  const { cards, people, projects, openCard, openNew, openFollowUp, actions, taskFilter, setTaskFilter, me, user, discreet } = useApp();
   // Standard: nur die eigenen Aufgaben. Die Wahl wird pro Zugang im Browser gemerkt.
   // Mehrere Personen sind möglich: Namen antippen schaltet sie ein oder aus, "Alle" leert die Auswahl.
   const key = `theotask.taskPersons.${user.id}`;
@@ -24,24 +22,7 @@ export default function Tasks() {
   const dkey = `theotask.taskNoDate.${user.id}`;
   const [noDate, setNoDateS] = useState(() => localStorage.getItem(dkey) === '1');
   const setNoDate = (v) => { setNoDateS(v); try { localStorage.setItem(dkey, v ? '1' : '0'); } catch { /* egal */ } };
-  const { reload, toast } = useApp();
-  const [text, setText] = useState('');
-  const [adding, setAdding] = useState(false);
-  const inRef = useRef(null);
-  async function add(e) {
-    e.preventDefault();
-    const p = parseQuick(text, people, projects);
-    if (!p.title || adding) return;
-    setAdding(true);
-    try {
-      const body = { kind: 'task', title: p.title, person_ids: p.personIds.length ? p.personIds : (me ? [me.id] : []) };
-      if (p.projectId) body.project_id = p.projectId;
-      if (p.date) body.due_date = p.date;
-      await api.post('/api/cards', body);
-      await reload(); setText('');
-      if (p.date) toast({ text: `Mit Termin ${fmt(p.date)} angelegt` });
-    } catch (er) { toast({ text: er.message }); } finally { setAdding(false); inRef.current?.focus(); }
-  }
+  const [search, setSearch] = useState('');
   useEffect(() => { if (taskFilter) setTaskFilter(null); }, [taskFilter, setTaskFilter]);
   const [exp, setExp] = useState(false);
   const [expPerson, setExpPerson] = useState(null);
@@ -60,12 +41,12 @@ export default function Tasks() {
   };
   const doneAll = cards.filter((c) => c.kind === 'task' && c.archived);
   const doneList = doneAll
-    .filter((c) => inPerson(c) && (!project || c.project_id === project))
+    .filter((c) => inPerson(c) && (!project || c.project_id === project) && cardMatches(c, search, people, discreet))
     .sort((a, b) => (b.done_on || '').localeCompare(a.done_on || '') || b.id - a.id);
   const activePeople = people.filter((p) => !p.archived);
   const others = persons.filter((id) => id !== me?.id);
   const activeProjects = projects.filter((p) => !p.archived);
-  const filtered = all.filter((c) => inPerson(c) && (!project || c.project_id === project) && (!noDate || !c.due_date));
+  const filtered = all.filter((c) => inPerson(c) && (!project || c.project_id === project) && (!noDate || !c.due_date) && cardMatches(c, search, people, discreet));
   const undated = all.filter((c) => !c.due_date && inPerson(c) && (!project || c.project_id === project)).length;
   const sorted = [...filtered].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
   const groups = [
@@ -106,11 +87,7 @@ export default function Tasks() {
         </section>
       )}
 
-      <form className="card row" style={{ padding: 10, gap: 10, flexWrap: 'nowrap' }} onSubmit={add}>
-        <input ref={inRef} className="inp" style={{ fontSize: 17, minHeight: 48, border: 0, flex: 1, minWidth: 0 }} aria-label="Neue Aufgabe schnell eintippen" maxLength={500}
-          placeholder="Neue Aufgabe eintippen, Enter speichert" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="ib go" type="submit" aria-label="Aufgabe anlegen" disabled={!text.trim() || adding} style={{ minHeight: 48, minWidth: 48 }}><Icon n="plus" size={22} /></button>
-      </form>
+      <ListSearch value={search} onChange={setSearch} placeholder="Aufgaben durchsuchen" />
       {!me && people.some((p) => !p.archived) && <WhoAmI />}
       {all.length === 0 && <Empty>Noch keine Aufgaben. <button className="link" onClick={() => openNew('task')}>Erste Aufgabe erfassen</button></Empty>}
       {all.length > 0 && (
@@ -159,7 +136,7 @@ export default function Tasks() {
           ))}
         </section>
       ))}
-      {all.length > 0 && groups.length === 0 && <Empty>{persons.length ? (persons.length > 1 ? 'Keine offene Aufgabe, an der alle Gewählten beteiligt sind.' : 'Für diese Auswahl gibt es keine offenen Aufgaben.') : 'Keine offenen Aufgaben.'}{persons.length > 0 && <> <button className="link" onClick={() => setPersons([])}>Alle anzeigen</button></>}</Empty>}
+      {all.length > 0 && groups.length === 0 && <Empty>{search.trim() ? `Nichts gefunden für „${search.trim()}“.` : persons.length ? (persons.length > 1 ? 'Keine offene Aufgabe, an der alle Gewählten beteiligt sind.' : 'Für diese Auswahl gibt es keine offenen Aufgaben.') : 'Keine offenen Aufgaben.'}{persons.length > 0 && <> <button className="link" onClick={() => setPersons([])}>Alle anzeigen</button></>}</Empty>}
       {showDone && (
         <section className="col" style={{ gap: 10 }}>
           <SectionTitle>Erledigt · {doneList.length}</SectionTitle>

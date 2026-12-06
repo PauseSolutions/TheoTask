@@ -1,10 +1,10 @@
 import { notePlain } from '../richtext.js';
 import { useState } from 'react';
 import { api } from '../api.js';
-import { useApp, Chip, Who, Empty } from '../ctx.jsx';
+import { useApp, Chip, Who, Empty, ListSearch } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { Popover } from '../dates.jsx';
-import { TEAL, GREY, ago, prettyTitle } from '../util.js';
+import { cardMatches, TEAL, GREY, ago, prettyTitle } from '../util.js';
 
 const isUrl = (s) => /^https?:\/\/\S+$/.test(s.trim());
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -69,7 +69,8 @@ function ArticleCard({ c, tags, onToggleTag }) {
 }
 
 export default function Articles() {
-  const { cards, tags, reload, toast } = useApp();
+  const { cards, people, tags, reload, toast, discreet } = useApp();
+  const [search, setSearch] = useState('');
   const [tag, setTag] = useState(null);
   const [manage, setManage] = useState(false);
   const [url, setUrl] = useState('');
@@ -77,7 +78,7 @@ export default function Articles() {
   const [err, setErr] = useState('');
 
   const arts = cards.filter((c) => c.kind === 'article').sort((a, b) => b.id - a.id);
-  const list = arts.filter((c) => !tag || c.tag_ids.includes(tag));
+  const list = arts.filter((c) => (!tag || c.tag_ids.includes(tag)) && cardMatches(c, search, people, discreet));
   const run = async (fn) => { setErr(''); try { await fn(); await reload(); } catch (e) { setErr(e.message); } };
 
   // Link eingefügt: sofort gemerkt, mit Rückgängig
@@ -97,6 +98,7 @@ export default function Articles() {
 
   return (
     <>
+      <ListSearch value={search} onChange={setSearch} placeholder="Themen und Artikel durchsuchen" />
       <form className="addbar" onSubmit={(e) => { e.preventDefault(); remember(url); }}>
         <Icon n="link" size={22} style={{ color: '#0B5258' }} />
         <input aria-label="Link zu einem Artikel" placeholder="Link von wol.jw.org oder jw.org einfügen" value={url} onChange={(e) => setUrl(e.target.value)}

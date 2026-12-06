@@ -89,3 +89,14 @@ export const taskPeople = (c) => { const cur = currentStep(c); return cur && cur
 // Diskret-Modus: vertrauliche Aufgaben zeigen in Übersichten keinen Titel, keine Notiz, keine Schritte, nur Person und Frist
 export const isHidden = (c, discreet) => !!discreet && c.kind === 'task' && !!c.confidential;
 export const HIDDEN_TITLE = 'Vertraulich';
+
+// Suche auf der aktuellen Seite: Titel, Notiz, Bezug, Link und Namen der Beteiligten. Verborgene vertrauliche Aufgaben bleiben unauffindbar.
+export const cardMatches = (c, q, people = [], discreet = false) => {
+  const t = (q || '').trim().toLowerCase();
+  if (!t) return true;
+  if (isHidden(c, discreet)) return false;
+  const names = [...(c.person_ids || []), ...(c.subtasks || []).flatMap((s) => s.person_ids || [])].map((id) => people.find((p) => p.id === id)?.name || '').join(' ');
+  const steps = (c.subtasks || []).map((s) => s.title).join(' ');
+  const note = String(c.note || '').replace(/<[^>]*>/g, ' ');
+  return `${c.title} ${note} ${c.ref || ''} ${c.url || ''} ${names} ${steps}`.toLowerCase().includes(t);
+};

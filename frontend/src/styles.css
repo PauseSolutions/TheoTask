@@ -357,3 +357,8 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .dialog:not(.sm) .row:has(> .tab):not(.pop .row),.dialog:not(.sm) .qchips{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
   .entry-push .tab{white-space:normal}
 }
+
+.searchbox.big{min-height:56px;padding:0 16px;flex:none;width:100%;border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.searchbox.big input{font-size:17px;min-height:52px;-webkit-appearance:none;appearance:none}
+.searchbox.big input::-webkit-search-cancel-button{display:none}
+.searchclear{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:50%;background:#ECEBE6;color:#3D434B;cursor:pointer;flex:none}

@@ -25,7 +25,7 @@ import { today, diff, annKey } from './util.js';
 
 const HEADS = {
   heute: ['Heute', 'Das steht für dich an.'],
-  aufgaben: ['Aufgaben', 'Schnell etwas hineinschreiben, dann einen Termin setzen. Wer macht was, wo hakst du nach.'],
+  aufgaben: ['Aufgaben', 'Wer macht was bis wann. Oben tippen, die Liste filtert sofort.'],
   ann: ['Bekanntmachungen', 'Was angesagt werden muss, und wann.'],
   agenda: ['Ältestenbesprechung', 'Punkte für die Agenda sammeln, abhaken, Aufgaben daraus machen.'],
   themen: ['Themen und Artikel', 'Artikel von wol.jw.org und jw.org, nach Thema sortiert.'],

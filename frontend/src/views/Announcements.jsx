@@ -1,10 +1,10 @@
 import { notePlain } from '../richtext.js';
 import { useState } from 'react';
 import { api } from '../api.js';
-import { useApp, Chip, Who, FilesChip, SectionTitle, Empty } from '../ctx.jsx';
+import { useApp, Chip, Who, FilesChip, SectionTitle, Empty, ListSearch } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
-import { WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
+import { cardMatches, WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
 import { buildMail, copyMail } from '../mail.js';
 import CloseX from '../CloseX.jsx';
 import Entry from '../Entry.jsx';
@@ -74,10 +74,11 @@ function MailDialog({ open, onClose }) {
 }
 
 export default function Announcements() {
-  const { cards, openCard, openNew, setView, actions, meeting_day: md } = useApp();
+  const { cards, people, openCard, openNew, setView, actions, meeting_day: md, discreet } = useApp();
+  const [search, setSearch] = useState('');
   const [mailOpen, setMailOpen] = useState(false);
 
-  const open = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
+  const open = cards.filter((c) => c.kind === 'ann' && !c.archived && cardMatches(c, search, people, discreet)).sort((a, b) => annKey(a).localeCompare(annKey(b)));
   const groups = [
     ['Jetzt dran', open.filter((c) => diff(annKey(c)) <= 3)],
     ['In den nächsten Wochen', open.filter((c) => diff(annKey(c)) > 3 && diff(annKey(c)) <= 30)],
@@ -86,6 +87,7 @@ export default function Announcements() {
 
   return (
     <>
+      <ListSearch value={search} onChange={setSearch} placeholder="Bekanntmachungen durchsuchen" />
       <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
         <button type="button" className="ib txt" style={{ minHeight: 44 }} onClick={() => setMailOpen(true)}><Icon n="mail" size={18} />E-Mail-Text erzeugen</button>
       </div>

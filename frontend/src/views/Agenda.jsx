@@ -1,16 +1,20 @@
+import { useState } from 'react';
 import { api } from '../api.js';
-import { useApp, Chip, Who, FilesChip, Empty } from '../ctx.jsx';
+import { useApp, Chip, Who, FilesChip, Empty, ListSearch } from '../ctx.jsx';
+import { cardMatches } from '../util.js';
 import { Icon, IconButton } from '../icons.jsx';
 import Entry from '../Entry.jsx';
 
 export default function Agenda() {
-  const { cards, reload, openCard, openNew, setView, actions } = useApp();
-  const all = cards.filter((c) => c.kind === 'agenda');
+  const { cards, people, reload, openCard, openNew, setView, actions, discreet } = useApp();
+  const [search, setSearch] = useState('');
+  const all = cards.filter((c) => c.kind === 'agenda' && cardMatches(c, search, people, discreet));
   const open = all.filter((c) => !c.archived);
   const done = all.length - open.length;
 
   return (
     <>
+      <ListSearch value={search} onChange={setSearch} placeholder="Besprechungspunkte durchsuchen" />
       <div className="card row" style={{ padding: '14px 20px', gap: 28 }}>
         <div><div className="muted small" style={{ fontWeight: 600 }}>Offen</div><div style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{open.length}</div></div>
         <div><div className="muted small" style={{ fontWeight: 600 }}>Besprochen</div><div style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>{done}</div></div>
