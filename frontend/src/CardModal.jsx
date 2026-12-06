@@ -159,7 +159,7 @@ export default function CardModal({ id, onClose }) {
                 <input className="inp" aria-label="Kommentar" placeholder="Kommentar schreiben …" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={5000} />
                 <button className="ib go" type="submit" aria-label="Kommentar senden" title="Senden (Enter)" style={{ width: 48, height: 48 }}><Icon n="arrowRight" size={20} /></button>
               </form>
-              {c.comments.filter((x) => x.kind === 'comment').map((x) => (
+              {c.kind !== 'task' && c.comments.filter((x) => x.kind === 'comment').map((x) => (
                 <div key={x.id} style={{ display: 'flex', gap: 14, padding: '10px 0', borderTop: '1px solid #EEECE6', marginTop: 10, alignItems: 'flex-start' }}>
                   <span className="muted small" style={{ flex: '0 0 64px', fontWeight: 600 }}>{stamp(x.created_at)}</span>
                   <span style={{ fontSize: 15, lineHeight: 1.45, flex: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{x.text}</span>
@@ -171,10 +171,12 @@ export default function CardModal({ id, onClose }) {
             {c.kind === 'task' && (
               <div>
                 <Label icon="clock">Verlauf</Label>
-                {c.comments.filter((x) => x.kind === 'history').map((x) => (
-                  <div key={x.id} style={{ display: 'flex', gap: 14, padding: '8px 0', borderTop: '1px solid #EEECE6' }}>
+                {c.comments.map((x) => (
+                  <div key={x.id} style={{ display: 'flex', gap: 14, padding: '8px 0', borderTop: '1px solid #EEECE6', alignItems: 'flex-start' }}>
                     <span className="muted small" style={{ flex: '0 0 64px', fontWeight: 600 }}>{stamp(x.created_at)}</span>
-                    <span style={{ fontSize: 15, lineHeight: 1.4 }}>{x.text}</span>
+                    {x.kind === 'comment' && <span style={{ flex: 'none', color: '#0B5258', marginTop: 1 }} title="Kommentar"><Icon n="chat" size={16} /></span>}
+                    <span style={{ fontSize: 15, lineHeight: 1.4, flex: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontWeight: x.kind === 'comment' ? 600 : 400 }}>{x.text}</span>
+                    <IconButton icon="trash" label={x.kind === 'comment' ? 'Kommentar löschen' : 'Eintrag löschen'} tone="flat" onClick={() => run(() => api.del(`/api/comments/${x.id}`))} size={18} />
                   </div>
                 ))}
               </div>

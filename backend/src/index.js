@@ -400,7 +400,7 @@ app.post('/api/cards/:id/comments', wrap(async (req, res) => {
   res.status(201).json(r[0]);
 }));
 app.delete('/api/comments/:id', wrap(async (req, res) => {
-  await q("DELETE FROM comments WHERE id=$1 AND kind='comment'", [Number(req.params.id)]);
+  await q('DELETE FROM comments WHERE id=$1', [Number(req.params.id)]);
   res.json({ ok: true });
 }));
 
