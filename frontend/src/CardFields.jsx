@@ -58,6 +58,11 @@ export default function CardFields({ kind, v, onChange, onManageTags, onManageRu
         </>
       )}
 
+      {kind === 'task' && (
+        <div><button type="button" className={`ib txt ${v.confidential ? 'on' : ''}`} style={{ minHeight: 44 }} aria-pressed={!!v.confidential} onClick={() => onChange({ confidential: !v.confidential })}><Icon n="lock" size={18} />Vertraulich</button>
+          <p className="muted small" style={{ marginTop: 4 }}>In den Listen bleiben nur Frist und Person sichtbar, alles andere ist klein und grau.</p></div>
+      )}
+
       {kind === 'ann' && (
         <>
           <div><Label icon="calendar">Wann wird es angesagt?</Label><DateField value={v.announce_date} onChange={(d) => onChange({ announce_date: d })} presets={annPresets(md)} mark={md} /></div>

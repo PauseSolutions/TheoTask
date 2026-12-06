@@ -32,7 +32,8 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
   const hot = !archived && ((c.kind === 'task' && c.due_date && diff(c.due_date) <= 0) || (c.kind === 'ann' && diff(annKey(c)) <= 3));
   const st = STATUS[c.status] || STATUS.offen;
   const project = c.kind === 'task' && c.project_id ? projects.find((p) => p.id === c.project_id) : null;
-  const note = c.note ? notePlain(c.note) : '';
+  const secret = c.kind === 'task' && !!c.confidential && !archived; // vertraulich: nur Frist und Person
+  const note = c.note && !secret ? notePlain(c.note) : '';
   // Überfällige und heutige Aufgaben: gleich darunter auf ein neues Datum schieben, mit einem Tipp
   const overdue = c.kind === 'task' && !archived && !!c.due_date && diff(c.due_date) <= 0;
   const pushRow = overdue && !footer ? (
@@ -68,15 +69,15 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
     <div ref={wrap} className={`entry-wrap ${flat ? 'flat' : ''}`}>
       {!archived && <div className="entry-swipe" style={{ opacity: Math.min(1, drag / 80) }} aria-hidden="true"><Icon n="check" size={22} />{inSteps ? 'Schritt erledigt' : K.done}</div>}
       <article
-        className={`entry ${hot ? 'hot' : ''} ${archived ? 'done' : ''} ${drag ? 'dragging' : ''} ${flat ? 'flat' : ''}`}
+        className={`entry ${secret ? 'secret' : ''} ${hot ? 'hot' : ''} ${archived ? 'done' : ''} ${drag ? 'dragging' : ''} ${flat ? 'flat' : ''}`}
         style={{ '--k': hot ? '#E08A2E' : K.k, '--kbg': K.bg, transform: drag ? `translateX(${drag}px)` : undefined }}
         onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) openCard(c.id); }} tabIndex={0}
         onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}
       >
         <KindTile kind={c.kind} />
         <div className="entry-body">
-          <button type="button" className="t entry-title" onClick={() => openCard(c.id)}>{c.title}</button>
-          {steps && (
+          <button type="button" className="t entry-title" onClick={() => openCard(c.id)}>{secret && <Icon n="lock" size={14} />}{c.title}</button>
+          {steps && !secret && (
             <div className="entry-trail" aria-label="Schritte">
               {c.subtasks.map((s, i) => (
                 <span key={s.id} className="entry-trail-i">
@@ -89,11 +90,11 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
           {note && !plain && <p className="entry-note">{note}</p>}
           <div className="entry-meta">
             {inSteps ? <Who ids={taskPeople(c)} /> : <Who ids={c.person_ids} />}
-            {inSteps && <Chip c={GREY}><Icon n="list" size={13} />Schritt {steps.index + 1} von {steps.total}</Chip>}
-            {steps?.all && <Chip c={TEAL}><Icon n="check" size={13} />Alle {steps.total} Schritte erledigt</Chip>}
+            {inSteps && !secret && <Chip c={GREY}><Icon n="list" size={13} />Schritt {steps.index + 1} von {steps.total}</Chip>}
+            {steps?.all && !secret && <Chip c={TEAL}><Icon n="check" size={13} />Alle {steps.total} Schritte erledigt</Chip>}
             {c.kind === 'task' && taskPeople(c).length === 0 && !archived && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
-            {project && <Chip c={BLUE}><Icon n="briefcase" size={13} />{project.name}</Chip>}
-            {c.kind === 'task' && !archived && (
+            {project && !secret && <Chip c={BLUE}><Icon n="briefcase" size={13} />{project.name}</Chip>}
+            {c.kind === 'task' && !archived && !secret && (
               <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Nachgefragt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={13} /></button>
             )}
             {c.kind === 'agenda' && c.ref && <Chip c={BLUE}><Icon n="book" size={13} />{c.ref}</Chip>}
@@ -101,7 +102,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
             {!archived && c.kind === 'task' && c.due_date && <Chip c={hot ? WARN : GREY}><Icon n="clock" size={13} />{dayLabel(c.due_date)}</Chip>}
             {!archived && c.kind === 'ann' && <Chip c={hot ? WARN : GREY}><Icon n="calendar" size={13} />{c.announce_date ? `Ansage ${fmt(c.announce_date)} · ${rel(diff(c.announce_date))}` : 'Ansage offen'}</Chip>}
             {archived && <Chip c={TEAL}><Icon n="check" size={13} />{K.done}{c.done_on ? ` ${fmt(c.done_on)}` : ''}</Chip>}
-            {c.attachment_count > 0 && <Chip c={GREY}><Icon n="paperclip" size={13} />{fileLabel(c.attachment_count)}</Chip>}
+            {c.attachment_count > 0 && !secret && <Chip c={GREY}><Icon n="paperclip" size={13} />{fileLabel(c.attachment_count)}</Chip>}
           </div>
           {footer || pushRow}
         </div>

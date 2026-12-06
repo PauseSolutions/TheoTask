@@ -50,7 +50,7 @@ export default function NewModal({ initial, onClose }) {
     try {
       const body = { kind: type, title, note, person_ids: eff.person_ids };
       if (type === 'task') {
-        body.project_id = eff.project_id; body.status = eff.status;
+        body.confidential = !!eff.confidential; body.project_id = eff.project_id; body.status = eff.status;
         if (eff.due_date) body.due_date = eff.due_date;
         if (eff.status === 'erledigt') { body.archived = true; body.done_on = new Date().toISOString().slice(0, 10); }
       }

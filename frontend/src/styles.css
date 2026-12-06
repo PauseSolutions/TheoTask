@@ -328,3 +328,8 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 
 .entry-push{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:2px}
 .entry-push .tab{min-height:36px;padding:0 12px;font-size:14px}
+
+/* Vertrauliche Aufgabe: Titel klein und grau, nur Frist und Person bleiben kräftig */
+.entry.secret .entry-title{font-size:14px;font-weight:500;color:#8A9098;display:inline-flex;align-items:center;gap:5px}
+.entry.secret .entry-tile{opacity:.45}
+.entry.secret .entry-body{gap:4px}
