@@ -2,8 +2,9 @@
 # TheoTask auf Proxmox installieren ODER aktualisieren, mit einem Befehl auf der PROXMOX-SHELL (Host, als root).
 # Das Repository muss nur für diesen Moment öffentlich sein (der Quellcode wird als Archiv von GitHub geladen).
 #
-#   Neu installieren:
-#     PROXY_IP=192.168.1.5 PUBLIC_HOST=cockpit.example.org bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
+#   Neu installieren (erstmal im lokalen Netz ohne HTTPS: http://<Container-IP>:3000):
+#     COOKIE_SECURE=0 bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
+#   Später mit Reverse-Proxy und HTTPS in /etc/theotask.env im Container COOKIE_SECURE=1 und TRUST_PROXY=<Proxy-IP> setzen.
 #   Aktualisieren (findet den Container "theotask" selbst, sonst CTID=210 angeben):
 #     bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
 #
@@ -36,11 +37,6 @@ if [ -z "${CTID:-}" ]; then
 fi
 MODE="${MODE:-$([ -n "${CTID:-}" ] && echo update || echo install)}"
 
-# Rückfragen nur beim Neuinstallieren und nur an einem Terminal
-if [ "$MODE" = install ] && [ -t 0 ]; then
-  [ -n "${PROXY_IP:-}" ] || read -r -p "IP deines Reverse-Proxys (leer = jeder im Netz darf den Port erreichen): " PROXY_IP || true
-  [ -n "${PUBLIC_HOST:-}" ] || read -r -p "Adresse im Browser, z. B. cockpit.example.org (leer = später in /etc/theotask.env): " PUBLIC_HOST || true
-fi
 export PROXY_IP="${PROXY_IP:-}" PUBLIC_HOST="${PUBLIC_HOST:-}"
 
 if [ "$MODE" = update ]; then

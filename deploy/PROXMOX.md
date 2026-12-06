@@ -7,11 +7,15 @@ HTTPS und die Adresse im Internet macht dein eigener Reverse-Proxy.
 
 Das Repository kurz auf GitHub öffentlich stellen, dann auf der **Proxmox-Shell** (Host, als root):
 
-**Installieren** (fragt nach der IP deines Proxys und deiner Adresse, oder gleich mitgeben):
+**Installieren, erstmal nur im lokalen Netz** (Aufruf über `http://<Container-IP>:3000`, jeder im Netz kommt an den Port):
 
 ```bash
-PROXY_IP=192.168.1.5 PUBLIC_HOST=cockpit.example.org bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
+COOKIE_SECURE=0 bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
 ```
+
+Sobald dein Reverse-Proxy mit HTTPS davor sitzt, im Container in `/etc/theotask.env` `COOKIE_SECURE=1` und `TRUST_PROXY=<Proxy-IP>`
+setzen (nur dann stimmt die erkannte IP für die Anmelde-Sperre) und `systemctl restart theotask`. `PROXY_IP` und `PUBLIC_HOST`
+sind optional und nur für einen abgeschotteten Betrieb nötig.
 
 **Aktualisieren** (findet den Container „theotask“ selbst):
 
