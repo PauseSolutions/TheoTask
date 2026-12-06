@@ -50,7 +50,13 @@ scripts/mac-service.sh status      # läuft es?   (weiter: restart | stop | log)
 ## Installation im Proxmox-LXC
 
 Komplette Anleitung mit Proxy-Beispielen (nginx, Caddy, Nginx Proxy Manager, Traefik), Update, Sicherung und Fehlersuche:
-**[deploy/PROXMOX.md](deploy/PROXMOX.md)**. Kurzfassung:
+**[deploy/PROXMOX.md](deploy/PROXMOX.md)**. Kurzfassung (ein Befehl auf der Proxmox-Shell, installiert und aktualisiert):
+
+```bash
+PROXY_IP=<Proxy-IP> PUBLIC_HOST=<deine.adresse> bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
+```
+
+Von Hand:
 
 1. Projekt auf den Proxmox-Host kopieren, dort `PROXY_IP=<Proxy-IP> PUBLIC_HOST=<deine.adresse> ./deploy/proxmox-create-lxc.sh`
 2. Im Container (`pct enter <Nummer>`) `theotask-user create-user dein-name`
@@ -71,3 +77,7 @@ scripts/   Lokale Entwicklungs-Datenbank
 
 Alle Kartenarten (Aufgabe, Bekanntmachung, Agendapunkt, Artikel, Info) liegen in einer Tabelle `cards`,
 verknüpft mit Personen (`card_people`), Tags, Anhängen, Kommentaren und automatischem Verlauf.
+
+## Lizenz
+
+Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Der Code ist nur einsehbar, niemand darf ihn nutzen, kopieren oder ändern.

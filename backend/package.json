@@ -16,5 +16,6 @@
     "multer": "^2.5.0",
     "pg": "^8.13.1",
     "yauzl": "^3.4.0"
-  }
+  },
+  "license": "UNLICENSED"
 }

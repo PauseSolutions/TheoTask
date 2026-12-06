@@ -3,6 +3,29 @@
 Ein kleiner Debian-12-Container (1 GB RAM, 8 GB Platte) mit Node, PostgreSQL und der App. Die App lauscht auf **Port 3000**.
 HTTPS und die Adresse im Internet macht dein eigener Reverse-Proxy.
 
+## Schnellweg: ein Befehl auf der Proxmox-Shell
+
+Das Repository kurz auf GitHub öffentlich stellen, dann auf der **Proxmox-Shell** (Host, als root):
+
+**Installieren** (fragt nach der IP deines Proxys und deiner Adresse, oder gleich mitgeben):
+
+```bash
+PROXY_IP=192.168.1.5 PUBLIC_HOST=cockpit.example.org bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
+```
+
+**Aktualisieren** (findet den Container „theotask“ selbst):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/PauseSolutions/theotask/main/deploy/proxmox.sh)"
+```
+
+Danach das Repository wieder privat stellen. Das Skript erkennt selbst, ob es schon einen Container „theotask“ gibt. Bei mehreren
+Containern oder anderem Namen `CTID=210` davorsetzen, andere Zweige mit `BRANCH=name`. Daten, Anhänge, Zugänge und
+`/etc/theotask.env` bleiben beim Update erhalten. Das Skript lädt den Code als Archiv und installiert ihn im Container.
+Der Container selbst braucht keinen Zugriff auf GitHub.
+
+Wer das Repository nicht öffentlich stellen will, nimmt den Weg von Hand:
+
 ## 1. Projekt auf den Proxmox-Host kopieren
 
 Vom Mac aus (Ordner anpassen, `PROXMOX` ist die Adresse deines Hosts):
