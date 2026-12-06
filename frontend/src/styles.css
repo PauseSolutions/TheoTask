@@ -235,7 +235,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .app,.main,.card,.hcard-row{min-width:0}
   .dlg-x{display:flex;position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:90;width:48px;height:48px;align-items:center;justify-content:center;border-radius:50%;border:1px solid #CFCCC1;background:#fff;color:#1C1F23;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer}
   .overlay{padding:0}
-  .dialog:not(.sm){width:100%;min-height:100%;border-radius:0;padding:68px 16px calc(28px + env(safe-area-inset-bottom))}
+  .dialog:not(.sm){width:100%;min-height:100%;border-radius:0;padding:calc(68px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
   .dialog:not(.sm) button[aria-label^="Schließen"]{display:none}
   .dialog .acts{flex-wrap:wrap}
   .dialog.sm{margin-top:64px!important}
