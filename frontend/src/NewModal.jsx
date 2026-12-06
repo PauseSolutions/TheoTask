@@ -4,7 +4,7 @@ import { api } from './api.js';
 import { useApp, Chip } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
-import { FileTile } from './files.jsx';
+import { FileTile, useFileDrop } from './files.jsx';
 import { parseQuick } from './quick.js';
 import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY } from './util.js';
 
@@ -70,11 +70,12 @@ export default function NewModal({ initial, onClose }) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
     if (e.key === 'Escape') onClose();
   };
+  const [dropProps, dropping] = useFileDrop((f) => setFiles((o) => [...o, ...f]));
   const addFiles = (e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) setFiles((o) => [...o, ...f]); };
 
   return (
     <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="dialog" role="dialog" aria-label="Neu erfassen" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className={`dialog ${dropping ? 'dropping' : ''}`} role="dialog" aria-label="Neu erfassen" {...dropProps} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', marginBottom: 14, gap: 8 }}>
           <div className="seg types" role="tablist" aria-label="Art der Karte" style={{ maxWidth: 'calc(100% - 52px)' }}>
             {TYPES.map(([k, l, ic]) => (

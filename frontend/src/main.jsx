@@ -1,3 +1,5 @@
+import { guardStrayDrops } from './files.jsx';
+guardStrayDrops();
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/inter/400.css';

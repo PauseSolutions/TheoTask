@@ -4,6 +4,7 @@ import { useApp, Chip, PersonPicker, Tabs } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
 import EmlPreview from './EmlPreview.jsx';
+import { useFileDrop } from './files.jsx';
 import RichNote from './RichNote.jsx';
 import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
 
@@ -27,6 +28,8 @@ export default function CardModal({ id, onClose }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const refTimer = useRef(null);
+  const dropRef = useRef(() => {});
+  const [dropProps, dropping] = useFileDrop((f) => dropRef.current(f));
   useEffect(() => { load().catch(() => closeRef.current()); }, [load]);
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') closeRef.current(); };
@@ -56,6 +59,7 @@ export default function CardModal({ id, onClose }) {
     }
     patch(part);
   };
+  dropRef.current = (f) => run(() => api.upload(`/api/cards/${id}/attachments`, f));
   const archivable = ['task', 'ann', 'agenda'].includes(c.kind);
   const del = async () => {
     setErr('');
@@ -71,7 +75,7 @@ export default function CardModal({ id, onClose }) {
 
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div className="dialog" role="dialog" aria-label="Karte">
+      <div className={`dialog ${dropping ? 'dropping' : ''}`} role="dialog" aria-label="Karte" {...dropProps}>
         <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14, flexWrap: 'nowrap', gap: 8 }}>
           <div className="row" style={{ gap: 8 }}>
             <Chip c={['#E1F0F1', '#0B5258']}><Icon n={icon} size={15} />{typeName}</Chip>

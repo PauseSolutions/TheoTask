@@ -49,7 +49,7 @@ function MailDialog({ open, onClose }) {
                   <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73', flex: 'none' }} />
                   <span style={{ minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{c.title}</span>
-                    <span className="muted small">{c.announce_date ? `Ansage ${fmt(c.announce_date)}` : 'Ansage offen'}{c.mail_by ? ` · E-Mail bis ${fmt(c.mail_by)}` : ''}</span>
+                    <span className="muted small">{c.announce_date ? `Ansage ${fmt(c.announce_date)}` : 'Ansage offen'}{c.mail_by ? ` · E-Mail raus bis ${fmt(c.mail_by)}` : ''}</span>
                   </span>
                 </label>
               ))}
@@ -102,11 +102,11 @@ export default function Announcements() {
                   <div className="row" style={{ gap: 8, marginTop: 10 }}><Who ids={c.person_ids} /><Chip c={BLUE}>{c.channel}</Chip><FilesChip n={c.attachment_count} /></div>
                 </div>
                 <div className="row" style={{ gap: 22, flex: '0 0 auto' }}>
-                  {c.mail_by && <div><div className="muted small" style={{ fontWeight: 600 }}>E-Mail bis</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{fmt(c.mail_by)}</div><div className="small" style={{ color: hot ? WARN[1] : '#5A616B' }}>{rel(diff(c.mail_by))}</div></div>}
+                  {c.mail_by && <div><div className="muted small" style={{ fontWeight: 600 }}>E-Mail raus bis</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{fmt(c.mail_by)}</div><div className="small" style={{ color: hot ? WARN[1] : '#5A616B' }}>{rel(diff(c.mail_by))}</div></div>}
                   <div><div className="muted small" style={{ fontWeight: 600 }}>Ansage am</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{c.announce_date ? fmt(c.announce_date) : 'offen'}</div>{c.announce_date && <div className="muted small">{rel(diff(c.announce_date))}</div>}</div>
                 </div>
                 <div className="acts">
-                  <SnoozeButton value={c.mail_by} presets={PRESETS.mail} label="E-Mail bis" icon="mail" onPick={(d) => actions.setDate(c, 'mail_by', d)} />
+                  <SnoozeButton value={c.mail_by} presets={PRESETS.mail} label="E-Mail raus bis" icon="mail" onPick={(d) => actions.setDate(c, 'mail_by', d)} />
                   <SnoozeButton value={c.announce_date} presets={PRESETS.ann} label="Ansage am" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />
                   <IconButton icon="check" tone="ok" label="Angesagt" onClick={() => actions.finish(c)} />
                 </div>

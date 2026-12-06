@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { FileTile, isImage } from '../files.jsx';
+import { FileTile, isImage, useFileDrop } from '../files.jsx';
 import { PALETTE, WARN, ago } from '../util.js';
 
 const ICONS = ['list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'briefcase', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
@@ -67,8 +67,9 @@ function InfoRow({ c, rubric }) {
     if (!arr.length) return;
     try { await api.upload(`/api/cards/${c.id}/attachments`, arr); await reload(); toast({ text: arr.length === 1 ? `„${arr[0].name}“ angehängt` : `${arr.length} Dateien angehängt` }); } catch (e) { toast({ text: e.message }); }
   };
+  const [dropProps, dropping] = useFileDrop(attach);
   return (
-    <div className="irow">
+    <div className={`irow ${dropping ? 'drop' : ''}`} {...dropProps}>
       <span className="irow-ico" style={{ background: tone[0], color: tone[1] }}><Icon n={r.icon} size={22} /></span>
       <button className="t irow-main" onClick={() => openCard(c.id)}>
         <span className="irow-title">{c.title}{c.confidential && <Icon n="lock" size={14} style={{ display: 'inline-block', marginLeft: 6, color: WARN[1] }} />}</span>
