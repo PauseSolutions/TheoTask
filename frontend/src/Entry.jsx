@@ -4,7 +4,7 @@ import { useApp, Chip, Who } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import { SnoozeButton, annPresets, PRESETS } from './dates.jsx';
 import { notePlain } from './richtext.js';
-import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, rel, annKey, fileLabel, stepInfo, taskPeople } from './util.js';
+import { isHidden, HIDDEN_TITLE, STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, rel, annKey, fileLabel, stepInfo, taskPeople } from './util.js';
 
 // Eine Art, alle Einträge zu zeigen: Aufgabe, Bekanntmachung, Agenda-Punkt (auch im Archiv und auf Heute).
 // Links Symbol und Farbstreifen der Art, in der Mitte Titel, Notiz und Angaben, rechts immer dieselben Tasten:
@@ -23,7 +23,7 @@ export function KindTile({ kind, size = 40 }) {
 }
 
 export default function Entry({ c, flat = false, footer = null, plain = false }) {
-  const { openCard, actions, projects, meeting_day: md, reload } = useApp();
+  const { openCard, actions, projects, meeting_day: md, reload, discreet } = useApp();
   const K = KIND[c.kind];
   const wrap = useRef(null);
   const [drag, setDrag] = useState(0);
@@ -32,7 +32,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
   const hot = !archived && ((c.kind === 'task' && c.due_date && diff(c.due_date) <= 0) || (c.kind === 'ann' && diff(annKey(c)) <= 3));
   const st = STATUS[c.status] || STATUS.offen;
   const project = c.kind === 'task' && c.project_id ? projects.find((p) => p.id === c.project_id) : null;
-  const secret = c.kind === 'task' && !!c.confidential && !archived; // vertraulich: nur Frist und Person
+  const secret = isHidden(c, discreet); // Diskret-Modus: nur Person und Frist
   const note = c.note && !secret ? notePlain(c.note) : '';
   // Überfällige und heutige Aufgaben: gleich darunter auf ein neues Datum schieben, mit einem Tipp
   const overdue = c.kind === 'task' && !archived && !!c.due_date && diff(c.due_date) <= 0;
@@ -76,7 +76,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
       >
         <KindTile kind={c.kind} />
         <div className="entry-body">
-          <button type="button" className="t entry-title" onClick={() => openCard(c.id)}>{secret && <Icon n="lock" size={14} />}{c.title}</button>
+          <button type="button" className="t entry-title" onClick={() => openCard(c.id)}>{(secret || (c.kind === 'task' && c.confidential)) && <Icon n="lock" size={14} />}{secret ? HIDDEN_TITLE : c.title}</button>
           {steps && !secret && (
             <div className="entry-trail" aria-label="Schritte">
               {c.subtasks.map((s, i) => (

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp, Chip, Who, personColor } from '../ctx.jsx';
 import WhoAmI from '../WhoAmI.jsx';
 import Entry from '../Entry.jsx';
-import { taskPeople } from '../util.js';
+import { taskPeople, isHidden, HIDDEN_TITLE } from '../util.js';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
@@ -24,7 +24,7 @@ function Tile({ icon, tone, count, label, sub, on, hot, onClick }) {
 }
 
 export default function Today() {
-  const { cards, people, projects, user, me, setView, openNew, openCard, openFollowUp } = useApp();
+  const { cards, people, projects, user, me, setView, openNew, openCard, openFollowUp, discreet } = useApp();
   const [tab, setTab] = useState(null);
   const [day, setDay] = useState(0);
   const t = today();
@@ -71,7 +71,7 @@ export default function Today() {
   const week = Array.from({ length: 7 }, (_, n) => {
     const iso = addDays(t, n);
     const items = [
-      ...tasks.filter((c) => c.due_date === iso).map((c) => ({ c, icon: 'clock', text: c.title })),
+      ...tasks.filter((c) => c.due_date === iso).map((c) => ({ c, icon: 'clock', text: isHidden(c, discreet) ? HIDDEN_TITLE : c.title })),
       ...annOpen.filter((c) => c.announce_date === iso).map((c) => ({ c, icon: 'megaphone', text: c.title })),
     ];
     return { iso, n, items, ...dayInfo(iso) };

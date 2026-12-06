@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, SectionTitle, Empty, personColor, Chip } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { STATUS, fmt, GREY } from '../util.js';
+import { STATUS, fmt, GREY, isHidden, HIDDEN_TITLE } from '../util.js';
 
 const ROLES = [['Ältester', 'Älteste'], ['DAG', 'Dienstamtgehilfen (DAG)'], ['Verkündiger', 'Verkündiger']];
 
@@ -15,7 +15,7 @@ function Role({ value, onChange }) {
 }
 
 export default function People() {
-  const { people, cards, reload, openCard } = useApp();
+  const { people, cards, reload, openCard, discreet } = useApp();
   const [name, setName] = useState('');
   const [role, setRole] = useState('Ältester');
   const [sel, setSel] = useState(null);
@@ -58,7 +58,7 @@ export default function People() {
                 <h3 className="lbl" style={{ margin: '10px 0 6px' }}>{g.label} · {g.items.length}</h3>
                 {g.items.map((x) => (
                   <button key={x.id} className="card" onClick={() => openCard(x.id)} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, width: '100%', marginTop: 6, textAlign: 'left', padding: '10px 14px', background: '#FAF9F6' }}>
-                    <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{x.title}</span><span className="muted small">{g.sub(x)}</span>
+                    <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{isHidden(x, discreet) ? HIDDEN_TITLE : x.title}</span><span className="muted small">{g.sub(x)}</span>
                   </button>
                 ))}
               </div>

@@ -85,3 +85,7 @@ export const stepInfo = (c) => {
   return { total: st.length, done: st.filter((s) => s.done).length, current: i < 0 ? null : st[i], index: i < 0 ? st.length : i, all: i < 0 };
 };
 export const taskPeople = (c) => { const cur = currentStep(c); return cur && cur.person_ids.length ? cur.person_ids : c.person_ids; };
+
+// Diskret-Modus: vertrauliche Aufgaben zeigen in Übersichten keinen Titel, keine Notiz, keine Schritte, nur Person und Frist
+export const isHidden = (c, discreet) => !!discreet && c.kind === 'task' && !!c.confidential;
+export const HIDDEN_TITLE = 'Vertraulich';

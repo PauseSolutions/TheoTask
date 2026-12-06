@@ -3,12 +3,12 @@ import { notePlain } from './richtext.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, Chip } from './ctx.jsx';
 import { Icon } from './icons.jsx';
-import { STATUS, GREY, fmt } from './util.js';
+import { STATUS, GREY, fmt, isHidden, HIDDEN_TITLE } from './util.js';
 
 const KIND = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Agendapunkt'], article: ['book', 'Artikel'], info: ['folder', 'Info'] };
 
 export default function Search({ onClose }) {
-  const { cards, openCard } = useApp();
+  const { cards, openCard, discreet } = useApp();
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const ref = useRef(null);
@@ -18,10 +18,10 @@ export default function Search({ onClose }) {
     const t = q.trim().toLowerCase();
     if (!t) return cards.filter((c) => !c.archived).sort((a, b) => b.id - a.id).slice(0, 8);
     return cards
-      .filter((c) => `${c.title} ${notePlain(c.note)} ${c.ref} ${c.url}`.toLowerCase().includes(t))
+      .filter((c) => (isHidden(c, discreet) ? '' : `${c.title} ${notePlain(c.note)} ${c.ref} ${c.url}`).toLowerCase().includes(t))
       .sort((a, b) => Number(a.archived) - Number(b.archived) || b.id - a.id)
       .slice(0, 30);
-  }, [q, cards]);
+  }, [q, cards, discreet]);
 
   const go = (c) => { onClose(); openCard(c.id); };
   const key = (e) => {
@@ -49,7 +49,7 @@ export default function Search({ onClose }) {
               <button key={c.id} role="option" aria-selected={i === sel} className="prow" onMouseEnter={() => setSel(i)} onClick={() => go(c)} style={{ background: i === sel ? '#E1F0F1' : 'transparent', justifyContent: 'flex-start', gap: 12, padding: '8px 10px', minHeight: 52 }}>
                 <Icon n={icon} size={20} style={{ color: '#0B5258' }} />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.title}</span>
+                  <span style={{ display: 'block', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isHidden(c, discreet) ? HIDDEN_TITLE : c.title}</span>
                   <span className="muted small">{label}{c.kind === 'task' ? ` · ${STATUS[c.status][0]}` : ''}{c.due_date ? ` · ${fmt(c.due_date)}` : ''}</span>
                 </span>
                 {c.archived && <Chip c={GREY}>Archiv</Chip>}

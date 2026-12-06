@@ -4,7 +4,7 @@ import { useApp } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CloseX from './CloseX.jsx';
 import { PRESETS } from './dates.jsx';
-import { fmtShort, taskPeople, currentStep } from './util.js';
+import { fmtShort, taskPeople, currentStep, isHidden, HIDDEN_TITLE } from './util.js';
 
 // Titel der Aufgabe, bei Schritten mit dem Schritt, der gerade dran ist
 const labelOf = (c) => { const s = currentStep(c); return s ? `${c.title} (Schritt: ${s.title})` : c.title; };
@@ -22,7 +22,7 @@ export function buildFollowUp(tpl, { name, ich, list }) {
 
 // Nachfrage pro Person: alle offenen Aufgaben dieser Person zum Abhaken, die Nachricht passt sich an.
 export default function FollowUp({ personId, candidates, onClose }) {
-  const { people, cards, me, followup, reload, toast } = useApp();
+  const { people, cards, me, followup, reload, toast, discreet } = useApp();
   const [pid, setPid] = useState(personId);
   const person = people.find((p) => p.id === pid);
   const mine = (c) => c.kind === 'task' && !c.archived && taskPeople(c).includes(pid);
@@ -63,7 +63,7 @@ export default function FollowUp({ personId, candidates, onClose }) {
             return (
               <label key={c.id} className="row" style={{ gap: 12, flexWrap: 'nowrap', padding: '8px 10px', border: '1px solid #E3E1DA', borderRadius: 12, cursor: 'pointer', background: on ? '#E6F2F3' : '#fff' }}>
                 <input type="checkbox" checked={on} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73', flex: 'none' }} />
-                <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{c.title}</span>
+                <span style={{ minWidth: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{isHidden(c, discreet) ? HIDDEN_TITLE : c.title}</span>
               </label>
             );
           })}

@@ -69,6 +69,9 @@ export default function App() {
   const [offline, setOffline] = useState(false);
   const [taskFilter, setTaskFilter] = useState(null);
   const [followFor, setFollowFor] = useState(null);
+  // Diskret-Modus: vertrauliche Aufgaben zeigen in den Übersichten keinen Titel. Wird im Browser gemerkt.
+  const [discreet, setDiscreetS] = useState(() => { try { return localStorage.getItem('theotask.discreet') === '1'; } catch { return false; } });
+  const setDiscreet = (v) => { setDiscreetS(v); try { localStorage.setItem('theotask.discreet', v ? '1' : '0'); } catch { /* egal */ } };
   const timer = useRef(null);
 
   const toast = useCallback((t) => {
@@ -116,11 +119,12 @@ export default function App() {
       const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
       if (typing || anyModal || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === '/' && SEARCH_VIEWS.includes(view)) { e.preventDefault(); setSearching(true); }
+      if (e.key === 'v') { e.preventDefault(); setDiscreet(!discreet); }
       if (e.key === 'n') { e.preventDefault(); setNewType(TYPE_FOR_VIEW[view] || 'task'); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [auth.user, anyModal, view]);
+  }, [auth.user, anyModal, view, discreet]);
 
   const logout = async () => {
     await api.post('/api/auth/logout').catch(() => {});
@@ -170,7 +174,7 @@ export default function App() {
   const ctx = {
     ...data, user: auth.user, me: data.people.find((p) => p.id === auth.user.person_id) || null,
     setMe: async (pid) => { await api.put('/api/me/person', { person_id: pid }); await checkAuth(); },
-    openFollowUp: (personId, candidates) => setFollowFor({ personId, candidates: candidates || [personId] }), reload, view, setView, toast, actions, taskFilter, setTaskFilter,
+    openFollowUp: (personId, candidates) => setFollowFor({ personId, candidates: candidates || [personId] }), reload, view, setView, toast, actions, taskFilter, setTaskFilter, discreet, setDiscreet,
     openCard: setOpenId, openNew: (t) => setNewType(t || 'task'), openSearch: () => setSearching(true), logout,
   };
 
@@ -189,6 +193,7 @@ export default function App() {
             <div><BrandName name={data.congregation} size={17} /></div>
             <div className="muted small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
           </div>
+          <IconButton icon={discreet ? 'eyeOff' : 'eye'} label={discreet ? 'Vertrauliches ist verborgen. Antippen zum Einblenden' : 'Vertrauliches verbergen'} pressed={discreet} onClick={() => setDiscreet(!discreet)} />
           {canSearch && <IconButton icon="search" label="Suchen" onClick={() => setSearching(true)} />}
         </div>
         {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
@@ -240,6 +245,7 @@ export default function App() {
               <p className="muted" style={{ marginTop: 4, fontSize: 15 }}>{sub}</p>
             </div>
             <div className="row hide-m" style={{ gap: 8, flex: 'none' }}>
+              <button className={`ib txt ${discreet ? 'on' : ''}`} aria-pressed={discreet} onClick={() => setDiscreet(!discreet)} title="Vertrauliche Aufgaben in den Listen verbergen (Taste v)"><Icon n={discreet ? 'eyeOff' : 'eye'} size={18} />{discreet ? 'Vertrauliches verborgen' : 'Vertrauliches verbergen'}</button>
               {canSearch && <button className="ib txt" onClick={() => setSearching(true)} aria-label="Suchen (Taste /)" title="Suchen (Taste /)"><Icon n="search" size={18} />Suchen <span className="kbd" aria-hidden="true">/</span></button>}
               <button className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={newOfView} aria-label="Neu erfassen (Taste n)" title="Neu erfassen (Taste n)"><Icon n="plus" size={20} />Neu erfassen</button>
             </div>
