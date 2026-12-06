@@ -50,7 +50,7 @@ export default function StepsEditor({ steps, onAdd, onUpdate, onToggle, onDelete
                       <Icon n="user" size={14} />{s.person_ids.length ? 'ändern' : 'Person wählen'}
                     </button>
                   )}>
-                    {() => <div style={{ padding: 6, minWidth: 220 }}><PersonPicker value={s.person_ids} onChange={(ids) => onUpdate(s, { person_ids: ids })} /></div>}
+                    {() => <div style={{ padding: 6, minWidth: 220 }}><PersonPicker inline value={s.person_ids} onChange={(ids) => onUpdate(s, { person_ids: ids })} /></div>}
                   </Popover>
                 </div>
               </div>

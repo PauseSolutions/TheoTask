@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useState } from 'react';
+import { Popover } from './dates.jsx';
 import { Icon } from './icons.jsx';
 import { PALETTE, GREY, fileLabel } from './util.js';
 
@@ -69,22 +70,73 @@ export const SectionTitle = ({ children }) => (
   <h2 style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: '#5A616B' }}>{children}</h2>
 );
 
-// Mehrfachauswahl von Personen (aktive, plus bereits zugewiesene archivierte)
-export function PersonPicker({ value, onChange }) {
+// Reihenfolge der Aufgaben in der Versammlung: Ä (Ältester), DAG, VK (Verkündiger). Fast alles sind Älteste.
+const ROLE_GROUPS = [['Ältester', 'Ä', 'Älteste', ['#E1F0F1', '#0B5258']], ['DAG', 'DAG', 'Dienstamtgehilfen', ['#E8EFFC', '#1F4E9E']], ['Verkündiger', 'VK', 'Verkündiger', ['#ECEBE6', '#3D434B']]];
+const initials = (n) => String(n || '?').trim().slice(0, 1).toUpperCase();
+
+function PersonList({ value, onChange, search = '' }) {
   const { people } = useApp();
-  const list = people.filter((p) => !p.archived || value.includes(p.id));
-  if (!list.length) return <Empty>Noch keine Personen angelegt. Das geht unter Verwaltung, Personen.</Empty>;
+  const q = search.trim().toLowerCase();
+  const pool = people.filter((p) => (!p.archived || value.includes(p.id)) && (!q || p.name.toLowerCase().includes(q)));
+  const known = ROLE_GROUPS.map((g) => g[0]);
+  const groups = [...ROLE_GROUPS, ['', '?', 'Ohne Aufgabe', GREY]]
+    .map(([role, short, label, col]) => ({ role, short, label, col, list: pool.filter((p) => (role ? p.role === role : !known.includes(p.role))).sort((x, y) => x.name.localeCompare(y.name, 'de')) }))
+    .filter((g) => g.list.length);
+  const toggle = (id) => onChange(value.includes(id) ? value.filter((i) => i !== id) : [...value, id]);
+  if (!groups.length) return <p className="muted small" style={{ padding: '10px 8px' }}>{q ? 'Niemand gefunden.' : 'Noch keine Personen angelegt.'}</p>;
   return (
-    <div className="row" style={{ gap: 6 }}>
-      {list.map((p) => {
-        const on = value.includes(p.id);
-        return (
-          <button key={p.id} type="button" className={`tab ${on ? 'tabon' : ''}`} onClick={() => onChange(on ? value.filter((i) => i !== p.id) : [...value, p.id])}>
-            {p.name}
-          </button>
-        );
-      })}
+    <div className="pl" role="listbox" aria-multiselectable="true">
+      {groups.map((g) => (
+        <div key={g.role || 'x'} className="pl-grp">
+          <div className="pl-head"><span className="pl-badge" style={{ background: g.col[0], color: g.col[1] }}>{g.short}</span>{g.label}</div>
+          {g.list.map((p) => {
+            const on = value.includes(p.id);
+            return (
+              <button key={p.id} type="button" role="option" aria-selected={on} className={`pl-row ${on ? 'on' : ''}`} onClick={() => toggle(p.id)}>
+                <span className="pl-av" aria-hidden="true">{initials(p.name)}</span>
+                <span className="pl-name">{p.name}</span>
+                <span className="pl-check" aria-hidden="true">{on && <Icon n="check" size={16} />}</span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
     </div>
+  );
+}
+
+// Personen wählen als Aufklappliste, nach Ä, DAG, VK geordnet; gewählte stehen als Chips im Feld.
+// inline: nur die Liste, ohne Feld (z. B. in einem schon offenen Fenster)
+export function PersonPicker({ value, onChange, inline = false }) {
+  const { people } = useApp();
+  const [search, setSearch] = useState('');
+  if (!people.some((p) => !p.archived || value.includes(p.id))) return <Empty>Noch keine Personen angelegt. Das geht unter Verwaltung, Personen.</Empty>;
+  if (inline) return <PersonList value={value} onChange={onChange} />;
+  return (
+    <Popover align="left" wide block trigger={({ toggle, open }) => (
+      <button type="button" className={`pp-field ${open ? 'on' : ''}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => { setSearch(''); toggle(); }}>
+        <span className="pp-chips">
+          {value.length === 0 && <span className="pp-ph"><Icon n="user" size={18} />Person wählen</span>}
+          {value.map((id) => {
+            const p = people.find((x) => x.id === id); if (!p) return null;
+            const c = personColor(people, id);
+            return <span key={id} className="chip" style={{ background: c[0], color: c[1] }}>{p.name}</span>;
+          })}
+        </span>
+        <Icon n="chevD" size={18} style={{ flex: 'none', color: '#5A616B', transform: open ? 'rotate(180deg)' : 'none' }} />
+      </button>
+    )}>
+      {({ close }) => (
+        <div className="col" style={{ gap: 8 }}>
+          <label className="searchbox" style={{ minHeight: 44, flex: 'none' }}><Icon n="search" size={18} style={{ color: '#5A616B' }} /><input aria-label="Person suchen" placeholder="Name suchen" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" /></label>
+          <PersonList value={value} onChange={onChange} search={search} />
+          <div className="row" style={{ justifyContent: 'space-between', gap: 8, paddingTop: 4 }}>
+            <button type="button" className="link" disabled={!value.length} onClick={() => onChange([])}>Niemanden</button>
+            <button type="button" className="ib go txt" style={{ minHeight: 44, padding: '0 22px' }} onClick={close}>Fertig{value.length ? ` · ${value.length}` : ''}</button>
+          </div>
+        </div>
+      )}
+    </Popover>
   );
 }
 

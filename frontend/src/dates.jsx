@@ -91,7 +91,7 @@ export function DateField({ value, onChange, presets = PRESETS.follow, clearable
 }
 
 // Kleiner Aufklapp-Container, schließt bei Klick daneben oder Esc
-export function Popover({ trigger, children, align = 'right', up = false }) {
+export function Popover({ trigger, children, align = 'right', up = false, wide = false, block = false }) {
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState({ dx: 0, up: false });
   const ref = useRef(null);
@@ -118,9 +118,9 @@ export function Popover({ trigger, children, align = 'right', up = false }) {
     return () => { document.removeEventListener('mousedown', away); document.removeEventListener('touchstart', away); document.removeEventListener('keydown', esc, true); };
   }, [open]);
   return (
-    <span className="popwrap" ref={ref}>
+    <span className={`popwrap ${block ? 'block' : ''}`} ref={ref}>
       {trigger({ open, toggle: () => setOpen(!open) })}
-      {open && <div ref={popRef} className={`pop ${align} ${up || place.up ? 'up' : ''}`} style={place.dx ? { transform: `translateX(${place.dx}px)` } : undefined} role="dialog">{children({ close: () => setOpen(false) })}</div>}
+      {open && <div ref={popRef} className={`pop ${align} ${wide ? 'wide' : ''} ${up || place.up ? 'up' : ''}`} style={place.dx ? { transform: `translateX(${place.dx}px)` } : undefined} role="dialog">{children({ close: () => setOpen(false) })}</div>}
     </span>
   );
 }
