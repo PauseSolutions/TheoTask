@@ -601,7 +601,8 @@ const backupStatus = async () => ({
 app.get('/api/backup/status', wrap(async (req, res) => res.json(await backupStatus())));
 
 app.get('/api/backup/export', wrap(async (req, res) => {
-  res.setHeader('Content-Type', 'application/zip');
+  // octet-stream statt application/zip: Safari entpackt ZIP-Downloads sonst von selbst und die Sicherung wäre kaputt
+  res.setHeader('Content-Type', 'application/octet-stream');
   res.setHeader('Content-Disposition', `attachment; filename="theotask-sicherung-${new Date().toISOString().slice(0, 10)}.zip"`);
   await writeBackup(res, UPLOAD_DIR);
   await q("INSERT INTO settings(key, value) VALUES ('last_export', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ at: new Date().toISOString() })]);
@@ -614,6 +615,7 @@ app.post('/api/backup/create', wrap(async (req, res) => {
 
 app.get('/api/backup/files/:name', wrap(async (req, res) => {
   if (!BACKUP_NAME.test(req.params.name)) return res.status(404).json({ error: 'Nicht gefunden.' });
+  res.setHeader('Content-Type', 'application/octet-stream');
   res.download(path.join(BACKUP_DIR, req.params.name), req.params.name, (e) => { if (e && !res.headersSent) res.status(404).json({ error: 'Nicht gefunden.' }); });
 }));
 

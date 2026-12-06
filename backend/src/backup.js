@@ -110,6 +110,18 @@ export async function createBackupFile(dir, uploadDir, prefix = 'theotask') {
 }
 
 // ------------------------------------------------------------ Lesen
+// Safari und der Finder entpacken heruntergeladene ZIP-Dateien gern selbst. Packt man den Ordner wieder zusammen, liegen
+// manifest.json und data.json eine Ebene tiefer (und __MACOSX/ kommt dazu). Das gleichen wir aus.
+function withoutWrapper(map) {
+  if (map.has('manifest.json')) return map;
+  const names = [...map.keys()].filter((n) => !n.startsWith('__MACOSX/') && !n.endsWith('.DS_Store'));
+  const m = names.find((n) => /^[^/]+\/manifest\.json$/.test(n));
+  if (!m) return map;
+  const prefix = m.slice(0, m.indexOf('/') + 1);
+  const out = new Map();
+  for (const [n, e] of map) if (n.startsWith(prefix)) out.set(n.slice(prefix.length), e);
+  return out;
+}
 const openZip = (file) => new Promise((res, rej) => yauzl.open(file, { lazyEntries: true, autoClose: false, validateEntrySizes: true }, (e, z) => (e ? rej(new BackupError('Das ist keine gültige ZIP-Datei.')) : res(z))));
 const listEntries = (zip) => new Promise((res, rej) => {
   const map = new Map();
@@ -118,7 +130,7 @@ const listEntries = (zip) => new Promise((res, rej) => {
     map.set(e.fileName, e);
     zip.readEntry();
   });
-  zip.on('end', () => res(map));
+  zip.on('end', () => res(withoutWrapper(map)));
   zip.on('error', () => rej(new BackupError('Die ZIP-Datei ist beschädigt.')));
   zip.readEntry();
 });
@@ -250,6 +262,7 @@ export async function importBackup(zipPath, uploadDir) {
   let committed = false;
   try {
     const entries = await listEntries(zip);
+    check(entries.get('manifest.json') && entries.get('data.json'), 'Das ist keine TheoTask-Sicherung (manifest.json oder data.json fehlt). Bitte die ZIP-Datei unverändert hochladen, so wie sie unter „Sicherung herunterladen“ entstanden ist, und nicht entpacken');
     const manifest = await readJson(zip, entries.get('manifest.json'), 1024 * 1024);
     check(manifest.format === FORMAT, 'falsches Dateiformat');
     check(manifest.version === VERSION, `Version ${manifest.version} wird nicht unterstützt`);
@@ -272,8 +285,12 @@ export async function importBackup(zipPath, uploadDir) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      await client.query('TRUNCATE card_people, card_tags, comments, attachments, cards, people, projects, tags, rubrics RESTART IDENTITY CASCADE');
+      // Zuordnung "Das bin ich" merken. Personen NICHT per TRUNCATE ... CASCADE leeren, das würde auch alle Zugänge löschen.
+      const meRows = (await client.query('SELECT u.id, p.name FROM users u JOIN people p ON p.id = u.person_id')).rows;
+      await client.query('TRUNCATE card_people, card_tags, comments, attachments, cards, projects, tags, rubrics RESTART IDENTITY');
+      await client.query('DELETE FROM people');
       await bulk(client, 'people', [['id', 'int'], ['name', 'text'], ['role', 'text'], ['archived', 'boolean']], data.people);
+      for (const m of meRows) await client.query('UPDATE users SET person_id = (SELECT id FROM people WHERE lower(name) = lower($2) LIMIT 1) WHERE id = $1', [m.id, m.name]);
       await bulk(client, 'projects', [['id', 'int'], ['name', 'text'], ['end_date', 'date'], ['archived', 'boolean']], data.projects);
       await bulk(client, 'tags', [['id', 'int'], ['name', 'text']], data.tags);
       await bulk(client, 'rubrics', [['id', 'int'], ['name', 'text'], ['icon', 'text'], ['tone', 'int'], ['position', 'int']], data.rubrics);
