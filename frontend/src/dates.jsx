@@ -88,7 +88,7 @@ export function DateField({ value, onChange, presets = PRESETS.follow, clearable
 }
 
 // Kleiner Aufklapp-Container, schließt bei Klick daneben oder Esc
-export function Popover({ trigger, children, align = 'right' }) {
+export function Popover({ trigger, children, align = 'right', up = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -103,7 +103,7 @@ export function Popover({ trigger, children, align = 'right' }) {
   return (
     <span className="popwrap" ref={ref}>
       {trigger({ open, toggle: () => setOpen(!open) })}
-      {open && <div className={`pop ${align}`} role="dialog">{children({ close: () => setOpen(false) })}</div>}
+      {open && <div className={`pop ${align} ${up ? 'up' : ''}`} role="dialog">{children({ close: () => setOpen(false) })}</div>}
     </span>
   );
 }

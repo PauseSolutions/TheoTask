@@ -1,15 +1,19 @@
+import { useState } from 'react';
 import { useApp, Chip, Who } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, PRESETS } from '../dates.jsx';
-import { STATUS, WARN, GREY, BLUE, today, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
+import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
+
+const DAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const dayInfo = (iso) => { const d = new Date(iso + 'T12:00:00'); return { wd: DAY[d.getDay()], dn: d.getDate(), mon: d.toLocaleDateString('de-DE', { month: 'short' }) }; };
 
 // Karte mit Sofort-Aktionen: Haken = erledigt, Uhr = verschieben. Titel öffnet die Karte.
 function HCard({ c, chips }) {
   const { openCard, actions } = useApp();
   return (
-    <div className="hcard-row">
+    <div className="hcard-row" style={{ marginTop: 0, background: '#fff', borderRadius: 16, padding: '14px 14px 14px 18px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <button className="t" onClick={() => openCard(c.id)}>{c.title}</button>
+        <button className="t" style={{ fontSize: 16 }} onClick={() => openCard(c.id)}>{c.title}</button>
         <div className="row" style={{ gap: 8, marginTop: 8 }}>
           <Who ids={c.person_ids} />
           {chips.map((m, i) => <Chip key={i} c={m[1]}>{m[0]}</Chip>)}
@@ -25,59 +29,182 @@ function HCard({ c, chips }) {
   );
 }
 
-function Section({ icon, label, sub, link, onLink, items, render }) {
+function Tile({ icon, tone, count, label, sub, on, hot, onClick }) {
   return (
-    <section className="card" style={{ flex: '1 1 300px', padding: '18px 20px', minWidth: 0 }}>
-      <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', gap: 8 }}>
-        <h2 className="row" style={{ fontSize: 17, fontWeight: 700, gap: 8, flexWrap: 'nowrap', minWidth: 0 }}>
-          <Icon n={icon} size={20} style={{ color: '#0B5258' }} /><span>{label}</span>
-          <span className="chip" style={{ minHeight: 22, padding: '0 8px', background: '#ECEBE6', color: '#3D434B' }}>{items.length}</span>
-        </h2>
-        <button className="link" style={{ whiteSpace: 'nowrap', flex: 'none' }} onClick={onLink}>{link}</button>
-      </div>
-      <p className="muted small" style={{ marginTop: 2 }}>{sub}</p>
-      {items.map(render)}
-      {items.length === 0 && <p className="muted" style={{ marginTop: 14, fontSize: 15, display: 'flex', gap: 8, alignItems: 'center' }}><Icon n="check" size={18} style={{ color: '#0B5258' }} />Nichts offen.</p>}
-    </section>
+    <button type="button" className={`tile ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
+      <span className="tile-ic" style={{ background: tone[0], color: tone[1] }}><Icon n={icon} size={22} /></span>
+      <span className="tile-n" style={{ color: hot && count > 0 ? '#8A4200' : '#1C1F23' }}>{count}</span>
+      <span className="tile-l">{label}</span>
+      <span className="tile-s">{sub}</span>
+    </button>
   );
 }
 
 export default function Today() {
-  const { cards, people, projects, setView, openNew } = useApp();
+  const { cards, people, projects, user, setView, openNew, openCard } = useApp();
+  const [tab, setTab] = useState(null);
+  const [day, setDay] = useState(0);
   const t = today();
+  const h = new Date().getHours();
+  const hello = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
+  const name = (user?.username || '').replace(/^./, (c) => c.toUpperCase());
+  const pName = (id) => projects.find((p) => p.id === id)?.name;
+
   const tasks = cards.filter((c) => c.kind === 'task' && !c.archived);
   const follow = tasks.filter((c) => c.due_date && c.due_date <= t).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const waiting = tasks.filter((c) => c.status === 'gefragt');
-  const anns = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
-  const annSoon = anns.filter((c) => diff(annKey(c)) <= 3);
+  const annOpen = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
+  const annSoon = annOpen.filter((c) => diff(annKey(c)) <= 3);
   const agenda = cards.filter((c) => c.kind === 'agenda' && !c.archived);
-  const pName = (id) => projects.find((p) => p.id === id)?.name;
-  const empty = cards.length === 0;
+  const doneToday = cards.filter((c) => c.archived && c.done_on === t).length;
+  const need = follow.length + annSoon.length;
+
+  const tabs = [
+    { k: 'follow', icon: 'clock', tone: follow.length ? WARN : TEAL, label: 'Nachfassen', sub: 'heute oder überfällig', items: follow, hot: true },
+    { k: 'ann', icon: 'megaphone', tone: BLUE, label: 'Bekanntmachungen', sub: 'in den nächsten Tagen', items: annSoon },
+    { k: 'agenda', icon: 'meeting', tone: PALETTE[3], label: 'Besprechung', sub: 'offene Punkte', items: agenda.slice(0, 6), total: agenda.length },
+    { k: 'wait', icon: 'repeat', tone: PALETTE[4], label: 'Wartet auf Antwort', sub: 'nachgefragt', items: waiting },
+  ];
+  const active = tabs.find((x) => x.k === (tab || (tabs.find((x2) => x2.items.length) || tabs[0]).k));
+
+  const render = (c) => {
+    if (c.kind === 'task' && active.k === 'follow') return <HCard key={c.id} c={c} chips={[...(c.project_id ? [[pName(c.project_id), BLUE]] : []), [STATUS[c.status][0], STATUS[c.status].slice(1)], [dayLabel(c.due_date), WARN]]} />;
+    if (c.kind === 'ann') return <HCard key={c.id} c={c} chips={[...(c.mail_by ? [[`E-Mail bis ${fmt(c.mail_by)}`, WARN]] : []), ...(c.announce_date ? [[`Ansage ${fmt(c.announce_date)}`, GREY]] : [])]} />;
+    if (c.kind === 'agenda') return <HCard key={c.id} c={c} chips={c.ref ? [[c.ref, BLUE]] : []} />;
+    return <HCard key={c.id} c={c} chips={[...(c.due_date ? [[dayLabel(c.due_date), diff(c.due_date) <= 0 ? WARN : GREY]] : [])]} />;
+  };
+
+  // Wochenübersicht: Wiedervorlagen und Bekanntmachungen der nächsten sieben Tage
+  const week = Array.from({ length: 7 }, (_, n) => {
+    const iso = addDays(t, n);
+    const items = [
+      ...tasks.filter((c) => c.due_date === iso).map((c) => ({ c, icon: 'clock', text: c.title })),
+      ...annOpen.filter((c) => c.announce_date === iso).map((c) => ({ c, icon: 'megaphone', text: c.title })),
+      ...annOpen.filter((c) => c.mail_by === iso && c.announce_date !== iso).map((c) => ({ c, icon: 'mail', text: `E-Mail: ${c.title}` })),
+    ];
+    return { iso, n, items, ...dayInfo(iso) };
+  });
+  const overdue = tasks.filter((c) => c.due_date && c.due_date < t);
+  const sel = week[day];
+
+  if (cards.length === 0) {
+    const steps = [
+      ['people', 'Personen anlegen', 'Die Ältesten und DAG, damit du sie mit @ oder einem Tipp auf Karten wählen kannst.', 'Personen', () => setView('personen')],
+      ['briefcase', 'Projekte anlegen', 'Optional: Bereiche wie Ältestenschaft oder Dienstkomitee, mit oder ohne Enddatum.', 'Projekte', () => setView('projekte')],
+      ['tasks', 'Erste Aufgabe erfassen', 'Ein Satz genügt, zum Beispiel „Kontenprüfung @Uwe nächste Woche“.', 'Aufgabe erfassen', () => openNew('task')],
+    ];
+    return (
+      <>
+        <section className="hero">
+          <Sun />
+          <div style={{ position: 'relative', maxWidth: 560 }}>
+            <h2 style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 }}>{hello}{name ? `, ${name}` : ''}. Willkommen.</h2>
+            <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.55, opacity: 0.92 }}>Hier ist noch alles leer. In drei Schritten bist du startklar.</p>
+          </div>
+        </section>
+        <div className="row" style={{ gap: 16, alignItems: 'stretch' }}>
+          {steps.map(([ic, title, text, cta, go], i) => (
+            <section key={title} className="card col" style={{ flex: '1 1 260px', padding: 22, gap: 12 }}>
+              <div className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
+                <span className="tile-ic" style={{ background: PALETTE[i][0], color: PALETTE[i][1] }}><Icon n={ic} size={22} /></span>
+                <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em' }}>SCHRITT {i + 1}</span>
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 700 }}>{title}</h3>
+              <p className="muted" style={{ fontSize: 15, lineHeight: 1.55 }}>{text}</p>
+              <button className="ib go txt" style={{ minHeight: 44, alignSelf: 'flex-start', marginTop: 'auto' }} onClick={go}>{cta}<Icon n="arrowRight" size={18} /></button>
+            </section>
+          ))}
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
-      {empty && (
-        <section className="card" style={{ padding: '22px 24px' }}>
-          <h2 style={{ fontSize: 19, fontWeight: 700 }}>Willkommen. Alles ist noch leer.</h2>
-          <p className="muted" style={{ marginTop: 6, fontSize: 15, lineHeight: 1.5 }}>So kommst du in zwei Minuten los:</p>
-          <ol style={{ margin: '12px 0 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 15, lineHeight: 1.5 }}>
-            <li>Lege unter <button className="link" onClick={() => setView('personen')}>Personen</button> die Ältesten und DAG an. Sie lassen sich dann mit <b>@</b> oder per Tipp auf Karten wählen.</li>
-            <li>Optional: Lege unter <button className="link" onClick={() => setView('projekte')}>Projekte</button> Bereiche wie Ältestenschaft an, mit oder ohne Enddatum.</li>
-            <li>Erfasse die erste <button className="link" onClick={() => openNew('task')}>Aufgabe</button> oder <button className="link" onClick={() => openNew('ann')}>Bekanntmachung</button>. Ein Satz genügt, zum Beispiel „Kontenprüfung @Uwe nächste Woche“.</li>
-          </ol>
-          {people.length === 0 && <p className="muted small" style={{ marginTop: 14 }}>Es sind noch keine Personen angelegt.</p>}
-        </section>
-      )}
-      <div className="row" style={{ alignItems: 'flex-start', gap: 18 }}>
-        <Section icon="clock" label="Nachfassen" sub="Wiedervorlage heute oder überfällig" link="Alle" onLink={() => setView('aufgaben')} items={follow}
-          render={(c) => <HCard key={c.id} c={c} chips={[...(c.project_id ? [[pName(c.project_id), BLUE]] : []), [STATUS[c.status][0], STATUS[c.status].slice(1)], [dayLabel(c.due_date), WARN]]} />} />
-        <Section icon="megaphone" label="Bekanntmachungen" sub="E-Mail oder Ansage in den nächsten Tagen" link="Alle" onLink={() => setView('ann')} items={annSoon}
-          render={(c) => <HCard key={c.id} c={c} chips={[...(c.mail_by ? [[`E-Mail bis ${fmt(c.mail_by)}`, WARN]] : []), ...(c.announce_date ? [[`Ansage ${fmt(c.announce_date)}`, GREY]] : [])]} />} />
-        <Section icon="meeting" label="Ältestenbesprechung" sub={`${agenda.length} Punkte offen`} link="Öffnen" onLink={() => setView('agenda')} items={agenda.slice(0, 4)}
-          render={(c) => <HCard key={c.id} c={c} chips={c.ref ? [[c.ref, BLUE]] : []} />} />
-        <Section icon="repeat" label="Wartet auf Rückmeldung" sub="Du hast gefragt, die Antwort steht aus" link="Alle" onLink={() => setView('aufgaben')} items={waiting}
-          render={(c) => <HCard key={c.id} c={c} chips={[...(c.due_date ? [[dayLabel(c.due_date), diff(c.due_date) <= 0 ? WARN : GREY]] : [])]} />} />
+      <section className="hero">
+        <Sun />
+        <div className="row" style={{ position: 'relative', justifyContent: 'space-between', gap: 20, alignItems: 'flex-end' }}>
+          <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 600, opacity: 0.85 }}>{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+            <h2 style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, marginTop: 4 }}>{hello}{name ? `, ${name}` : ''}</h2>
+            <p style={{ marginTop: 10, fontSize: 17, lineHeight: 1.5, opacity: 0.95 }}>
+              {need === 0 ? 'Heute ist nichts dringend. Gut so.' : need === 1 ? 'Eine Sache braucht heute dich.' : `${need} Dinge brauchen heute dich.`}
+              {doneToday > 0 && <span style={{ opacity: 0.85 }}> {doneToday} schon erledigt.</span>}
+            </p>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <button className="hbtn" onClick={() => openNew('task')}><Icon n="plus" size={18} />Aufgabe</button>
+            <button className="hbtn" onClick={() => openNew('ann')}><Icon n="megaphone" size={18} />Bekanntmachung</button>
+            <button className="hbtn" onClick={() => openNew('agenda')}><Icon n="meeting" size={18} />Agenda-Punkt</button>
+          </div>
+        </div>
+      </section>
+
+      <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
+        <div className="col" style={{ flex: '2 1 520px', minWidth: 0, gap: 16 }}>
+          <div className="tiles">
+            {tabs.map((x) => (
+              <Tile key={x.k} icon={x.icon} tone={x.tone} count={x.total ?? x.items.length} label={x.label} sub={x.sub} hot={x.hot} on={active.k === x.k} onClick={() => setTab(x.k)} />
+            ))}
+          </div>
+          <div className="col" style={{ gap: 12 }}>
+            {active.items.map(render)}
+            {active.items.length === 0 && (
+              <div className="card col" style={{ padding: '36px 20px', alignItems: 'center', textAlign: 'center', gap: 10 }}>
+                <span style={{ width: 56, height: 56, borderRadius: '50%', background: '#E1F0F1', color: '#0B5258', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon n="check" size={28} /></span>
+                <div style={{ fontSize: 17, fontWeight: 700 }}>Hier ist nichts offen</div>
+                <div className="muted" style={{ fontSize: 15 }}>{active.label}: alles im grünen Bereich.</div>
+              </div>
+            )}
+            {active.k === 'agenda' && agenda.length > 6 && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setView('agenda')}>Alle {agenda.length} Punkte ansehen</button>}
+            {active.k !== 'agenda' && active.items.length > 0 && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setView(active.k === 'ann' ? 'ann' : 'aufgaben')}>Alle ansehen</button>}
+          </div>
+        </div>
+
+        <aside className="card col" style={{ flex: '1 1 300px', minWidth: 0, padding: '18px 16px 14px', gap: 10 }} aria-label="Diese Woche">
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 17, fontWeight: 700 }}>Diese Woche</h2><span className="muted small">Wiedervorlagen und Ansagen</span></div>
+          {overdue.length > 0 && (
+            <button type="button" className="wkrow" style={{ background: WARN[0], color: WARN[1] }} onClick={() => { setTab('follow'); }}>
+              <span className="wkdate" style={{ background: '#fff', color: WARN[1] }}><Icon n="clock" size={18} /></span>
+              <span style={{ fontWeight: 700 }}>{overdue.length} überfällig</span>
+            </button>
+          )}
+          <div className="col" style={{ gap: 6 }}>
+            {week.map((d) => (
+              <button key={d.iso} type="button" className={`wkrow ${day === d.n ? 'on' : ''}`} aria-pressed={day === d.n} onClick={() => setDay(d.n)}>
+                <span className="wkdate" style={d.n === 0 ? { background: '#0E6B73', color: '#fff' } : undefined}><span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1 }}>{d.wd}</span><span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.1 }}>{d.dn}</span></span>
+                <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                  {d.items.length === 0
+                    ? <span className="muted" style={{ fontSize: 14 }}>{d.n === 0 ? 'Heute frei' : 'Nichts geplant'}</span>
+                    : <span style={{ fontSize: 14, fontWeight: 600, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.items[0].text}</span>}
+                  {d.items.length > 1 && <span className="muted small">+ {d.items.length - 1} weitere</span>}
+                </span>
+                {d.items.length > 0 && <span className="chip" style={{ background: d.n === 0 ? '#FFF1E0' : '#E1F0F1', color: d.n === 0 ? '#8A4200' : '#0B5258', minHeight: 24, padding: '0 9px' }}>{d.items.length}</span>}
+              </button>
+            ))}
+          </div>
+          {sel.items.length > 0 && (
+            <div className="col" style={{ gap: 4, borderTop: '1px solid #EEECE6', paddingTop: 10 }}>
+              <div className="lbl" style={{ margin: '2px 4px 4px' }}>{sel.n === 0 ? 'Heute' : fmt(sel.iso)}</div>
+              {sel.items.map((it, i) => (
+                <button key={i} type="button" className="prow" style={{ justifyContent: 'flex-start', gap: 10 }} onClick={() => openCard(it.c.id)}>
+                  <Icon n={it.icon} size={16} style={{ color: '#0B5258' }} /><span style={{ fontSize: 14, lineHeight: 1.35, textAlign: 'left' }}>{it.text}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </aside>
       </div>
     </>
+  );
+}
+
+// Sonne im Bogen des Hirtenstabs, wie im Logo
+function Sun() {
+  return (
+    <svg viewBox="0 0 120 120" width="260" height="260" aria-hidden="true" style={{ position: 'absolute', right: -20, top: -34, opacity: 0.18, pointerEvents: 'none' }}>
+      <circle cx="68" cy="47" r="11" fill="#F5B544" />
+      <path d="M44 98V52C44 32 55 22 69 22C85 22 95 33 95 46C95 57 89 64 81 66" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

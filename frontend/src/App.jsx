@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, setUnauthorizedHandler, setOfflineHandler } from './api.js';
 import { Ctx, Logo } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
+import { Popover } from './dates.jsx';
 import Login from './Login.jsx';
 import CardModal from './CardModal.jsx';
 import NewModal from './NewModal.jsx';
@@ -41,7 +42,7 @@ const NAV = [
   ['heute', 'Heute', 'home'], ['aufgaben', 'Aufgaben', 'tasks'], ['ann', 'Bekanntmachungen', 'megaphone'], ['agenda', 'Ältestenbesprechung', 'meeting'],
   ['themen', 'Themen und Artikel', 'book', 'Nachschlagen'], ['infos', 'Infos und Dokumente', 'folder'],
   ['archiv', 'Archiv', 'archive', 'Verwaltung'], ['personen', 'Personen', 'people'], ['projekte', 'Projekte', 'briefcase'],
-  ['vorlage', 'E-Mail-Vorlage', 'mail', null, true], ['sicherung', 'Sicherung', 'shield', null, true], ['konto', 'Konto', 'user', null, true],
+  ['vorlage', 'E-Mail-Vorlage', 'mail', null, true], ['sicherung', 'Sicherung', 'shield', null, true],
 ];
 const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
 // Suche gibt es nur auf Seiten mit Karten, nicht in der Verwaltung
@@ -183,9 +184,25 @@ export default function App() {
             </div>
           ))}
           <div style={{ flex: 1 }} />
-          <div className="muted small" style={{ padding: '14px 12px 0', borderTop: '1px solid #E3E1DA', lineHeight: 1.6 }}>
-            Angemeldet als {auth.user.username}<br />
-            <button className="link" onClick={logout}>Abmelden</button>
+          <div className="usermenu">
+            <Popover align="left" up trigger={({ toggle, open }) => (
+              <button type="button" className={`ubtn ${view === 'konto' ? 'on' : ''}`} aria-expanded={open} aria-haspopup="menu" onClick={toggle}>
+                <span className="uav" aria-hidden="true">{(auth.user.username[0] || '?').toUpperCase()}</span>
+                <span style={{ minWidth: 0, textAlign: 'left' }}>
+                  <strong style={{ display: 'block', fontSize: 15, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis' }}>{auth.user.username.replace(/^./, (c) => c.toUpperCase())}</strong>
+                  <span className="muted small">Mein Konto</span>
+                </span>
+                <Icon n="chevU" size={16} style={{ marginLeft: 'auto', color: '#5A616B', transform: open ? 'rotate(180deg)' : 'none' }} />
+              </button>
+            )}>
+              {({ close }) => (
+                <div className="col" role="menu" style={{ gap: 2 }}>
+                  <button type="button" role="menuitem" className="prow" style={{ justifyContent: 'flex-start', gap: 12 }} onClick={() => { close(); setView('konto'); setMenuOpen(false); }}><Icon n="lock" size={18} />Passwort ändern</button>
+                  <button type="button" role="menuitem" className="prow" style={{ justifyContent: 'flex-start', gap: 12 }} onClick={() => { close(); logout(); }}><Icon n="logout" size={18} />Abmelden</button>
+                </div>
+              )}
+            </Popover>
+            <IconButton icon="logout" label="Abmelden" onClick={logout} />
           </div>
         </aside>
         <main className="main">
