@@ -1,5 +1,5 @@
 [Unit]
-Description=TheoTask (Ältesten-Cockpit)
+Description=TheoTask (Cockpit)
 After=network.target postgresql.service
 Requires=postgresql.service
 

@@ -30,7 +30,7 @@ export default function Login({ hasUsers, congregation, onDone }) {
           <Logo size={48} />
           <div>
             <div><BrandName name={congregation} size={26} /></div>
-            <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Ältesten-Cockpit</div>
+            <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Cockpit</div>
           </div>
         </div>
         {!hasUsers ? (

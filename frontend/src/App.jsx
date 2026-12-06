@@ -85,7 +85,7 @@ export default function App() {
   }, [menuOpen]);
 
   const congTitle = data.congregation || auth.congregation;
-  useEffect(() => { document.title = congTitle ? `${congTitle} · Ältesten-Cockpit` : 'Ältesten-Cockpit'; }, [congTitle]);
+  useEffect(() => { document.title = congTitle ? `${congTitle} · Cockpit` : 'Cockpit'; }, [congTitle]);
 
   const checkAuth = useCallback(async () => {
     try {
@@ -197,7 +197,7 @@ export default function App() {
             <Logo size={40} />
             <div>
               <div><BrandName name={data.congregation} size={20} /></div>
-              <div className="muted small" style={{ marginTop: 4 }}>Ältesten-Cockpit</div>
+              <div className="muted small" style={{ marginTop: 4 }}>Cockpit</div>
             </div>
           </div>
           {NAV.map(([k, label, icon, sep, nocount]) => (

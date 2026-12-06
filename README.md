@@ -1,4 +1,4 @@
-# TheoTask · Ältesten-Cockpit
+# TheoTask · Cockpit
 
 Selbst gehostete Web-App für die Aufgaben der Ältestenschaft: Aufgaben mit Wiedervorlage, Bekanntmachungen mit
 E-Mail-Text aus Vorlage, Agenda für die Ältestenbesprechung, Artikel mit Tags, Infos und Dokumente, Projekte,
