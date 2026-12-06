@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton, PRESETS } from '../dates.jsx';
+import { PRESETS } from '../dates.jsx';
+import Entry from '../Entry.jsx';
 import { parseQuick } from '../quick.js';
 import { api } from '../api.js';
 import WhoAmI from '../WhoAmI.jsx';
@@ -74,7 +75,7 @@ export default function Tasks() {
     <>
       <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
         <button className={`ib txt ${showDone ? 'on' : ''}`} aria-pressed={showDone} onClick={() => setShowDone(!showDone)}><Icon n="check" size={18} />{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen · ${doneAll.length}`}</button>
-        <button className={`ib txt ${exp ? 'on' : ''}`} aria-expanded={exp} onClick={() => setExp(!exp)}><Icon n="download" size={18} />{exp ? 'Export schließen' : 'Als Excel exportieren'}</button></div>
+        <button className={`ib txt ${exp ? 'on' : ''}`} aria-expanded={exp} onClick={() => setExp(!exp)}><Icon n="download" size={18} />{exp ? 'Export schließen' : 'Excel-Export'}</button></div>
       {exp && (
         <section className="card col" style={{ padding: '18px 20px', gap: 14, borderColor: '#0E6B73' }}>
           <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Aufgabenliste für Mitälteste</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Offene Aufgaben als Excel-Datei. Wähle, für wen die Liste gedacht ist.</p></div>
@@ -135,36 +136,16 @@ export default function Tasks() {
       {groups.map(([label, list]) => (
         <section key={label} className="col" style={{ gap: 10 }}>
           <SectionTitle>{label} · {list.length}</SectionTitle>
-          {list.map((c) => {
-            const st = STATUS[c.status]; const hot = c.due_date && diff(c.due_date) <= 0;
-            return (
-              <div key={c.id} className="card row" style={{ padding: '14px 18px', justifyContent: 'space-between' }}>
-                <div style={{ flex: '1 1 300px', minWidth: 0 }}>
-                  <button className="t" onClick={() => openCard(c.id)}>{c.title}</button>
-                  <div className="row" style={{ gap: 8, marginTop: 8 }}>
-                    <Who ids={c.person_ids} />
-                    {c.project_id && <Chip c={BLUE}>{pName(c.project_id)}</Chip>}
-                    {c.person_ids.length === 0 && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
-                    <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Nachgefragt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={14} /></button>
-                    <FilesChip n={c.attachment_count} />
-                    {c.due_date && <Chip c={hot ? WARN : GREY}><Icon n="clock" size={14} />{dayLabel(c.due_date)}</Chip>}
-                  </div>
-                </div>
-                <div className="acts">
-                  <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />
-                  <IconButton icon="check" tone="ok" label="Erledigt" onClick={() => actions.finish(c)} />
-                </div>
-                {!c.due_date && (
-                  <div className="row" style={{ gap: 6, flexBasis: '100%' }} role="group" aria-label="Termin setzen">
-                    <span className="muted small" style={{ fontWeight: 700, marginRight: 2 }}>Termin</span>
-                    {PRESETS.follow.map(([label, get]) => (
-                      <button key={label} type="button" className="tab" onClick={() => actions.snooze(c, get())}>{label}</button>
-                    ))}
-                  </div>
-                )}
+          {list.map((c) => (
+            <Entry key={c.id} c={c} footer={!c.due_date && (
+              <div className="row" style={{ gap: 6 }} role="group" aria-label="Termin setzen">
+                <span className="muted small" style={{ fontWeight: 700, marginRight: 2 }}>Termin</span>
+                {PRESETS.follow.map(([label, get]) => (
+                  <button key={label} type="button" className="tab" onClick={() => actions.snooze(c, get())}>{label}</button>
+                ))}
               </div>
-            );
-          })}
+            )} />
+          ))}
         </section>
       ))}
       {all.length > 0 && groups.length === 0 && <Empty>{person ? `${people.find((p) => p.id === person)?.name || 'Diese Person'} hat keine offenen Aufgaben.` : 'Keine offenen Aufgaben.'}{person && <> <button className="link" onClick={() => setPerson(null)}>Alle anzeigen</button></>}</Empty>}
@@ -172,19 +153,7 @@ export default function Tasks() {
         <section className="col" style={{ gap: 10 }}>
           <SectionTitle>Erledigt · {doneList.length}</SectionTitle>
           {doneList.length === 0 && <Empty>Noch nichts erledigt{person || project ? ' mit diesem Filter' : ''}.</Empty>}
-          {doneList.map((c) => (
-            <div key={c.id} className="card row" style={{ padding: '10px 14px 10px 18px', justifyContent: 'space-between', background: '#FAF9F6', flexWrap: 'nowrap' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <button className="t" style={{ fontSize: 15, color: '#3D434B', textDecoration: 'line-through', textDecorationColor: '#9AA0A8' }} onClick={() => openCard(c.id)}>{c.title}</button>
-                <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                  <Who ids={c.person_ids} />
-                  {c.project_id && <Chip c={BLUE}>{pName(c.project_id)}</Chip>}
-                  <span className="muted small">Erledigt{c.done_on ? ` ${fmt(c.done_on)}` : ''}</span>
-                </div>
-              </div>
-              <IconButton icon="undo" label="Wieder öffnen" onClick={() => actions.reopen(c)} />
-            </div>
-          ))}
+          {doneList.map((c) => <Entry key={c.id} c={c} plain />)}
         </section>
       )}
     </>

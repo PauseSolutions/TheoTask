@@ -187,7 +187,6 @@ export default function App() {
             <div className="muted small" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{title}</div>
           </div>
           {canSearch && <IconButton icon="search" label="Suchen" onClick={() => setSearching(true)} />}
-          <IconButton icon="plus" label="Neu erfassen" tone="go" onClick={newOfView} size={22} />
         </div>
         {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
         <aside id="seitenmenue" className={`side ${menuOpen ? 'open' : ''}`}>
@@ -244,6 +243,20 @@ export default function App() {
           </header>
           <V />
         </main>
+        <nav className="tabbar" aria-label="Hauptnavigation">
+          {[['heute', 'Heute', 'home'], ['aufgaben', 'Aufgaben', 'tasks']].map(([k, l, ic]) => (
+            <button key={k} type="button" className={view === k ? 'on' : ''} aria-current={view === k ? 'page' : undefined} onClick={() => setView(k)}>
+              <Icon n={ic} size={24} /><span>{l}</span>{counts[k] > 0 && <b>{counts[k]}</b>}
+            </button>
+          ))}
+          <button type="button" className="tab-plus" aria-label="Neu erfassen" onClick={newOfView}><Icon n="plus" size={28} /></button>
+          <button type="button" className={view === 'ann' ? 'on' : ''} aria-current={view === 'ann' ? 'page' : undefined} onClick={() => setView('ann')}>
+            <Icon n="megaphone" size={24} /><span>Ansagen</span>{counts.ann > 0 && <b>{counts.ann}</b>}
+          </button>
+          <button type="button" className={!['heute', 'aufgaben', 'ann'].includes(view) ? 'on' : ''} onClick={() => setMenuOpen(true)}>
+            <Icon n="menu" size={24} /><span>Mehr</span>
+          </button>
+        </nav>
         {offline && (
           <div role="alert" style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 80, background: '#8A4200', color: '#fff', padding: '10px 16px', display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', fontSize: 15, fontWeight: 600 }}>
             <span>Keine Verbindung zum Server. Läuft er noch?</span>

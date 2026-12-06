@@ -1,7 +1,7 @@
 import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { BLUE, TEAL } from '../util.js';
+import Entry from '../Entry.jsx';
 
 export default function Agenda() {
   const { cards, reload, openCard, openNew, setView, actions } = useApp();
@@ -19,23 +19,7 @@ export default function Agenda() {
       </div>
       {open.length === 0 && <Empty>Keine offenen Punkte für die nächste Besprechung.</Empty>}
       <div className="col" style={{ gap: 10 }}>
-        {open.map((c) => (
-          <div key={c.id} className="card row" style={{ padding: '12px 14px 12px 18px', gap: 12, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <button className="t" style={{ fontWeight: 500 }} onClick={() => openCard(c.id)}>{c.title}</button>
-              <div className="row" style={{ gap: 8, marginTop: 8 }}>
-                <Who ids={c.person_ids} />
-                {c.ref && <Chip c={BLUE}><Icon n="book" size={14} />{c.ref}</Chip>}
-                {c.converted && <Chip c={TEAL}><Icon n="tasks" size={14} />Aufgabe angelegt</Chip>}
-                <FilesChip n={c.attachment_count} />
-              </div>
-            </div>
-            <div className="acts">
-              {!c.converted && <IconButton icon="arrowRight" label="Als Aufgabe anlegen" onClick={async () => { await api.post(`/api/cards/${c.id}/convert`); await reload(); }} />}
-              <IconButton icon="check" tone="ok" label="Besprochen" onClick={() => actions.finish(c)} />
-            </div>
-          </div>
-        ))}
+        {open.map((c) => <Entry key={c.id} c={c} />)}
       </div>
       <div><button className="link" onClick={() => setView('archiv')}>Besprochene Punkte im Archiv ansehen · {done}</button></div>
     </>

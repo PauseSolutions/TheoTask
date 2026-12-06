@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp, Chip, Who, personColor } from '../ctx.jsx';
 import WhoAmI from '../WhoAmI.jsx';
+import Entry from '../Entry.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
@@ -8,27 +9,7 @@ import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, day
 const DAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const dayInfo = (iso) => { const d = new Date(iso + 'T12:00:00'); return { wd: DAY[d.getDay()], dn: d.getDate(), mon: d.toLocaleDateString('de-DE', { month: 'short' }) }; };
 
-// Karte mit Sofort-Aktionen: Haken = erledigt, Uhr = verschieben. Titel öffnet die Karte.
-function HCard({ c, chips }) {
-  const { openCard, actions, meeting_day: md } = useApp();
-  return (
-    <div className="hcard-row" style={{ marginTop: 0, background: '#fff', borderRadius: 16, padding: '14px 14px 14px 18px' }}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <button className="t" style={{ fontSize: 16 }} onClick={() => openCard(c.id)}>{c.title}</button>
-        <div className="row" style={{ gap: 8, marginTop: 8 }}>
-          <Who ids={c.person_ids} />
-          {chips.map((m, i) => <Chip key={i} c={m[1]}>{m[0]}</Chip>)}
-          {c.attachment_count > 0 && <Chip c={GREY}><Icon n="paperclip" size={14} />{fileLabel(c.attachment_count)}</Chip>}
-        </div>
-      </div>
-      <div className="acts">
-        {c.kind === 'task' && <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />}
-        {c.kind === 'ann' && <SnoozeButton value={c.announce_date} presets={annPresets(md)} mark={md} label="Ansage verschieben" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />}
-        <IconButton icon="check" tone="ok" label={{ task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' }[c.kind]} onClick={() => actions.finish(c)} />
-      </div>
-    </div>
-  );
-}
+// Einträge auf Heute sind dieselben wie überall (Entry), in Gruppenkarten ohne eigenen Rahmen
 
 function Tile({ icon, tone, count, label, sub, on, hot, onClick }) {
   return (
@@ -82,12 +63,7 @@ export default function Today() {
     return [...m.entries()].sort((a, b) => (people.find((p) => p.id === a[0])?.name || '~').localeCompare(people.find((p) => p.id === b[0])?.name || '~', 'de'));
   };
 
-  const render = (c) => {
-    if (c.kind === 'task' && (active.k === 'follow' || active.k === 'mine')) return <HCard key={c.id} c={c} chips={[...(c.project_id ? [[pName(c.project_id), BLUE]] : []), [STATUS[c.status][0], STATUS[c.status].slice(1)], [dayLabel(c.due_date), WARN]]} />;
-    if (c.kind === 'ann') return <HCard key={c.id} c={c} chips={[...(c.announce_date ? [[`Ansage ${fmt(c.announce_date)}`, GREY]] : [])]} />;
-    if (c.kind === 'agenda') return <HCard key={c.id} c={c} chips={c.ref ? [[c.ref, BLUE]] : []} />;
-    return <HCard key={c.id} c={c} chips={[...(c.due_date ? [[dayLabel(c.due_date), diff(c.due_date) <= 0 ? WARN : GREY]] : [])]} />;
-  };
+  const render = (c, flat = false) => <Entry key={c.id} c={c} flat={flat} />;
 
   // Wochenübersicht: Wiedervorlagen und Bekanntmachungen der nächsten sieben Tage
   const week = Array.from({ length: 7 }, (_, n) => {
@@ -173,7 +149,7 @@ export default function Today() {
                       </div>
                       {pid > 0 && <button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px', flex: 'none' }} onClick={() => openFollowUp(pid)}><Icon n="chat" size={18} />Nachfragen</button>}
                     </div>
-                    <div className="grp-body">{list.map(render)}</div>
+                    <div className="grp-body">{list.map((c) => render(c, true))}</div>
                   </section>
                 );
               })

@@ -14,7 +14,7 @@ function Source({ url }) {
   const h = host(url);
   return (
     <span className="row" style={{ gap: 10, flexWrap: 'nowrap', minWidth: 0 }}>
-      <span className="srctile" style={{ background: h ? '#0E6B73' : '#ECEBE6', color: h ? '#fff' : '#3D434B' }}>{h ? srcTile(h) || <Icon n="link" size={18} /> : <Icon n="book" size={18} />}</span>
+      <span className="srctile" style={{ background: '#EAF0DA', color: '#455A12' }}>{h ? srcTile(h) || <Icon n="link" size={18} /> : <Icon n="book" size={18} />}</span>
       <span className="muted small" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h || 'Notiz'}</span>
     </span>
   );
@@ -46,13 +46,13 @@ function ArticleCard({ c, tags, onToggleTag }) {
   const { openCard } = useApp();
   const title = prettyTitle(c.title);
   return (
-    <article className="gcard" style={{ padding: '16px 16px 12px', gap: 12, overflow: 'visible' }}>
+    <article className="gcard kind-article" style={{ padding: '16px 16px 12px', gap: 12, overflow: 'visible' }}>
       <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'nowrap', gap: 10 }}>
         <Source url={c.url || c.title} />
         <span className="muted small" style={{ flex: 'none' }}>{ago(c.created_at)}</span>
       </div>
       <button className="t stretch clamp3" style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.3 }} onClick={() => openCard(c.id)}>{title}</button>
-      {c.note && <p className="clamp3" style={{ fontSize: 14, lineHeight: 1.55, padding: '10px 12px', background: '#FAF9F6', borderRadius: 12, color: '#3D434B', whiteSpace: 'pre-wrap' }}>{notePlain(c.note)}</p>}
+      {c.note && <p className="entry-note" style={{ WebkitLineClamp: 3 }}>{notePlain(c.note)}</p>}
       <div className="row" style={{ gap: 6 }}>
         {c.tag_ids.map((id) => { const t = tags.find((x) => x.id === id); return t && <Chip key={id} c={TEAL}>{t.name}</Chip>; })}
         <Who ids={c.person_ids} />

@@ -7,6 +7,7 @@ import { SnoozeButton, annPresets } from '../dates.jsx';
 import { WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
 import { buildMail, copyMail } from '../mail.js';
 import CloseX from '../CloseX.jsx';
+import Entry from '../Entry.jsx';
 
 // Kommt selten vor, deshalb nur auf Knopfdruck: Bekanntmachungen ankreuzen, Text kopieren, archivieren
 function MailDialog({ open, onClose }) {
@@ -94,25 +95,7 @@ export default function Announcements() {
       {groups.map(([label, list]) => (
         <section key={label} className="col" style={{ gap: 10 }}>
           <SectionTitle>{label} · {list.length}</SectionTitle>
-          {list.map((c) => {
-            const hot = diff(annKey(c)) <= 3;
-            return (
-              <div key={c.id} className="card row" style={{ padding: '16px 20px', gap: 20, borderColor: hot ? '#E0A66A' : '#E3E1DA' }}>
-                <div style={{ flex: '1 1 320px', minWidth: 0 }}>
-                  <button className="t" onClick={() => openCard(c.id)}>{c.title}</button>
-                  {c.note && <p className="muted" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{notePlain(c.note)}</p>}
-                  <div className="row" style={{ gap: 8, marginTop: 10 }}><Who ids={c.person_ids} /><FilesChip n={c.attachment_count} /></div>
-                </div>
-                <div className="row" style={{ gap: 22, flex: '0 0 auto' }}>
-                  <div><div className="muted small" style={{ fontWeight: 600 }}>Ansage am</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{c.announce_date ? fmt(c.announce_date) : 'offen'}</div>{c.announce_date && <div className="muted small">{rel(diff(c.announce_date))}</div>}</div>
-                </div>
-                <div className="acts">
-                  <SnoozeButton value={c.announce_date} presets={annPresets(md)} mark={md} label="Ansage am" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />
-                  <IconButton icon="check" tone="ok" label="Angesagt" onClick={() => actions.finish(c)} />
-                </div>
-              </div>
-            );
-          })}
+          {list.map((c) => <Entry key={c.id} c={c} />)}
         </section>
       ))}
       <div><button className="link" onClick={() => setView('archiv')}>Angesagte Bekanntmachungen im Archiv ansehen · {cards.filter((c) => c.kind === 'ann' && c.archived).length}</button></div>
