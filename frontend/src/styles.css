@@ -192,3 +192,9 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 .chan button:hover{background:#F4F3EF}.chan button.on{border-color:#0E6B73;background:#E6F2F3;box-shadow:0 0 0 2px #0E6B73 inset}.chan button.on span{color:#0B5258}
 
 .cal-day.mark{box-shadow:inset 0 0 0 2px #F5B544}
+/* Desktop: Menü links bleibt stehen, nur der mittlere Teil scrollt */
+@media (min-width:901px){
+  .app{flex-wrap:nowrap;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+  .side{flex:0 0 272px;overflow-y:auto;height:100%}
+  .main{flex:1 1 auto;height:100%;overflow-y:auto;overscroll-behavior:contain}
+}
