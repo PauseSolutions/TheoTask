@@ -137,12 +137,11 @@ export default function App() {
   const counts = useMemo(() => {
     const t = today();
     const act = cards.filter((c) => c.kind === 'task' && !c.archived);
-    const follow = act.filter((c) => c.due_date && c.due_date <= t).length;
-    const wait = act.filter((c) => c.status === 'gefragt').length;
+    const dueNow = act.filter((c) => c.due_date && c.due_date <= t).length; // fällige und überfällige Aufgaben, wie auf Heute (Für mich + Nachfassen)
     const annOpen = cards.filter((c) => c.kind === 'ann' && !c.archived);
     const annSoon = annOpen.filter((c) => diff(annKey(c)) <= 3).length;
     return {
-      heute: follow + annSoon + wait,
+      heute: dueNow + annSoon, // dieselbe Zahl wie auf der Heute-Seite
       aufgaben: act.length,
       ann: annOpen.length,
       agenda: cards.filter((c) => c.kind === 'agenda' && !c.archived).length,
