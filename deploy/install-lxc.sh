@@ -38,7 +38,7 @@ if [ ! -f "$ENVF" ]; then
   DBPASS="$(openssl rand -hex 24)"
   runuser -u postgres -- psql -v ON_ERROR_STOP=1 -qc "CREATE ROLE theotask LOGIN PASSWORD '$DBPASS'"
   runuser -u postgres -- createdb -O theotask theotask
-  umask 077
+  ( umask 077
   cat > "$ENVF" <<EOF
 NODE_ENV=production
 PORT=${PORT:-3000}
@@ -50,6 +50,7 @@ PUBLIC_HOST=${PUBLIC_HOST:-}
 UPLOAD_DIR=$DATA/uploads
 DATABASE_URL=postgres://theotask:$DBPASS@127.0.0.1:5432/theotask
 EOF
+  )
   chown root:theotask "$ENVF"; chmod 0640 "$ENVF"
 fi
 # Sicherungsordner (auch bei Updates älterer Installationen)
@@ -60,7 +61,7 @@ echo "==> Programm kopieren und bauen"
 rsync -a --delete --exclude node_modules --exclude dist --exclude .git --exclude .pgdata --exclude uploads "$SRC/backend" "$SRC/frontend" "$APP/"
 ( cd "$APP/backend" && npm ci --omit=dev --no-audit --no-fund --silent )
 ( cd "$APP/frontend" && npm ci --no-audit --no-fund --silent && npm run build --silent )
-chown -R root:root "$APP"; chmod -R go-w "$APP"
+chown -R root:root "$APP"; chmod -R go-w,go+rX "$APP"   # der Dienst läuft als Benutzer theotask und muss lesen dürfen
 
 echo "==> Dienst"
 install -m 0644 "$SRC/deploy/theotask.service" /etc/systemd/system/theotask.service

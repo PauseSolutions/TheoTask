@@ -13,18 +13,10 @@ ExecStart=/usr/bin/node src/index.js
 Restart=on-failure
 RestartSec=3
 
-# Härtung: der Dienst darf fast nichts außer seinen Upload-Ordner schreiben
+# Härtung, die auch in einem unprivilegierten LXC-Container funktioniert (ohne Mount-Namensräume,
+# die dort Fehler 226/NAMESPACE auslösen). Den Rest der Abschottung übernimmt der Container selbst.
 NoNewPrivileges=true
-PrivateTmp=true
-PrivateDevices=true
-ProtectSystem=strict
-ProtectHome=true
-ReadWritePaths=/var/lib/theotask
-ProtectKernelTunables=true
-ProtectKernelModules=true
-ProtectControlGroups=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-RestrictNamespaces=true
 LockPersonality=true
 RestrictRealtime=true
 SystemCallArchitectures=native
