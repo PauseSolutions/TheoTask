@@ -43,8 +43,6 @@ export default function StepsEditor({ steps, onAdd, onUpdate, onToggle, onDelete
                   onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== s.title) onUpdate(s, { title: v }); else e.target.value = s.title; }}
                   onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
                 <div className="step-meta">
-                  {state === 'cur' && <span className="step-badge">Jetzt dran</span>}
-                  {state === 'wait' && <span className="muted small">wartet auf Schritt {cur + 1}</span>}
                   <Who ids={s.person_ids} />
                   <Popover align="left" trigger={({ toggle, open }) => (
                     <button type="button" className={`step-who ${open ? 'on' : ''}`} onClick={toggle} aria-label={`Personen für Schritt ${i + 1} wählen`}>

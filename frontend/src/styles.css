@@ -296,8 +296,8 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .steps-bar{flex:1;height:6px;border-radius:3px;background:#E3E1DA;overflow:hidden}.steps-bar span{display:block;height:100%;background:#0E6B73;border-radius:3px;transition:width .3s}
 .steps-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .step{display:flex;gap:12px;align-items:flex-start;padding:10px 10px 10px 12px;border:1px solid #E3E1DA;border-radius:14px;background:#fff}
-.step.cur{border-color:#0E6B73;box-shadow:0 0 0 3px rgba(14,107,115,.12);background:#F4FAFA}
-.step.wait{background:#FAF9F6;color:#5A616B}
+.step.cur{border-color:#0E6B73;box-shadow:0 0 0 3px rgba(14,107,115,.12);background:#fff}
+.step.wait{background:#FAF9F6;border-style:dashed}.step.wait .step-title{color:#9AA0A8}.step.wait .chip,.step.wait .step-who{opacity:.55}
 .step.done .step-title{text-decoration:line-through;color:#5A616B}
 .step-dot{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid #CFCCC1;background:#fff;color:#3D434B;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .step.cur .step-dot{border-color:#0E6B73;color:#0E6B73}
@@ -315,3 +315,10 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .steps-all{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;color:#0B5258;background:#E1F0F1;border-radius:12px;padding:10px 12px}
 .entry-step{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:999px;background:#0E6B73;color:#fff;padding:3px 11px 3px 9px;font-size:13px;font-weight:700}
 .entry-step i{font-style:normal;font-weight:600;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.entry-trail{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:14px;line-height:1.5}
+.entry-trail-i{display:inline-flex;align-items:center}
+.entry-trail .sep{margin:0 7px;color:#C5C9CE;font-weight:700}
+.entry-trail .st{display:inline-flex;align-items:center;gap:4px;color:#9AA0A8}
+.entry-trail .st.done{text-decoration:line-through;text-decoration-color:#C5C9CE}
+.entry-trail .st.cur{color:#1C1F23;font-weight:700}

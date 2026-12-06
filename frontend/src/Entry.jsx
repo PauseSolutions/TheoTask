@@ -66,14 +66,20 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
         <KindTile kind={c.kind} />
         <div className="entry-body">
           <button type="button" className="t entry-title" onClick={() => openCard(c.id)}>{c.title}</button>
+          {steps && (
+            <div className="entry-trail" aria-label="Schritte">
+              {c.subtasks.map((s, i) => (
+                <span key={s.id} className="entry-trail-i">
+                  {i > 0 && <span className="sep" aria-hidden="true">›</span>}
+                  <span className={`st ${s.done ? 'done' : i === steps.index ? 'cur' : 'wait'}`}>{s.done && <Icon n="check" size={13} />}{s.title}</span>
+                </span>
+              ))}
+            </div>
+          )}
           {note && !plain && <p className="entry-note">{note}</p>}
           <div className="entry-meta">
-            {inSteps ? (
-              <>
-                <span className="entry-step" title={`Schritt ${steps.index + 1} von ${steps.total}`}><Icon n="arrowRight" size={13} />Dran<i>· Schritt {steps.index + 1}/{steps.total}: {steps.current.title}</i></span>
-                <Who ids={taskPeople(c)} />
-              </>
-            ) : <Who ids={c.person_ids} />}
+            {inSteps ? <Who ids={taskPeople(c)} /> : <Who ids={c.person_ids} />}
+            {inSteps && <Chip c={GREY}><Icon n="list" size={13} />Schritt {steps.index + 1} von {steps.total}</Chip>}
             {steps?.all && <Chip c={TEAL}><Icon n="check" size={13} />Alle {steps.total} Schritte erledigt</Chip>}
             {c.kind === 'task' && taskPeople(c).length === 0 && !archived && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
             {project && <Chip c={BLUE}><Icon n="briefcase" size={13} />{project.name}</Chip>}
