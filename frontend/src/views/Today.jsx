@@ -69,7 +69,7 @@ export default function Today() {
 
   const render = (c) => {
     if (c.kind === 'task' && active.k === 'follow') return <HCard key={c.id} c={c} chips={[...(c.project_id ? [[pName(c.project_id), BLUE]] : []), [STATUS[c.status][0], STATUS[c.status].slice(1)], [dayLabel(c.due_date), WARN]]} />;
-    if (c.kind === 'ann') return <HCard key={c.id} c={c} chips={[...(c.mail_by ? [[`E-Mail raus bis ${fmt(c.mail_by)}`, WARN]] : []), ...(c.announce_date ? [[`Ansage ${fmt(c.announce_date)}`, GREY]] : [])]} />;
+    if (c.kind === 'ann') return <HCard key={c.id} c={c} chips={[...(c.announce_date ? [[`Ansage ${fmt(c.announce_date)}`, GREY]] : [])]} />;
     if (c.kind === 'agenda') return <HCard key={c.id} c={c} chips={c.ref ? [[c.ref, BLUE]] : []} />;
     return <HCard key={c.id} c={c} chips={[...(c.due_date ? [[dayLabel(c.due_date), diff(c.due_date) <= 0 ? WARN : GREY]] : [])]} />;
   };
@@ -80,7 +80,6 @@ export default function Today() {
     const items = [
       ...tasks.filter((c) => c.due_date === iso).map((c) => ({ c, icon: 'clock', text: c.title })),
       ...annOpen.filter((c) => c.announce_date === iso).map((c) => ({ c, icon: 'megaphone', text: c.title })),
-      ...annOpen.filter((c) => c.mail_by === iso && c.announce_date !== iso).map((c) => ({ c, icon: 'mail', text: `E-Mail: ${c.title}` })),
     ];
     return { iso, n, items, ...dayInfo(iso) };
   });

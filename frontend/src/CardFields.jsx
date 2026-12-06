@@ -3,7 +3,6 @@ import { Icon } from './icons.jsx';
 import { DateField, PRESETS } from './dates.jsx';
 import { STATUS, PALETTE } from './util.js';
 
-const CHANNELS = [['Ansage', 'Nur Ansage', 'Wird in der Zusammenkunft vorgelesen'], ['E-Mail und Ansage', 'E-Mail und Ansage', 'Erst per E-Mail, dann angesagt'], ['E-Mail', 'Nur E-Mail', 'Geht nur per E-Mail raus']];
 
 export const Label = ({ icon, children }) => (
   <div className="lbl" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{icon && <Icon n={icon} size={14} />}{children}</div>
@@ -61,27 +60,7 @@ export default function CardFields({ kind, v, onChange, onManageTags, onManageRu
 
       {kind === 'ann' && (
         <>
-          <div>
-            <Label icon="megaphone">Wie wird es bekanntgegeben?</Label>
-            <div className="chan" role="group" aria-label="Wie wird es bekanntgegeben?">
-              {CHANNELS.map(([n, title, sub]) => (
-                <button key={n} type="button" className={v.channel === n ? 'on' : ''} aria-pressed={v.channel === n}
-                  onClick={() => onChange(n === 'Ansage' ? { channel: n, mail_by: null } : { channel: n })}>
-                  <strong>{title}</strong><span>{sub}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          {v.channel !== 'E-Mail' && (
-            <div><Label icon="calendar">Wann wird es angesagt?</Label><DateField value={v.announce_date} onChange={(d) => onChange({ announce_date: d })} presets={PRESETS.ann} /></div>
-          )}
-          {v.channel !== 'Ansage' && (
-            <div>
-              <Label icon="mail">Wann muss die E-Mail raus?</Label>
-              <DateField value={v.mail_by} onChange={(d) => onChange({ mail_by: d })} presets={PRESETS.mail} />
-              <p className="muted small" style={{ marginTop: 6, lineHeight: 1.5 }}>Bis dahin sollte die E-Mail verschickt sein. Der Text dafür entsteht unter „Bekanntmachungen“ mit „E-Mail-Text erzeugen“.</p>
-            </div>
-          )}
+          <div><Label icon="calendar">Wann wird es angesagt?</Label><DateField value={v.announce_date} onChange={(d) => onChange({ announce_date: d })} presets={PRESETS.ann} /></div>
         </>
       )}
 

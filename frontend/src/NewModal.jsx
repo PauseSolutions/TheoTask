@@ -11,7 +11,7 @@ import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY } from './util.js';
 const TYPES = [['task', 'Aufgabe', 'tasks'], ['ann', 'Bekanntmachung', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
 const VIEW_FOR = { task: 'aufgaben', ann: 'ann', agenda: 'agenda', article: 'themen', info: 'infos' };
 const NAME = { task: 'Aufgabe', ann: 'Bekanntmachung', agenda: 'Agendapunkt', article: 'Artikel', info: 'Info' };
-const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, project_id: null, announce_date: null, mail_by: null, channel: 'Ansage', ref: '', rubric_id: null, confidential: false };
+const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, project_id: null, announce_date: null, ref: '', rubric_id: null, confidential: false };
 
 // Anlegen mit allen Details im selben Fenster: oben eine Zeile zum Tippen, darunter Beschreibung, Dateien und Felder.
 export default function NewModal({ initial, onClose }) {
@@ -50,7 +50,7 @@ export default function NewModal({ initial, onClose }) {
         if (eff.due_date) body.due_date = eff.due_date;
         if (eff.status === 'erledigt') { body.archived = true; body.done_on = new Date().toISOString().slice(0, 10); }
       }
-      if (type === 'ann') { body.announce_date = eff.announce_date; body.mail_by = eff.mail_by; body.channel = eff.channel; }
+      if (type === 'ann') { body.announce_date = eff.announce_date; }
       if (type === 'agenda') body.ref = eff.ref;
       if (type === 'article') { body.tag_ids = eff.tag_ids; if (/^https?:\/\//.test(title)) body.url = title; }
       if (type === 'info') { body.rubric_id = eff.rubric_id; body.confidential = eff.confidential; }

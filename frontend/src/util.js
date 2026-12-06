@@ -75,9 +75,9 @@ export function fillItem(tpl, c) {
   return tpl.item
     .split('{titel}').join(c.title)
     .split('{ansage}').join(fmt(c.announce_date))
-    .split('{mailbis}').join(c.mail_by ? fmt(c.mail_by) : '')
+    .split('{mailbis}').join('') // alte Vorlagen
     .split('{text}').join(c.note || '')
     .split('\n').filter((l) => l.trim() !== '').join('\n');
 }
 export const buildMail = (tpl, list) => [tpl.head, list.map((c) => fillItem(tpl, c)).join('\n'), tpl.foot].join('\n\n');
-export const annKey = (c) => c.mail_by || c.announce_date || '9999-12-31';
+export const annKey = (c) => c.announce_date || '9999-12-31';

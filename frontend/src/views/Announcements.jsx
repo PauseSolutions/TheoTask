@@ -9,7 +9,7 @@ import { WARN, BLUE, diff, fmt, rel, annKey, buildMail, thursdayOfWeek } from '.
 // Kommt selten vor, deshalb nur auf Knopfdruck: Bekanntmachungen ankreuzen, Text kopieren, archivieren
 function MailDialog({ open, onClose }) {
   const { template, reload, toast, setView } = useApp();
-  const [sel, setSel] = useState(() => open.filter((c) => c.mail_by).map((c) => c.id));
+  const [sel, setSel] = useState(() => open.map((c) => c.id));
   const [msg, setMsg] = useState('');
   const selected = open.filter((c) => sel.includes(c.id));
   const mail = template ? buildMail(template, [...selected].sort((a, b) => (a.announce_date || '9999').localeCompare(b.announce_date || '9999'))) : '';
@@ -40,7 +40,6 @@ function MailDialog({ open, onClose }) {
           <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
             <div className="col" style={{ flex: '1 1 300px', minWidth: 0, gap: 8 }}>
               <div className="row" style={{ gap: 8 }}>
-                <button type="button" className="ib txt" onClick={() => setSel(open.filter((c) => c.mail_by).map((c) => c.id))}><Icon n="mail" size={16} />Mit E-Mail</button>
                 <button type="button" className="ib txt" onClick={() => setSel(open.map((c) => c.id))}>Alle</button>
                 <button type="button" className="ib txt" onClick={() => setSel([])}>Keine</button>
               </div>
@@ -49,7 +48,7 @@ function MailDialog({ open, onClose }) {
                   <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73', flex: 'none' }} />
                   <span style={{ minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{c.title}</span>
-                    <span className="muted small">{c.announce_date ? `Ansage ${fmt(c.announce_date)}` : 'Ansage offen'}{c.mail_by ? ` · E-Mail raus bis ${fmt(c.mail_by)}` : ''}</span>
+                    <span className="muted small">{c.announce_date ? `Ansage ${fmt(c.announce_date)}` : 'Ansage offen'}</span>
                   </span>
                 </label>
               ))}
@@ -99,14 +98,12 @@ export default function Announcements() {
                 <div style={{ flex: '1 1 320px', minWidth: 0 }}>
                   <button className="t" onClick={() => openCard(c.id)}>{c.title}</button>
                   {c.note && <p className="muted" style={{ marginTop: 6, fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{notePlain(c.note)}</p>}
-                  <div className="row" style={{ gap: 8, marginTop: 10 }}><Who ids={c.person_ids} /><Chip c={BLUE}>{c.channel}</Chip><FilesChip n={c.attachment_count} /></div>
+                  <div className="row" style={{ gap: 8, marginTop: 10 }}><Who ids={c.person_ids} /><FilesChip n={c.attachment_count} /></div>
                 </div>
                 <div className="row" style={{ gap: 22, flex: '0 0 auto' }}>
-                  {c.mail_by && <div><div className="muted small" style={{ fontWeight: 600 }}>E-Mail raus bis</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{fmt(c.mail_by)}</div><div className="small" style={{ color: hot ? WARN[1] : '#5A616B' }}>{rel(diff(c.mail_by))}</div></div>}
                   <div><div className="muted small" style={{ fontWeight: 600 }}>Ansage am</div><div style={{ fontSize: 15, fontWeight: 700, marginTop: 2 }}>{c.announce_date ? fmt(c.announce_date) : 'offen'}</div>{c.announce_date && <div className="muted small">{rel(diff(c.announce_date))}</div>}</div>
                 </div>
                 <div className="acts">
-                  <SnoozeButton value={c.mail_by} presets={PRESETS.mail} label="E-Mail raus bis" icon="mail" onPick={(d) => actions.setDate(c, 'mail_by', d)} />
                   <SnoozeButton value={c.announce_date} presets={PRESETS.ann} label="Ansage am" icon="calendar" onPick={(d) => actions.setDate(c, 'announce_date', d)} />
                   <IconButton icon="check" tone="ok" label="Angesagt" onClick={() => actions.finish(c)} />
                 </div>

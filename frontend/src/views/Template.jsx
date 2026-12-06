@@ -14,8 +14,8 @@ export default function Template() {
   const sample = (() => {
     const real = cards.filter((c) => c.kind === 'ann' && !c.archived).slice(0, 2);
     return real.length ? real : [
-      { title: 'Beispiel einer Bekanntmachung', announce_date: addDays(today(), 7), mail_by: null, note: 'Ein Satz mit mehr Details.' },
-      { title: 'Noch ein Beispiel', announce_date: addDays(today(), 14), mail_by: null, note: '' },
+      { title: 'Beispiel einer Bekanntmachung', announce_date: addDays(today(), 7), note: 'Ein Satz mit mehr Details.' },
+      { title: 'Noch ein Beispiel', announce_date: addDays(today(), 14), note: '' },
     ];
   })();
   const save = async () => { await api.put('/api/settings/email_template', t); await reload(); setSaved('Gespeichert.'); setTimeout(() => setSaved(''), 2500); };
@@ -32,7 +32,7 @@ export default function Template() {
         {field('foot', 'Ende der E-Mail')}
         <div>
           <div className="muted small" style={{ fontWeight: 700, marginBottom: 8 }}>Platzhalter für die Zeile</div>
-          <div className="row" style={{ gap: 6 }}>{['{titel}', '{ansage}', '{mailbis}', '{text}'].map((p) => <Chip key={p} c={BLUE}>{p}</Chip>)}</div>
+          <div className="row" style={{ gap: 6 }}>{['{titel}', '{ansage}', '{text}'].map((p) => <Chip key={p} c={BLUE}>{p}</Chip>)}</div>
           <p className="muted small" style={{ marginTop: 8, lineHeight: 1.5 }}>Leere Platzhalter fallen samt ihrer Zeile weg.</p>
         </div>
         <div className="row" style={{ gap: 10 }}>
