@@ -119,6 +119,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at timestamptz NOT NULL DEFAULT now(),
   last_login timestamptz
 );
+-- Welche Person in der Liste ist dieser Zugang? ("Das bin ich")
+ALTER TABLE users ADD COLUMN IF NOT EXISTS person_id int REFERENCES people(id) ON DELETE SET NULL;
 
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash text PRIMARY KEY,                     -- SHA-256 des Cookie-Tokens, nie das Token selbst

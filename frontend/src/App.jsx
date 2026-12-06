@@ -6,6 +6,7 @@ import { Popover } from './dates.jsx';
 import Login from './Login.jsx';
 import CardModal from './CardModal.jsx';
 import NewModal from './NewModal.jsx';
+import FollowUp from './FollowUp.jsx';
 import Search from './Search.jsx';
 import { useActions } from './actions.js';
 import Today from './views/Today.jsx';
@@ -50,7 +51,7 @@ const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', '
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
-  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, cards: [] });
+  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, followup: null, cards: [] });
   // Die Seite steht in der Adresse (z. B. /#/aufgaben), damit Neuladen und Zurück-Taste dort bleiben
   const fromHash = () => { const k = window.location.hash.replace(/^#\/?/, ''); return HEADS[k] ? k : 'heute'; };
   const [view, setViewState] = useState(fromHash);
@@ -67,6 +68,7 @@ export default function App() {
   const [toastItem, setToastItem] = useState(null);
   const [offline, setOffline] = useState(false);
   const [taskFilter, setTaskFilter] = useState(null);
+  const [followCard, setFollowCard] = useState(null);
   const timer = useRef(null);
 
   const toast = useCallback((t) => {
@@ -96,12 +98,12 @@ export default function App() {
 
   const reload = useCallback(async () => {
     const [b, cards] = await Promise.all([api.get('/api/bootstrap'), api.get('/api/cards')]);
-    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, cards });
+    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, followup: b.followup, cards });
   }, []);
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);
 
   // Tastenkürzel: n = neu, / = Suche (nicht beim Tippen in Feldern)
-  const anyModal = !!(openId || newType || searching);
+  const anyModal = !!(openId || newType || searching || followCard);
   useEffect(() => {
     if (!auth.user) return undefined;
     const onKey = (e) => {
@@ -149,7 +151,9 @@ export default function App() {
   if (!auth.user) return <Login hasUsers={auth.hasUsers} onDone={checkAuth} />;
 
   const ctx = {
-    ...data, user: auth.user, reload, view, setView, toast, actions, taskFilter, setTaskFilter,
+    ...data, user: auth.user, me: data.people.find((p) => p.id === auth.user.person_id) || null,
+    setMe: async (pid) => { await api.put('/api/me/person', { person_id: pid }); await checkAuth(); },
+    openFollowUp: setFollowCard, reload, view, setView, toast, actions, taskFilter, setTaskFilter,
     openCard: setOpenId, openNew: (t) => setNewType(t || 'task'), openSearch: () => setSearching(true), logout,
   };
 
@@ -234,6 +238,7 @@ export default function App() {
         )}
         {openId && <CardModal id={openId} onClose={() => setOpenId(null)} />}
         {newType && <NewModal initial={newType} onClose={() => setNewType(null)} />}
+        {followCard && data.followup && <FollowUp card={followCard} onClose={() => setFollowCard(null)} />}
         {searching && <Search onClose={() => setSearching(false)} />}
         {toastItem && (
           <div className="toast" role="status" aria-live="polite">

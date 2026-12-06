@@ -69,7 +69,7 @@ export const destroyOtherSessions = (userId, keepToken) =>
 export async function userFromToken(token) {
   if (!token || token.length < 20) return null;
   const rows = await q(
-    `SELECT u.id, u.username FROM sessions s JOIN users u ON u.id=s.user_id
+    `SELECT u.id, u.username, u.person_id FROM sessions s JOIN users u ON u.id=s.user_id
      WHERE s.token_hash=$1 AND s.expires_at > now()`,
     [sha(token)]
   );

@@ -7,6 +7,11 @@ const DEFAULT = { head: 'Liebe Geschwister,\n\nhier die Ansagen für die kommend
 
 export default function Template() {
   const { template, reload, cards, meeting_day: md } = useApp();
+  const { followup } = useApp();
+  const [fu, setFu] = useState(followup || { subject: '', msg: '' });
+  const [fuSaved, setFuSaved] = useState('');
+  useEffect(() => { if (followup) setFu(followup); }, [followup]);
+  const saveFu = async () => { await api.put('/api/settings/followup_template', fu); await reload(); setFuSaved('Gespeichert.'); setTimeout(() => setFuSaved(''), 2500); };
   const setDay = async (day) => { await api.put('/api/settings/meeting_day', { day }); await reload(); };
   const [t, setT] = useState(template || DEFAULT);
   const [saved, setSaved] = useState('');
@@ -33,6 +38,16 @@ export default function Template() {
       <div className="seg" role="group" aria-label="Tag der Zusammenkunft" style={{ flexWrap: 'wrap', alignSelf: 'flex-start' }}>
         {[1, 2, 3, 4, 5, 6, 0].map((d) => <button key={d} type="button" className={md === d ? 'on' : ''} aria-pressed={md === d} onClick={() => setDay(d)}>{WEEKDAY_NAMES[d]}</button>)}
       </div>
+    </section>
+    <section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}>
+      <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Nachfragen bei Beteiligten</h2>
+        <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Text für die Nachricht, die du bei einer Aufgabe per WhatsApp oder E-Mail an jeden Beteiligten schicken kannst. Du kannst ihn vor dem Senden noch ändern.</p></div>
+      <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>Betreff der E-Mail
+        <input className="inp" maxLength={300} value={fu.subject} onChange={(e) => setFu({ ...fu, subject: e.target.value })} /></label>
+      <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>Nachricht
+        <textarea className="ta" style={{ minHeight: 140 }} maxLength={5000} value={fu.msg} onChange={(e) => setFu({ ...fu, msg: e.target.value })} /></label>
+      <div className="row" style={{ gap: 6 }}>{['{name}', '{aufgabe}', '{ich}'].map((p) => <Chip key={p} c={BLUE}>{p}</Chip>)}<span className="muted small">Name des Beteiligten, Titel der Aufgabe, dein Name</span></div>
+      <div className="row" style={{ gap: 10 }}><button className="btn pri" onClick={saveFu} disabled={!fu.msg.trim()}>Speichern</button>{fuSaved && <span className="banner" style={{ padding: '6px 12px' }}>{fuSaved}</span>}</div>
     </section>
     <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
       <section className="card col" style={{ flex: '1 1 380px', minWidth: 0, padding: 20, gap: 16 }}>

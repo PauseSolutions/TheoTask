@@ -37,7 +37,7 @@ async function snapshot() {
       card_tags: await get('SELECT card_id, tag_id FROM card_tags ORDER BY card_id, tag_id'),
       comments: await get('SELECT id, card_id, kind, text, created_at FROM comments ORDER BY id'),
       attachments: await get('SELECT id, card_id, filename, stored_name, mime, size, created_at FROM attachments ORDER BY id'),
-      settings: await get("SELECT key, value FROM settings WHERE key IN ('email_template', 'meeting_day')"),
+      settings: await get("SELECT key, value FROM settings WHERE key IN ('email_template', 'meeting_day', 'followup_template')"),
     };
     await client.query('COMMIT');
     return data;
@@ -230,7 +230,9 @@ export function validate(d) {
   }
   const md = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'meeting_day');
   const meetingDay = md && Number.isInteger(md.value?.day) && md.value.day >= 0 && md.value.day <= 6 ? md.value.day : null;
-  return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, template, meetingDay };
+  const fu = (Array.isArray(d.settings) ? d.settings : []).find((s) => s && s.key === 'followup_template');
+  const followup = fu && str(fu.value?.msg, 5000) && str(fu.value?.subject ?? '', 300) ? { subject: fu.value.subject ?? '', msg: fu.value.msg } : null;
+  return { people, projects, tags, rubrics, cards, card_people, card_tags, comments, attachments, template, meetingDay, followup };
 }
 
 // ------------------------------------------------------------ Einspielen (ersetzt alle Daten)
@@ -284,6 +286,9 @@ export async function importBackup(zipPath, uploadDir) {
       }
       if (data.template) {
         await client.query("INSERT INTO settings(key, value) VALUES ('email_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify(data.template)]);
+      }
+      if (data.followup) {
+        await client.query("INSERT INTO settings(key, value) VALUES ('followup_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify(data.followup)]);
       }
       if (data.meetingDay !== null && data.meetingDay !== undefined) {
         await client.query("INSERT INTO settings(key, value) VALUES ('meeting_day', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ day: data.meetingDay })]);

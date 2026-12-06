@@ -19,11 +19,20 @@ export const DEFAULT_TEMPLATE = {
   foot: 'Herzliche Grüße',
 };
 
+export const DEFAULT_FOLLOWUP = {
+  subject: 'Nachfrage: {aufgabe}',
+  msg: 'Hallo {name},\n\nich wollte kurz nachfragen, wie es bei „{aufgabe}“ steht. Gibt es schon etwas Neues?\n\nDanke dir und liebe Grüße\n{ich}',
+};
+
 export async function migrate() {
   const dir = path.dirname(fileURLToPath(import.meta.url));
   await pool.query(fs.readFileSync(path.join(dir, 'schema.sql'), 'utf8'));
   await pool.query(
     "INSERT INTO settings(key, value) VALUES ('email_template', $1) ON CONFLICT (key) DO NOTHING",
     [JSON.stringify(DEFAULT_TEMPLATE)]
+  );
+  await pool.query(
+    "INSERT INTO settings(key, value) VALUES ('followup_template', $1) ON CONFLICT (key) DO NOTHING",
+    [JSON.stringify(DEFAULT_FOLLOWUP)]
   );
 }

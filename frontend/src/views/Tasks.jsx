@@ -3,11 +3,17 @@ import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton } from '../dates.jsx';
+import WhoAmI from '../WhoAmI.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining } from '../util.js';
 
 export default function Tasks() {
-  const { cards, people, projects, openCard, openNew, actions, taskFilter, setTaskFilter } = useApp();
-  const [person, setPerson] = useState(null);
+  const { cards, people, projects, openCard, openNew, openFollowUp, actions, taskFilter, setTaskFilter, me, user } = useApp();
+  // Standard: nur die eigenen Aufgaben. Die Wahl wird pro Zugang im Browser gemerkt.
+  const key = `theotask.taskPerson.${user.id}`;
+  const [picked, setPicked] = useState(() => localStorage.getItem(key));
+  const stored = picked === 'all' ? null : picked !== null && people.some((p) => p.id === Number(picked) && !p.archived) ? Number(picked) : undefined;
+  const person = stored !== undefined ? stored : (me?.id ?? null);
+  const setPerson = (v) => { const s = v === null ? 'all' : String(v); setPicked(s); try { localStorage.setItem(key, s); } catch { /* egal */ } };
   const [project, setProject] = useState(taskFilter?.project ?? null);
   useEffect(() => { if (taskFilter) setTaskFilter(null); }, [taskFilter, setTaskFilter]);
   const [exp, setExp] = useState(false);
@@ -62,12 +68,15 @@ export default function Tasks() {
         </section>
       )}
 
+      {!me && people.some((p) => !p.archived) && <WhoAmI />}
+      {me && <div><WhoAmI compact /></div>}
       {all.length === 0 && <Empty>Noch keine Aufgaben. <button className="link" onClick={() => openNew('task')}>Erste Aufgabe erfassen</button></Empty>}
       {all.length > 0 && (
         <>
           <div className="row" style={{ gap: 8 }}>
-            <Tabs items={[{ key: 'all', label: 'Alle', on: !person, count: all.length, onClick: () => setPerson(null) },
-              ...activePeople.map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
+            <Tabs items={[...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: person === me.id, count: all.filter((c) => c.person_ids.includes(me.id)).length, onClick: () => setPerson(me.id) }] : []),
+              { key: 'all', label: 'Alle', on: !person, count: all.length, onClick: () => setPerson(null) },
+              ...activePeople.filter((p) => p.id !== me?.id).map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
           </div>
           {activeProjects.length > 0 && (
             <div className="row" style={{ gap: 8 }}>
@@ -102,6 +111,7 @@ export default function Tasks() {
                   </div>
                 </div>
                 <div className="acts">
+                  <IconButton icon="chat" label="Nachfragen (WhatsApp, E-Mail)" onClick={() => openFollowUp(c)} />
                   <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />
                   <IconButton icon="check" tone="ok" label="Erledigt" onClick={() => actions.finish(c)} />
                 </div>
@@ -110,6 +120,7 @@ export default function Tasks() {
           })}
         </section>
       ))}
+      {all.length > 0 && groups.length === 0 && <Empty>{person ? `${people.find((p) => p.id === person)?.name || 'Diese Person'} hat keine offenen Aufgaben.` : 'Keine offenen Aufgaben.'}{person && <> <button className="link" onClick={() => setPerson(null)}>Alle anzeigen</button></>}</Empty>}
       {showDone && (
         <section className="col" style={{ gap: 10 }}>
           <SectionTitle>Erledigt · {doneList.length}</SectionTitle>

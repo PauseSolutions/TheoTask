@@ -15,11 +15,11 @@ const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, pr
 
 // Anlegen mit allen Details im selben Fenster: oben eine Zeile zum Tippen, darunter Beschreibung, Dateien und Felder.
 export default function NewModal({ initial, onClose }) {
-  const { people, projects, reload, setView, openCard, toast, meeting_day: md } = useApp();
+  const { people, projects, reload, setView, openCard, toast, meeting_day: md, me } = useApp();
   const [type, setType] = useState(initial);
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
-  const [v, setV] = useState(EMPTY);
+  const [v, setV] = useState({ ...EMPTY, person_ids: me ? [me.id] : [] });
   const [touched, setTouched] = useState({});
   const [files, setFiles] = useState([]);
   const [err, setErr] = useState('');

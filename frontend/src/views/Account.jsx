@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp } from '../ctx.jsx';
+import WhoAmI from '../WhoAmI.jsx';
 
 export default function Account() {
   const { user, logout } = useApp();
@@ -19,6 +20,8 @@ export default function Account() {
     } catch (er) { setErr(er.message); }
   }
   return (
+    <div className="col" style={{ gap: 20, maxWidth: 480 }}>
+    <WhoAmI />
     <form className="card col" style={{ padding: 24, gap: 16, maxWidth: 480 }} onSubmit={submit}>
       <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Passwort ändern</h2><p className="muted small" style={{ marginTop: 2 }}>Angemeldet als {user.username}. Mindestens 12 Zeichen, am besten ein langer Satz.</p></div>
       <label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}>Altes Passwort<input className="inp" type="password" autoComplete="current-password" value={oldPw} onChange={(e) => setOld(e.target.value)} /></label>
@@ -30,5 +33,6 @@ export default function Account() {
         <button type="button" className="btn" onClick={logout}>Abmelden</button>
       </div>
     </form>
+    </div>
   );
 }

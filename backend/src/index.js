@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { migrate, pool, q, DEFAULT_TEMPLATE } from './db.js';
+import { migrate, pool, q, DEFAULT_TEMPLATE, DEFAULT_FOLLOWUP } from './db.js';
 import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS } from './validate.js';
 import { BackupError, createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
 import {
@@ -162,15 +162,16 @@ const deDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE',
 
 // ---------- Start-Daten
 app.get('/api/bootstrap', wrap(async (req, res) => {
-  const [people, projects, tags, rubrics, tpl, md] = await Promise.all([
+  const [people, projects, tags, rubrics, tpl, md, fu] = await Promise.all([
     q('SELECT id, name, role, archived FROM people ORDER BY archived, lower(name)'),
     q('SELECT id, name, end_date, archived FROM projects ORDER BY archived, id'),
     q('SELECT id, name FROM tags ORDER BY lower(name)'),
     q('SELECT id, name, icon, tone, position FROM rubrics ORDER BY position, id'),
     q("SELECT value FROM settings WHERE key='email_template'"),
     q("SELECT value FROM settings WHERE key='meeting_day'"),
+    q("SELECT value FROM settings WHERE key='followup_template'"),
   ]);
-  res.json({ user: req.user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4 });
+  res.json({ user: req.user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4, followup: fu[0]?.value || DEFAULT_FOLLOWUP });
 }));
 
 // ---------- Personen
@@ -467,6 +468,23 @@ app.delete('/api/attachments/:id', wrap(async (req, res) => {
 }));
 
 // ---------- Einstellungen: E-Mail-Vorlage
+// Welche Person in der Liste bin ich? Gilt nur für den angemeldeten Zugang.
+app.put('/api/me/person', wrap(async (req, res) => {
+  const pid = req.body?.person_id;
+  if (pid !== null && !isId(pid)) return bad(res);
+  if (pid !== null && !(await q('SELECT 1 FROM people WHERE id=$1', [pid]))[0]) return bad(res);
+  await q('UPDATE users SET person_id=$2 WHERE id=$1', [req.user.id, pid]);
+  res.json({ person_id: pid });
+}));
+
+// Vorlage für die Nachfrage bei Beteiligten (E-Mail und WhatsApp). Platzhalter: {name} {aufgabe} {ich}
+app.put('/api/settings/followup_template', wrap(async (req, res) => {
+  const { subject, msg } = req.body || {};
+  if (typeof subject !== 'string' || typeof msg !== 'string' || subject.length > 300 || msg.length > 5000 || !msg.trim()) return bad(res);
+  await q("INSERT INTO settings(key, value) VALUES ('followup_template', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ subject, msg })]);
+  res.json({ subject, msg });
+}));
+
 // Wochentag der Zusammenkunft (0 = Sonntag ... 6 = Samstag). Bekanntmachungen werden dafür geplant.
 app.put('/api/settings/meeting_day', wrap(async (req, res) => {
   const day = req.body?.day;
