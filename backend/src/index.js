@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import ExcelJS from 'exceljs';
+import { simpleParser } from 'mailparser';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -441,6 +442,23 @@ app.get('/api/attachments/:id', wrap(async (req, res) => {
   res.sendFile(path.join(UPLOAD_DIR, r.stored_name), (e) => { if (e && !res.headersSent) res.status(404).json({ error: 'Datei fehlt.' }); });
 }));
 
+// E-Mail-Dateien (.eml) lesbar machen: Kopf, Text und Namen der Anhänge. Das HTML wird im Browser bereinigt.
+app.get('/api/attachments/:id/eml', wrap(async (req, res) => {
+  const r = (await q('SELECT filename, stored_name FROM attachments WHERE id=$1', [Number(req.params.id)]))[0];
+  if (!r) return res.status(404).json({ error: 'Nicht gefunden.' });
+  if (!/\.eml$/i.test(r.filename)) return res.status(400).json({ error: 'Keine E-Mail-Datei.' });
+  let m;
+  try { m = await simpleParser(await fs.promises.readFile(path.join(UPLOAD_DIR, r.stored_name)), { skipImageLinks: true }); }
+  catch { return res.status(422).json({ error: 'Die E-Mail konnte nicht gelesen werden.' }); }
+  const addr = (a) => (a ? [].concat(a).flatMap((x) => x.value || []).map((v) => (v.name ? `${v.name} <${v.address || ''}>` : v.address || '')).filter(Boolean) : []);
+  res.json({
+    subject: m.subject || '', from: addr(m.from), to: addr(m.to), cc: addr(m.cc),
+    date: m.date ? m.date.toISOString() : null,
+    html: typeof m.html === 'string' ? m.html.slice(0, 500000) : '', text: (m.text || '').slice(0, 200000),
+    attachments: (m.attachments || []).filter((a) => !a.related).map((a) => ({ filename: a.filename || 'Anhang', size: a.size || 0 })),
+  });
+}));
+
 app.delete('/api/attachments/:id', wrap(async (req, res) => {
   const r = (await q('DELETE FROM attachments WHERE id=$1 RETURNING stored_name', [Number(req.params.id)]))[0];
   if (r) fs.promises.unlink(path.join(UPLOAD_DIR, r.stored_name)).catch(() => {});
@@ -542,6 +560,12 @@ app.post('/api/backup/create', wrap(async (req, res) => {
 app.get('/api/backup/files/:name', wrap(async (req, res) => {
   if (!BACKUP_NAME.test(req.params.name)) return res.status(404).json({ error: 'Nicht gefunden.' });
   res.download(path.join(BACKUP_DIR, req.params.name), req.params.name, (e) => { if (e && !res.headersSent) res.status(404).json({ error: 'Nicht gefunden.' }); });
+}));
+
+app.delete('/api/backup/files/:name', wrap(async (req, res) => {
+  if (!BACKUP_NAME.test(req.params.name)) return res.status(404).json({ error: 'Nicht gefunden.' });
+  fs.rmSync(path.join(BACKUP_DIR, req.params.name), { force: true });
+  res.json(await backupStatus());
 }));
 
 // Ersetzt ALLE Daten. Vorher: Passwort-Abfrage und automatische Sicherheitskopie.

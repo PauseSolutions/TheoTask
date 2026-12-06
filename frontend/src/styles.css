@@ -167,3 +167,17 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
 .rt table{border-collapse:collapse;width:100%;margin:.4em 0;display:block;overflow-x:auto}
 .rt td,.rt th{border:1px solid #D6D3C8;padding:8px 10px;vertical-align:top;min-width:60px;text-align:left}
 .rt th{background:#F3F1EA;font-weight:700}
+
+.eml{background:#fff;border:1px solid #E3E1DA;border-radius:10px;overflow:hidden}
+.eml-head{padding:12px 14px;background:#FAF9F6;border-bottom:1px solid #E3E1DA;display:flex;flex-direction:column;gap:4px}
+.eml-subj{font-size:17px;font-weight:700;overflow-wrap:anywhere}
+.eml-row{display:flex;gap:10px;font-size:14px;line-height:1.4}.eml-row span:first-child{flex:none;width:52px;color:#5A616B}.eml-row span:last-child{min-width:0;overflow-wrap:anywhere}
+.eml-body{padding:14px;max-height:420px;overflow:auto}
+.eml-att{padding:10px 14px;border-top:1px solid #E3E1DA;display:flex;gap:8px;flex-wrap:wrap}
+.irow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #EEECE6;min-height:64px}.irow:first-child{border-top:0}
+.irow-ico{flex:none;width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center}
+.irow-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+.irow-title{font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.irow-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.irow-meta{flex:none;white-space:nowrap}
+@media (max-width:640px){.irow-meta{display:none}}

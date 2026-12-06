@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip } from '../ctx.jsx';
+import { IconButton } from '../icons.jsx';
 import { WARN, TEAL, fmtSize, stamp, diff } from '../util.js';
 
 const when = (ts) => new Date(ts).toLocaleString('de-DE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -13,6 +14,7 @@ export default function Backup() {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [delName, setDelName] = useState(null);
   const [err, setErr] = useState('');
 
   const load = useCallback(() => api.get('/api/backup/status').then(setSt).catch(() => {}), []);
@@ -21,6 +23,11 @@ export default function Backup() {
   async function createNow() {
     setErr(''); setMsg('');
     try { setSt(await api.post('/api/backup/create')); setMsg('Sicherung auf dem Server angelegt.'); } catch (e) { setErr(e.message); }
+  }
+
+  async function removeFile(name) {
+    setErr(''); setMsg('');
+    try { setSt(await api.del(`/api/backup/files/${name}`)); setDelName(null); setMsg('Sicherung gelöscht.'); } catch (e) { setErr(e.message); }
   }
 
   async function doImport(e) {
@@ -59,7 +66,11 @@ export default function Backup() {
         {st && st.files.map((f) => (
           <div key={f.name} className="row" style={{ justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid #EEECE6' }}>
             <div><div style={{ fontSize: 15, fontWeight: 600 }}>{when(f.created)}</div><div className="muted small">{f.kind === 'vor-import' ? 'Sicherheitskopie vor einem Import' : 'Automatisch'} · {fmtSize(f.size)}</div></div>
-            <a className="btn" href={`/api/backup/files/${f.name}`}>Herunterladen</a>
+            <div className="row" style={{ gap: 8 }}>
+              {delName === f.name
+                ? <><button className="btn" style={{ color: '#A12A2A', borderColor: '#A12A2A' }} onClick={() => removeFile(f.name)}>Ja, löschen</button><button className="btn" onClick={() => setDelName(null)}>Abbrechen</button></>
+                : <><a className="btn" href={`/api/backup/files/${f.name}`}>Herunterladen</a><IconButton icon="trash" label="Sicherung löschen" tone="danger" onClick={() => setDelName(f.name)} /></>}
+            </div>
           </div>
         ))}
       </section>

@@ -3,6 +3,7 @@ import { api } from './api.js';
 import { useApp, Chip, PersonPicker, Tabs } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
+import EmlPreview from './EmlPreview.jsx';
 import RichNote from './RichNote.jsx';
 import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
 
@@ -118,6 +119,7 @@ export default function CardModal({ id, onClose }) {
                   </div>
                   {isImg(preview)
                     ? <img src={`/api/attachments/${preview.id}?inline=1`} alt={preview.filename} style={{ display: 'block', maxWidth: '100%', maxHeight: 420, margin: '0 auto', borderRadius: 8 }} />
+                    : /\.eml$/i.test(preview.filename) ? <EmlPreview id={preview.id} />
                     : <p className="muted" style={{ fontSize: 14, lineHeight: 1.5 }}>Für diesen Dateityp gibt es keine Vorschau. Lade die Datei herunter.</p>}
                 </div>
               )}

@@ -57,6 +57,32 @@ function InfoCard({ c, rubric }) {
   );
 }
 
+function InfoRow({ c, rubric }) {
+  const { openCard, reload, toast } = useApp();
+  const r = rubric || NONE;
+  const tone = PALETTE[r.tone] || PALETTE[5];
+  const files = c.files || [];
+  const attach = async (list) => {
+    const arr = Array.from(list || []);
+    if (!arr.length) return;
+    try { await api.upload(`/api/cards/${c.id}/attachments`, arr); await reload(); toast({ text: arr.length === 1 ? `„${arr[0].name}“ angehängt` : `${arr.length} Dateien angehängt` }); } catch (e) { toast({ text: e.message }); }
+  };
+  return (
+    <div className="irow">
+      <span className="irow-ico" style={{ background: tone[0], color: tone[1] }}><Icon n={r.icon} size={22} /></span>
+      <button className="t irow-main" onClick={() => openCard(c.id)}>
+        <span className="irow-title">{c.title}{c.confidential && <Icon n="lock" size={14} style={{ display: 'inline-block', marginLeft: 6, color: WARN[1] }} />}</span>
+        <span className="muted small irow-sub">{r.name}{c.note ? ` · ${notePlain(c.note)}` : ''}</span>
+      </button>
+      <span className="muted small irow-meta">{files.length ? `${files.length} ${files.length === 1 ? 'Datei' : 'Dateien'}` : '–'} · {ago(c.updated_at)}</span>
+      <label className="ib" title="Datei anhängen" aria-label="Datei anhängen" style={{ position: 'relative' }}>
+        <Icon n="upload" size={18} />
+        <input type="file" multiple onChange={(e) => { attach(e.target.files); e.target.value = ''; }} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
+      </label>
+    </div>
+  );
+}
+
 // Alles an einer Stelle: anlegen, umbenennen, Symbol und Farbe, Reihenfolge, löschen
 function RubricNote({ rubrics, infos, onClose }) {
   const { reload } = useApp();
@@ -128,6 +154,8 @@ export default function Infos() {
   const [sel, setSel] = useState('all');
   const [q, setQ] = useState('');
   const [manage, setManage] = useState(false);
+  const [mode, setModeS] = useState(() => localStorage.getItem('infosView') === 'list' ? 'list' : 'grid');
+  const setMode = (m) => { setModeS(m); try { localStorage.setItem('infosView', m); } catch { /* egal */ } };
   const infos = cards.filter((c) => c.kind === 'info');
   const noneCount = infos.filter((c) => !c.rubric_id).length;
   const rOf = (c) => rubrics.find((r) => r.id === c.rubric_id);
@@ -158,6 +186,10 @@ export default function Infos() {
     <>
       <div className="row" style={{ gap: 12 }}>
         <label className="searchbox"><Icon n="search" size={18} style={{ color: '#5A616B' }} /><input aria-label="Infos durchsuchen" placeholder="Infos und Dateien durchsuchen" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <div className="seg" role="group" aria-label="Ansicht">
+          <button type="button" className={mode === 'grid' ? 'on' : ''} aria-pressed={mode === 'grid'} aria-label="Kacheln" title="Kacheln" onClick={() => setMode('grid')}><Icon n="tasks" size={18} /></button>
+          <button type="button" className={mode === 'list' ? 'on' : ''} aria-pressed={mode === 'list'} aria-label="Liste" title="Liste" onClick={() => setMode('list')}><Icon n="list" size={18} /></button>
+        </div>
         <button className="ib go txt" style={{ minHeight: 44, padding: '0 18px' }} onClick={() => openNew('info')}><Icon n="plus" size={20} />Neue Info</button>
       </div>
       <div className="row" style={{ gap: 8 }} role="tablist" aria-label="Rubrik">
@@ -172,7 +204,9 @@ export default function Infos() {
       </div>
       {manage && <RubricNote rubrics={rubrics} infos={infos} onClose={() => setManage(false)} />}
       {infos.length > 0 && list.length === 0 && <Empty>Nichts gefunden.</Empty>}
-      <div className="igrid">{list.map((c) => <InfoCard key={c.id} c={c} rubric={rOf(c)} />)}</div>
+      {mode === 'grid'
+        ? <div className="igrid">{list.map((c) => <InfoCard key={c.id} c={c} rubric={rOf(c)} />)}</div>
+        : <section className="card" style={{ padding: '4px 16px' }}>{list.map((c) => <InfoRow key={c.id} c={c} rubric={rOf(c)} />)}</section>}
     </>
   );
 }
