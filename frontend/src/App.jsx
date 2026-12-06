@@ -10,7 +10,6 @@ import FollowUp from './FollowUp.jsx';
 import Search from './Search.jsx';
 import { useActions } from './actions.js';
 import Today from './views/Today.jsx';
-import Inbox from './views/Inbox.jsx';
 import Tasks from './views/Tasks.jsx';
 import Announcements from './views/Announcements.jsx';
 import Agenda from './views/Agenda.jsx';
@@ -26,8 +25,7 @@ import { today, diff, annKey } from './util.js';
 
 const HEADS = {
   heute: ['Heute', 'Das steht für dich an.'],
-  inbox: ['Inbox', 'Alles, was dir einfällt, zuerst hier hinein. Dann mit einem Tipp einen Termin setzen.'],
-  aufgaben: ['Aufgaben', 'Wer macht was, wo hakst du nach, was kommt wann wieder auf den Tisch.'],
+  aufgaben: ['Aufgaben', 'Schnell etwas hineinschreiben, dann einen Termin setzen. Wer macht was, wo hakst du nach.'],
   ann: ['Bekanntmachungen', 'Was angesagt werden muss, und wann.'],
   agenda: ['Ältestenbesprechung', 'Punkte für die Agenda sammeln, abhaken, Aufgaben daraus machen.'],
   themen: ['Themen und Artikel', 'Artikel von wol.jw.org und jw.org, nach Thema sortiert.'],
@@ -42,14 +40,14 @@ const HEADS = {
 
 // [Schlüssel, Beschriftung, Symbol, Abschnittstitel davor, ohne Zähler]
 const NAV = [
-  ['heute', 'Heute', 'home'], ['inbox', 'Inbox', 'inbox'], ['aufgaben', 'Aufgaben', 'tasks'], ['ann', 'Bekanntmachungen', 'megaphone'], ['agenda', 'Ältestenbesprechung', 'meeting'],
+  ['heute', 'Heute', 'home'], ['aufgaben', 'Aufgaben', 'tasks'], ['ann', 'Bekanntmachungen', 'megaphone'], ['agenda', 'Ältestenbesprechung', 'meeting'],
   ['themen', 'Themen und Artikel', 'book', 'Nachschlagen'], ['infos', 'Infos und Dokumente', 'folder'],
   ['archiv', 'Archiv', 'archive', 'Verwaltung'], ['personen', 'Personen', 'people'], ['projekte', 'Projekte', 'briefcase'],
   ['vorlage', 'Einstellungen', 'gear', null, true], ['sicherung', 'Sicherung', 'shield', null, true],
 ];
 const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
 // Suche gibt es nur auf Seiten mit Karten, nicht in der Verwaltung
-const SEARCH_VIEWS = ['heute', 'inbox', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', 'archiv'];
+const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', 'archiv'];
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
@@ -136,7 +134,6 @@ export default function App() {
     const annSoon = annOpen.filter((c) => diff(annKey(c)) <= 3).length;
     return {
       heute: follow + annSoon + wait,
-      inbox: act.filter((c) => !c.due_date && (!auth.user?.person_id || c.person_ids.length === 0 || c.person_ids.includes(auth.user.person_id))).length,
       aufgaben: act.length,
       ann: annOpen.length,
       agenda: cards.filter((c) => c.kind === 'agenda' && !c.archived).length,
@@ -146,7 +143,7 @@ export default function App() {
       personen: data.people.filter((p) => !p.archived).length,
       projekte: data.projects.filter((p) => !p.archived).length,
     };
-  }, [cards, data.people, data.projects, auth.user]);
+  }, [cards, data.people, data.projects]);
 
   const actions = useActions({ reload, toast, meetingDay: data.meeting_day });
 
@@ -160,7 +157,7 @@ export default function App() {
     openCard: setOpenId, openNew: (t) => setNewType(t || 'task'), openSearch: () => setSearching(true), logout,
   };
 
-  const V = { heute: Today, inbox: Inbox, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, vorlage: Template, sicherung: Backup, konto: Account }[view];
+  const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, vorlage: Template, sicherung: Backup, konto: Account }[view];
   const [title, sub] = HEADS[view];
   const newOfView = () => setNewType(TYPE_FOR_VIEW[view] || 'task');
   const canSearch = SEARCH_VIEWS.includes(view);

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { api } from '../api.js';
+import { useEffect, useRef, useState } from 'react';
 import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton } from '../dates.jsx';
+import { SnoozeButton, PRESETS } from '../dates.jsx';
+import { parseQuick } from '../quick.js';
+import { api } from '../api.js';
 import WhoAmI from '../WhoAmI.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining } from '../util.js';
 
@@ -15,6 +16,28 @@ export default function Tasks() {
   const person = stored !== undefined ? stored : (me?.id ?? null);
   const setPerson = (v) => { const s = v === null ? 'all' : String(v); setPicked(s); try { localStorage.setItem(key, s); } catch { /* egal */ } };
   const [project, setProject] = useState(taskFilter?.project ?? null);
+  // "Ohne Termin" zeigt alle Aufgaben ohne Wiedervorlage (die Inbox). Auch das wird gemerkt.
+  const dkey = `theotask.taskNoDate.${user.id}`;
+  const [noDate, setNoDateS] = useState(() => localStorage.getItem(dkey) === '1');
+  const setNoDate = (v) => { setNoDateS(v); try { localStorage.setItem(dkey, v ? '1' : '0'); } catch { /* egal */ } };
+  const { reload, toast } = useApp();
+  const [text, setText] = useState('');
+  const [adding, setAdding] = useState(false);
+  const inRef = useRef(null);
+  async function add(e) {
+    e.preventDefault();
+    const p = parseQuick(text, people, projects);
+    if (!p.title || adding) return;
+    setAdding(true);
+    try {
+      const body = { kind: 'task', title: p.title, person_ids: p.personIds.length ? p.personIds : (me ? [me.id] : []) };
+      if (p.projectId) body.project_id = p.projectId;
+      if (p.date) body.due_date = p.date;
+      await api.post('/api/cards', body);
+      await reload(); setText('');
+      if (p.date) toast({ text: `Mit Termin ${fmt(p.date)} angelegt` });
+    } catch (er) { toast({ text: er.message }); } finally { setAdding(false); inRef.current?.focus(); }
+  }
   useEffect(() => { if (taskFilter) setTaskFilter(null); }, [taskFilter, setTaskFilter]);
   const [exp, setExp] = useState(false);
   const [expPerson, setExpPerson] = useState(null);
@@ -28,7 +51,8 @@ export default function Tasks() {
     .sort((a, b) => (b.done_on || '').localeCompare(a.done_on || '') || b.id - a.id);
   const activePeople = people.filter((p) => !p.archived);
   const activeProjects = projects.filter((p) => !p.archived);
-  const filtered = all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project));
+  const filtered = all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project) && (!noDate || !c.due_date));
+  const undated = all.filter((c) => !c.due_date && (!person || c.person_ids.includes(person)) && (!project || c.project_id === project)).length;
   const sorted = [...filtered].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
   const groups = [
     ['Überfällig und heute', sorted.filter((c) => c.due_date && diff(c.due_date) <= 0)],
@@ -68,6 +92,11 @@ export default function Tasks() {
         </section>
       )}
 
+      <form className="card row" style={{ padding: 10, gap: 10, flexWrap: 'nowrap' }} onSubmit={add}>
+        <input ref={inRef} className="inp" style={{ fontSize: 17, minHeight: 48, border: 0, flex: 1, minWidth: 0 }} aria-label="Neue Aufgabe schnell eintippen" maxLength={500}
+          placeholder="Neue Aufgabe eintippen, Enter speichert. Ohne Datum landet sie unter „Ohne Termin“." value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="ib go" type="submit" aria-label="Aufgabe anlegen" disabled={!text.trim() || adding} style={{ minHeight: 48, minWidth: 48 }}><Icon n="plus" size={22} /></button>
+      </form>
       {!me && people.some((p) => !p.archived) && <WhoAmI />}
       {me && <div><WhoAmI compact /></div>}
       {all.length === 0 && <Empty>Noch keine Aufgaben. <button className="link" onClick={() => openNew('task')}>Erste Aufgabe erfassen</button></Empty>}
@@ -77,6 +106,11 @@ export default function Tasks() {
             <Tabs items={[...(me ? [{ key: 'me', label: `Meine (${me.name})`, on: person === me.id, count: all.filter((c) => c.person_ids.includes(me.id)).length, onClick: () => setPerson(me.id) }] : []),
               { key: 'all', label: 'Alle', on: !person, count: all.length, onClick: () => setPerson(null) },
               ...activePeople.filter((p) => p.id !== me?.id).map((p) => ({ key: p.id, label: p.name, on: person === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setPerson(p.id) }))]} />
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}>Termin</span>
+            <Tabs items={[{ key: 'any', label: 'Alle', on: !noDate, count: all.filter((c) => (!person || c.person_ids.includes(person)) && (!project || c.project_id === project)).length, onClick: () => setNoDate(false) },
+              { key: 'none', label: 'Ohne Termin', on: noDate, count: undated, onClick: () => setNoDate(true) }]} />
           </div>
           {activeProjects.length > 0 && (
             <div className="row" style={{ gap: 8 }}>
@@ -115,6 +149,14 @@ export default function Tasks() {
                   <SnoozeButton value={c.due_date} onPick={(d) => actions.snooze(c, d)} />
                   <IconButton icon="check" tone="ok" label="Erledigt" onClick={() => actions.finish(c)} />
                 </div>
+                {!c.due_date && (
+                  <div className="row" style={{ gap: 6, flexBasis: '100%' }} role="group" aria-label="Termin setzen">
+                    <span className="muted small" style={{ fontWeight: 700, marginRight: 2 }}>Termin</span>
+                    {PRESETS.follow.map(([label, get]) => (
+                      <button key={label} type="button" className="tab" onClick={() => actions.snooze(c, get())}>{label}</button>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}

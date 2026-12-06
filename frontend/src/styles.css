@@ -198,3 +198,5 @@ table.xl td{padding:10px 14px;border-top:1px solid #EEECE6}
   .side{flex:0 0 272px;overflow-y:auto;height:100%}
   .main{flex:1 1 auto;height:100%;overflow-y:auto;overscroll-behavior:contain}
 }
+/* In der festen Spalte dürfen Karten nicht zusammengedrückt werden, die Spalte scrollt stattdessen */
+.main > *{flex-shrink:0}
