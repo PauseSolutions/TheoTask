@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, IconButton } from './icons.jsx';
 import { today, addDays, addMonths, daysUntilMonday, fmt, fmtShort, diff, rel, nextMeetings } from './util.js';
 
@@ -93,7 +93,21 @@ export function DateField({ value, onChange, presets = PRESETS.follow, clearable
 // Kleiner Aufklapp-Container, schließt bei Klick daneben oder Esc
 export function Popover({ trigger, children, align = 'right', up = false }) {
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState({ dx: 0, up: false });
   const ref = useRef(null);
+  const popRef = useRef(null);
+  // Nach dem Öffnen prüfen, ob das Fenster aus dem Bild ragt (z. B. Knopf ganz links auf dem Handy): seitlich zurückschieben, bei Platzmangel unten nach oben aufklappen
+  useLayoutEffect(() => {
+    if (!open || !popRef.current) { setPlace({ dx: 0, up: false }); return; }
+    const r = popRef.current.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const M = 8, bar = vw <= 900 ? 84 : 0; // unten die Tableiste
+    let dx = 0;
+    if (r.left < M) dx = M - r.left; else if (r.right > vw - M) dx = vw - M - r.right;
+    const trig = ref.current?.getBoundingClientRect();
+    const flip = !up && r.bottom > vh - bar && !!trig && trig.top - 6 - r.height > M;
+    setPlace({ dx, up: flip });
+  }, [open, up]);
   useEffect(() => {
     if (!open) return undefined;
     const away = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -106,7 +120,7 @@ export function Popover({ trigger, children, align = 'right', up = false }) {
   return (
     <span className="popwrap" ref={ref}>
       {trigger({ open, toggle: () => setOpen(!open) })}
-      {open && <div className={`pop ${align} ${up ? 'up' : ''}`} role="dialog">{children({ close: () => setOpen(false) })}</div>}
+      {open && <div ref={popRef} className={`pop ${align} ${up || place.up ? 'up' : ''}`} style={place.dx ? { transform: `translateX(${place.dx}px)` } : undefined} role="dialog">{children({ close: () => setOpen(false) })}</div>}
     </span>
   );
 }
