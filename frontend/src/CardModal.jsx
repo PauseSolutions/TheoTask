@@ -55,7 +55,10 @@ export default function CardModal({ id, onClose }) {
     patch(part);
   };
   const archivable = ['task', 'ann', 'agenda'].includes(c.kind);
-  const del = () => run(async () => { await api.del(`/api/cards/${id}`); onClose(); });
+  const del = async () => {
+    setErr('');
+    try { await api.del(`/api/cards/${id}`); onClose(); await reload(); } catch (e) { setErr(e.message); }
+  };
   const addFiles = (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
