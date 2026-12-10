@@ -7,7 +7,7 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "user": "node src/cli.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test --test-reporter=tap test/*.test.js"
   },
   "dependencies": {
     "archiver": "^7.0.1",

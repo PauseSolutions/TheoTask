@@ -17,7 +17,9 @@ git merge --ff-only "$SHA"
 if ! ./scripts/check.sh; then
   echo
   echo "PRÜFUNG ROT: es wird NICHT deployt. Zurück auf den alten Stand $OLD, der Server läuft unverändert weiter."
-  git reset --keep "$OLD"
+  if ! git reset --keep "$OLD"; then
+    echo "Zurücksetzen nicht möglich (lokale Änderungen im Weg). Der Stand liegt jetzt auf $SHA, der Server wurde aber NICHT neu gestartet und läuft mit dem alten Code weiter."
+  fi
   exit 1
 fi
 
