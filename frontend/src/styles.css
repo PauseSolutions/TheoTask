@@ -426,3 +426,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 
 /* Handy: der Stand-Knopf („Offen“) war mit 28 px zu klein zum Treffen */
 @media (max-width:900px){.sbtn{min-height:36px;padding:0 14px}}
+
+/* Heute am Handy: die vier Kacheln immer als 2 x 2, Wörter nicht mitten im Wort trennen */
+.tile-l{hyphens:manual;overflow-wrap:break-word}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
