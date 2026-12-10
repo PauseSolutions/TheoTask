@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "user": "node src/cli.js"
+    "user": "node src/cli.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "archiver": "^7.0.1",

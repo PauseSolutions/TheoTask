@@ -1,0 +1,233 @@
+// Tests gegen einen echten Server mit frischer Wegwerf-Datenbank (siehe helpers.js)
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startApp, client, TEST_USER, TEST_PASSWORD, addDays } from './helpers.js';
+
+let app; let api;
+before(async () => { app = await startApp(); api = client(app.base); });
+after(async () => { await app?.stop(); });
+
+const newPerson = async (name, role = 'Ältester') => (await api.post('/api/people', { name, role })).json;
+const newTask = async (extra = {}) => (await api.post('/api/cards', { kind: 'task', title: 'Testaufgabe', ...extra })).json;
+
+describe('Anmeldung', () => {
+  test('Ohne Anmeldung ist nichts erreichbar', async () => {
+    for (const url of ['/api/bootstrap', '/api/cards', '/api/backup/export']) assert.equal((await client(app.base).get(url)).status, 401, url);
+  });
+  test('Status sagt, dass es Benutzer gibt, und keinen Namen ohne Sitzung', async () => {
+    const r = await client(app.base).get('/api/auth/status');
+    assert.equal(r.status, 200);
+    assert.equal(r.json.hasUsers, true);
+    assert.equal(r.json.user, null);
+  });
+  test('Falsches Passwort und unbekannter Benutzer: dieselbe Antwort', async () => {
+    const c = client(app.base);
+    const a = await c.login(TEST_USER, 'falsches-passwort-xyz');
+    const b = await c.login('gibt-es-nicht', 'falsches-passwort-xyz');
+    assert.equal(a.status, 401);
+    assert.equal(b.status, 401);
+    assert.equal(a.json.error, b.json.error);
+  });
+  test('Schreibzugriff ohne Pflicht-Header wird abgelehnt (CSRF)', async () => {
+    const r = await client(app.base).post('/api/auth/login', { username: TEST_USER, password: TEST_PASSWORD }, { noCsrf: true });
+    assert.equal(r.status, 403);
+  });
+  test('Fremde Herkunft (Origin) wird abgelehnt', async () => {
+    const r = await client(app.base).post('/api/auth/login', { username: TEST_USER, password: TEST_PASSWORD }, { headers: { Origin: 'https://boese.example.org' } });
+    assert.equal(r.status, 403);
+  });
+  test('Anmelden setzt ein sicheres Cookie und öffnet die Daten', async () => {
+    const r = await api.login();
+    assert.equal(r.status, 200);
+    assert.match(r.setCookie, /HttpOnly/i);
+    assert.match(r.setCookie, /SameSite=Strict/i);
+    assert.equal((await api.get('/api/bootstrap')).status, 200);
+    assert.equal((await api.get('/api/auth/status')).json.user.username, TEST_USER);
+  });
+  test('Sicherheits-Kopfzeilen sind gesetzt', async () => {
+    const r = await api.get('/api/bootstrap');
+    assert.equal(r.headers.get('x-frame-options'), 'DENY');
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(r.headers.get('content-security-policy'), /default-src 'self'/);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+  });
+  test('Passwort ändern: alt prüfen, Mindestlänge, danach gilt das neue', async () => {
+    assert.equal((await api.post('/api/auth/password', { old: 'falsch-falsch-falsch', new: 'ein-neues-passwort-1' })).status, 403);
+    assert.equal((await api.post('/api/auth/password', { old: TEST_PASSWORD, new: 'kurz' })).status, 400);
+    assert.equal((await api.post('/api/auth/password', { old: TEST_PASSWORD, new: 'ein-neues-passwort-1' })).status, 200);
+    const c = client(app.base);
+    assert.equal((await c.login(TEST_USER, TEST_PASSWORD)).status, 401);
+    assert.equal((await c.login(TEST_USER, 'ein-neues-passwort-1')).status, 200);
+    assert.equal((await api.post('/api/auth/password', { old: 'ein-neues-passwort-1', new: TEST_PASSWORD })).status, 200);
+  });
+  test('Abmelden beendet die Sitzung', async () => {
+    const c = client(app.base);
+    await c.login();
+    assert.equal((await c.get('/api/bootstrap')).status, 200);
+    await c.post('/api/auth/logout');
+    assert.equal((await c.get('/api/bootstrap')).status, 401);
+  });
+});
+
+describe('Personen und Projekte', () => {
+  test('Personen mit Rolle anlegen, ungültige Rolle und leerer Name werden abgelehnt', async () => {
+    const p = await newPerson('Marco', 'Ältester');
+    assert.ok(p.id);
+    assert.equal((await api.post('/api/people', { name: 'Fehler', role: 'Chef' })).status, 400);
+    assert.equal((await api.post('/api/people', { name: '   ', role: 'Ältester' })).status, 400);
+    assert.ok((await api.get('/api/bootstrap')).json.people.some((x) => x.name === 'Marco'));
+  });
+  test('Projekt anlegen, Symbol ändern (nur erlaubte), löschen', async () => {
+    const pr = (await api.post('/api/projects', { name: 'Dienstkomitee' })).json;
+    assert.equal(pr.icon, 'briefcase');
+    assert.equal((await api.patch(`/api/projects/${pr.id}`, { icon: 'key' })).json.icon, 'key');
+    assert.equal((await api.patch(`/api/projects/${pr.id}`, { icon: 'gibt-es-nicht' })).status, 400);
+    assert.equal((await api.del(`/api/projects/${pr.id}`)).status, 200);
+  });
+});
+
+describe('Aufgaben', () => {
+  test('Anlegen, ändern, Vertraulich, löschen', async () => {
+    const m = await newPerson('Tobias');
+    const t = await newTask({ person_ids: [m.id], due_date: addDays(2), confidential: true });
+    assert.equal(t.kind, 'task');
+    assert.equal(t.confidential, true);
+    assert.deepEqual(t.person_ids, [m.id]);
+    const up = await api.patch(`/api/cards/${t.id}`, { title: 'Neu', status: 'gefragt' });
+    assert.equal(up.status, 200);
+    assert.equal(up.json.title, 'Neu');
+    assert.equal(up.json.status, 'gefragt');
+    assert.equal((await api.del(`/api/cards/${t.id}`)).status, 200);
+    assert.equal((await api.get(`/api/cards/${t.id}`)).status, 404);
+  });
+  test('Ungültige Eingaben werden abgelehnt', async () => {
+    assert.equal((await api.post('/api/cards', { kind: 'task', title: '' })).status, 400);
+    assert.equal((await api.post('/api/cards', { kind: 'unsinn', title: 'x' })).status, 400);
+    const t = await newTask();
+    assert.equal((await api.patch(`/api/cards/${t.id}`, { due_date: 'morgen' })).status, 400);
+    assert.equal((await api.patch(`/api/cards/${t.id}`, { status: 'zugesagt' })).status, 400);
+  });
+  test('Erledigen archiviert, Wiederöffnen holt zurück', async () => {
+    const t = await newTask();
+    await api.patch(`/api/cards/${t.id}`, { archived: true, done_on: addDays(0) });
+    assert.equal((await api.get(`/api/cards/${t.id}`)).json.archived, true);
+    await api.patch(`/api/cards/${t.id}`, { archived: false, done_on: null });
+    assert.equal((await api.get(`/api/cards/${t.id}`)).json.archived, false);
+  });
+});
+
+describe('Schritte', () => {
+  test('Reihenfolge erzwungen, letzter Schritt schließt die Aufgabe, Wiederöffnen öffnet sie', async () => {
+    const a = await newPerson('Schritt-Anna'); const b = await newPerson('Schritt-Bernd');
+    const t = await newTask({ title: 'Mit Schritten' });
+    const s1 = (await api.post(`/api/cards/${t.id}/subtasks`, { title: 'Erst', person_ids: [a.id] })).json.subtasks[0];
+    const s2 = (await api.post(`/api/cards/${t.id}/subtasks`, { title: 'Dann', person_ids: [b.id] })).json.subtasks[1];
+    // Schritt 2 vor Schritt 1: nicht erlaubt
+    const early = await api.patch(`/api/subtasks/${s2.id}`, { done: true });
+    assert.equal(early.status, 409);
+    // Schritt 1, dann Schritt 2
+    assert.equal((await api.patch(`/api/subtasks/${s1.id}`, { done: true })).status, 200);
+    assert.equal((await api.get(`/api/cards/${t.id}`)).json.archived, false, 'noch nicht fertig');
+    const fin = await api.patch(`/api/subtasks/${s2.id}`, { done: true });
+    assert.equal(fin.status, 200);
+    assert.equal(fin.json.archived, true);
+    assert.equal(fin.json.status, 'erledigt');
+    // Schritt 1 wieder öffnen: auch Schritt 2 wird offen, die Aufgabe ebenfalls
+    const re = await api.patch(`/api/subtasks/${s1.id}`, { done: false });
+    assert.equal(re.json.archived, false);
+    assert.ok(re.json.subtasks.every((s) => !s.done));
+  });
+  test('Schritte lassen sich umbenennen und löschen', async () => {
+    const t = await newTask();
+    const s = (await api.post(`/api/cards/${t.id}/subtasks`, { title: 'Alt' })).json.subtasks[0];
+    assert.equal((await api.patch(`/api/subtasks/${s.id}`, { title: 'Neu' })).json.subtasks[0].title, 'Neu');
+    assert.equal((await api.del(`/api/subtasks/${s.id}`)).status, 200);
+    assert.equal((await api.get(`/api/cards/${t.id}`)).json.subtasks.length, 0);
+  });
+});
+
+describe('Bekanntmachungen und Infos', () => {
+  test('Ansage-Datum wird gespeichert, Info vertraulich markierbar', async () => {
+    const d = addDays(3);
+    const a = (await api.post('/api/cards', { kind: 'ann', title: 'Ansage', announce_date: d })).json;
+    assert.equal(a.announce_date.slice(0, 10), d);
+    const i = (await api.post('/api/cards', { kind: 'info', title: 'Zugang', confidential: true })).json;
+    assert.equal(i.confidential, true);
+  });
+  test('Zusammenkunftstag lässt sich einstellen, ungültige Werte nicht', async () => {
+    assert.equal((await api.put('/api/settings/meeting_day', { day: 4 })).status, 200);
+    assert.equal((await api.put('/api/settings/meeting_day', { day: 9 })).status, 400);
+  });
+});
+
+describe('Anhänge', () => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  test('Bild hochladen, inline mit Zwischenspeicher-Kopf holen, löschen', async () => {
+    const t = await newTask();
+    const fd = new FormData();
+    fd.append('files', new Blob([png], { type: 'image/png' }), 'klein.png');
+    const up = await api.post(`/api/cards/${t.id}/attachments`, fd);
+    assert.equal(up.status, 201);
+    const id = up.json[0].id;
+    const r = await api.get(`/api/attachments/${id}?inline=1`);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'image/png');
+    assert.match(r.headers.get('cache-control'), /max-age=86400/);
+    assert.deepEqual(r.buf, png);
+    const dl = await api.get(`/api/attachments/${id}`);
+    assert.match(dl.headers.get('content-disposition'), /^attachment/);
+    assert.equal((await api.del(`/api/attachments/${id}`)).status, 200);
+    assert.equal((await api.get(`/api/attachments/${id}`)).status, 404);
+  });
+});
+
+describe('Sicherung', () => {
+  test('Export enthält die Daten, Einspielen braucht das Passwort und stellt den Stand wieder her', async () => {
+    const keep = await newTask({ title: 'Bleibt nach dem Einspielen' });
+    const exp = await api.get('/api/backup/export');
+    assert.equal(exp.status, 200);
+    assert.ok(exp.buf.length > 200);
+    const gone = await newTask({ title: 'Kommt nach dem Export dazu' });
+    const form = (pw) => { const fd = new FormData(); if (pw !== undefined) fd.append('password', pw); fd.append('file', new Blob([exp.buf], { type: 'application/octet-stream' }), 'sicherung.zip'); return fd; };
+    assert.equal((await api.post('/api/backup/import', form('falsches-passwort-x'))).status, 403);
+    assert.equal((await api.post('/api/backup/import', form())).status, 403);
+    const ok = await api.post('/api/backup/import', form(TEST_PASSWORD));
+    assert.equal(ok.status, 200, JSON.stringify(ok.json));
+    assert.equal((await api.get(`/api/cards/${keep.id}`)).status, 200);
+    assert.equal((await api.get(`/api/cards/${gone.id}`)).status, 404);
+    // Die Zugänge bleiben beim Einspielen erhalten
+    assert.equal((await client(app.base).login()).status, 200);
+  });
+  test('Kaputte Datei wird abgelehnt und lässt die Daten unberührt', async () => {
+    const fd = new FormData();
+    fd.append('password', TEST_PASSWORD);
+    fd.append('file', new Blob([Buffer.from('das ist kein zip')], { type: 'application/octet-stream' }), 'kaputt.zip');
+    const before = (await api.get('/api/cards')).json.length;
+    const r = await api.post('/api/backup/import', fd);
+    assert.ok(r.status >= 400 && r.status < 500, `Status ${r.status}`);
+    assert.equal((await api.get('/api/cards')).json.length, before);
+  });
+});
+
+describe('Excel-Export', () => {
+  test('Aufgabenliste lässt sich als Excel-Datei laden', async () => {
+    const r = await api.get('/api/export/tasks.xlsx');
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /spreadsheetml/);
+    assert.equal(r.buf.subarray(0, 2).toString(), 'PK');
+  });
+});
+
+describe('Sperre bei vielen Fehlversuchen', () => {
+  test('Nach fünf Fehlversuchen wird gesperrt, auch das richtige Passwort kommt dann nicht durch', async () => {
+    // eigener Server-Prozess auf derselben Datenbank, damit die Sperre die anderen Tests nicht trifft
+    const other = await startApp({ db: app.db });
+    try {
+      const c = client(other.base);
+      for (let i = 0; i < 5; i++) assert.equal((await c.login(TEST_USER, `falsch-nummer-${i}-xxxx`)).status, 401);
+      const locked = await c.login(TEST_USER, TEST_PASSWORD);
+      assert.equal(locked.status, 429);
+      assert.ok(locked.headers.get('retry-after'));
+    } finally { await other.stop(); }
+  });
+});

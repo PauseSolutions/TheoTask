@@ -81,3 +81,7 @@ verknüpft mit Personen (`card_people`), Tags, Anhängen, Kommentaren und automa
 ## Lizenz
 
 Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Der Code ist nur einsehbar, niemand darf ihn nutzen, kopieren oder ändern.
+
+## Tests
+
+Vor jedem Deploy muss `scripts/check.sh` grün sein (Syntax, Backend- und Frontend-Tests, Build). Die Backend-Tests starten einen echten Server mit einer Wegwerf-Datenbank und prüfen unter anderem Anmeldung, Sperre, CSRF-Schutz, Aufgaben, Schritte, Anhänge und die Sicherung. Voraussetzung ist ein erreichbarer PostgreSQL-Server, in dem der Datenbank-Benutzer Datenbanken anlegen darf. Auf dem Mac deployt man mit `scripts/deploy-mac.sh <Commit-Hash>`. Die Regeln stehen in `CLAUDE.md`.
