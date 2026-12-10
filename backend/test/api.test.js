@@ -256,3 +256,28 @@ describe('Sperre bei vielen Fehlversuchen', () => {
     } finally { await other.stop(); }
   });
 });
+
+describe('Zeitzone', () => {
+  // Mit zwei weit auseinander liegenden Zeitzonen unterscheidet sich "heute" von UTC garantiert in mindestens einer.
+  for (const tz of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+    test(`"Erledigt am" folgt der eingestellten Zeitzone (${tz}), nicht dem UTC-Datum`, async () => {
+      const other = await startApp({ db: app.db, env: { TZ: tz } });
+      try {
+        const c = client(other.base);
+        await c.login();
+        const t = (await c.post('/api/cards', { kind: 'task', title: `Zeitzone ${tz}` })).json;
+        const s = (await c.post(`/api/cards/${t.id}/subtasks`, { title: 'Einziger Schritt' })).json.subtasks[0];
+        const done = (await c.patch(`/api/subtasks/${s.id}`, { done: true })).json;
+        const expected = new Intl.DateTimeFormat('sv-SE', { timeZone: tz }).format(new Date());
+        assert.equal(String(done.done_on).slice(0, 10), expected);
+        assert.equal(String(done.subtasks[0].done_on).slice(0, 10), expected);
+      } finally { await other.stop(); }
+    });
+  }
+  test('Ohne Angabe gilt Europe/Berlin', async () => {
+    const out = await new Promise((resolve) => {
+      import('node:child_process').then(({ execFile }) => execFile(process.execPath, ['-e', "delete process.env.TZ; const m = await import('./src/db.js'); console.log(m.TIMEZONE); process.exit(0)", '--input-type=module'], { cwd: new URL('..', import.meta.url).pathname, env: { ...process.env, TZ: '' } }, (e, so) => resolve(so.trim())));
+    });
+    assert.equal(out, 'Europe/Berlin');
+  });
+});

@@ -40,6 +40,8 @@ COOKIE_SECURE=0 npm start                        # http://127.0.0.1:3000
 
 `COOKIE_SECURE=0` nur lokal ohne HTTPS. Auf dem Server immer `1` (Standard).
 
+**Zeitzone:** Standard ist `Europe/Berlin` (Server und Datenbank-Sitzung), damit "heute" und "erledigt am" überall dasselbe Datum zeigen, auch wenn der Server oder Container auf UTC läuft. Änderbar mit der Umgebungsvariable `TZ` (z. B. `TZ=Europe/Vienna`).
+
 **Auf dem Mac dauerhaft laufen lassen** (startet beim Anmelden, startet sich bei Fehlern neu):
 
 ```bash

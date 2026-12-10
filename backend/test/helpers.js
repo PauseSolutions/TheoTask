@@ -51,7 +51,7 @@ function cli(dbUrl, args) {
 }
 
 // Startet den Server gegen eine (neue oder gegebene) Datenbank. stop() beendet ihn und löscht die Wegwerf-Daten.
-export async function startApp({ db } = {}) {
+export async function startApp({ db, env = {} } = {}) {
   const own = !db;
   const database = db || await createDatabase();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'theotask-test-'));
@@ -59,7 +59,7 @@ export async function startApp({ db } = {}) {
   const port = await freePort();
   const child = spawn(process.execPath, ['src/index.js'], {
     cwd: ROOT,
-    env: { ...process.env, DATABASE_URL: database.url, PORT: String(port), HOST: '127.0.0.1', COOKIE_SECURE: '0', UPLOAD_DIR: path.join(tmp, 'uploads'), BACKUP_DIR: path.join(tmp, 'backups') },
+    env: { ...process.env, DATABASE_URL: database.url, PORT: String(port), HOST: '127.0.0.1', COOKIE_SECURE: '0', UPLOAD_DIR: path.join(tmp, 'uploads'), BACKUP_DIR: path.join(tmp, 'backups'), ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';

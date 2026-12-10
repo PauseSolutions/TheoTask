@@ -3,12 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Zeitzone der Versammlung. Sie gilt für den Server-Prozess UND für die Datenbank-Sitzung, damit "heute" (z. B. "erledigt am")
+// überall dasselbe Datum ist, egal ob der Server oder der Container auf UTC läuft. Änderbar mit der Umgebungsvariable TZ.
+export const TIMEZONE = (process.env.TZ ||= 'Europe/Berlin');
+
 pg.types.setTypeParser(1082, (v) => v); // DATE als 'YYYY-MM-DD'-Text, ohne Zeitzonenfalle
 pg.types.setTypeParser(20, (v) => Number(v)); // BIGINT
 
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL || 'postgres://theotask@127.0.0.1:5432/theotask',
   max: 10,
+  options: `-c timezone=${TIMEZONE}`, // CURRENT_DATE und now() in der Zeitzone der Versammlung
 });
 export const q = (text, params) => pool.query(text, params).then((r) => r.rows);
 
