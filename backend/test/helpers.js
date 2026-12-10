@@ -30,7 +30,10 @@ export async function createDatabase() {
     await admin.connect();
     await admin.query(`CREATE DATABASE "${name}"`);
   } catch (e) {
-    throw new Error(`Test-Datenbank kann nicht angelegt werden (${e.message}). Der Datenbank-Benutzer braucht das Recht CREATEDB, siehe CLAUDE.md.`);
+    const hint = /ECONNREFUSED|ENOTFOUND|timeout/i.test(e.message)
+      ? 'Der PostgreSQL-Server ist nicht erreichbar. Lokal starten mit scripts/dev-db.sh start, oder DATABASE_URL setzen.'
+      : 'Der Datenbank-Benutzer braucht das Recht CREATEDB (ALTER ROLE <name> CREATEDB), siehe CLAUDE.md.';
+    throw new Error(`Test-Datenbank kann nicht angelegt werden: ${e.message}. ${hint}`);
   } finally { await admin.end().catch(() => {}); }
   const u = new URL(adminUrl());
   u.pathname = `/${name}`;
@@ -87,7 +90,7 @@ export function client(base) {
   async function call(method, url, body, { headers = {}, noCsrf = false } = {}) {
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     const h = { ...(noCsrf ? {} : { 'X-Requested-With': 'theotask' }), ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...headers };
-    const r = await fetch(base + url, { method, headers: h, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body) });
+    const r = await fetch(base + url, { method, headers: h, body: body === undefined ? undefined : isForm || (typeof body === 'string' && headers['Content-Type']) ? body : JSON.stringify(body) });
     const sc = r.headers.get('set-cookie');
     if (sc) cookie = sc.split(';')[0];
     const buf = Buffer.from(await r.arrayBuffer());

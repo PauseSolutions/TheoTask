@@ -423,3 +423,6 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .pchip small{position:absolute;right:-4px;top:-8px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ECEBE6;color:#3D434B;border:1.5px solid #F4F3EF;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
 .pchip.on small{background:#fff;color:#0B5258;border-color:#0E6B73}
 .pchip small.due{background:#E08A2E;color:#fff;border-color:#F4F3EF}.pchip.on small.due{border-color:#0E6B73}
+
+/* Handy: der Stand-Knopf („Offen“) war mit 28 px zu klein zum Treffen */
+@media (max-width:900px){.sbtn{min-height:36px;padding:0 14px}}

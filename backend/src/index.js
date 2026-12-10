@@ -84,6 +84,9 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+// Ids in der Adresse: nur echte positive Ganzzahlen im Bereich der Datenbank (int4), sonst gleich "nicht gefunden" statt Serverfehler
+app.param('id', (req, res, next, v) => (/^[1-9]\d{0,9}$/.test(v) && Number(v) <= 2147483647 ? next() : res.status(404).json({ error: 'Nicht gefunden.' })));
+
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const bad = (res, msg = 'Ungültige Eingabe.') => res.status(400).json({ error: msg });
 

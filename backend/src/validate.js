@@ -1,6 +1,12 @@
 // Gemeinsame Prüfungen für Eingaben (API und Backup-Import)
 export const isId = (v) => Number.isInteger(v) && v > 0 && v < 2 ** 31;
-export const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+// Echtes Kalenderdatum: 2026-02-31 ist ungültig (die Datenbank würde es sonst mit einem Serverfehler ablehnen)
+export const isDate = (v) => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return y >= 1900 && y <= 2200 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+};
 export const text = (max) => (v) => (typeof v === 'string' && v.length <= max ? v : undefined);
 export const oneOf = (...opts) => (v) => (opts.includes(v) ? v : undefined);
 export const nullable = (fn) => (v) => (v === null ? null : fn(v));

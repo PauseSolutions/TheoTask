@@ -149,3 +149,9 @@ CREATE TABLE IF NOT EXISTS sessions (
   last_ip text
 );
 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
+
+-- Indizes für die Listen: jede Karte zählt Anhänge, Kommentare und Schritte, jede Person ihre Aufgaben
+CREATE INDEX IF NOT EXISTS attachments_card_idx ON attachments(card_id);
+CREATE INDEX IF NOT EXISTS comments_card_idx ON comments(card_id, kind);
+CREATE INDEX IF NOT EXISTS card_people_person_idx ON card_people(person_id);
+CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions(expires_at);

@@ -30,6 +30,11 @@ describe('Eingabeprüfung', () => {
     assert.equal(isDate('2026-12-10'), true);
     assert.equal(isDate('10.12.2026'), false);
     assert.equal(isDate('2026-13-45'), false);
+    assert.equal(isDate('2026-02-31'), false, 'den 31. Februar gibt es nicht');
+    assert.equal(isDate('2026-04-31'), false);
+    assert.equal(isDate('2024-02-29'), true, 'Schaltjahr');
+    assert.equal(isDate('2026-02-29'), false);
+    assert.equal(isDate('0001-01-01'), false);
     assert.equal(isId(5), true);
     assert.equal(isId(0), false);
     assert.equal(isId('5'), false);

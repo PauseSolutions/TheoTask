@@ -116,6 +116,31 @@ describe('Aufgaben', () => {
   });
 });
 
+describe('Robustheit gegen seltsame Eingaben', () => {
+  test('Ungültige Ids in der Adresse ergeben 404, nie einen Serverfehler', async () => {
+    for (const id of ['abc', '-1', '0', '1.5', '99999999999', '2147483648', '1e3']) {
+      for (const [m, u, b] of [['GET', `/api/cards/${id}`], ['PATCH', `/api/cards/${id}`, { title: 'x' }], ['DELETE', `/api/cards/${id}`], ['PATCH', `/api/people/${id}`, { name: 'x' }], ['PATCH', `/api/subtasks/${id}`, { done: true }], ['GET', `/api/attachments/${id}`], ['DELETE', `/api/projects/${id}`]]) {
+        const r = await api.call(m, u, b);
+        assert.ok(r.status === 404 || r.status === 400, `${m} ${u} -> ${r.status}`);
+      }
+    }
+  });
+  test('Ein Datum, das es nicht gibt, wird abgelehnt statt abzustürzen', async () => {
+    assert.equal((await api.post('/api/cards', { kind: 'task', title: 'x', due_date: '2026-02-31' })).status, 400);
+    const t = await newTask();
+    assert.equal((await api.patch(`/api/cards/${t.id}`, { due_date: '2026-04-31' })).status, 400);
+  });
+  test('Verweise auf nicht vorhandene Personen, Projekte oder Etiketten werden abgelehnt', async () => {
+    for (const extra of [{ person_ids: [99999999] }, { project_id: 99999999 }, { tag_ids: [99999999] }]) {
+      assert.equal((await api.post('/api/cards', { kind: 'task', title: 'x', ...extra })).status, 400, JSON.stringify(extra));
+    }
+  });
+  test('Kaputtes JSON ergibt 400', async () => {
+    const r = await api.call('POST', '/api/cards', '{kaputt', { headers: { 'Content-Type': 'application/json' } });
+    assert.ok(r.status === 400, `Status ${r.status}`);
+  });
+});
+
 describe('Schritte', () => {
   test('Reihenfolge erzwungen, letzter Schritt schließt die Aufgabe, Wiederöffnen öffnet sie', async () => {
     const a = await newPerson('Schritt-Anna'); const b = await newPerson('Schritt-Bernd');
