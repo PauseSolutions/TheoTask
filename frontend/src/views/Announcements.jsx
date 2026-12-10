@@ -4,7 +4,7 @@ import { api } from '../api.js';
 import { useApp, Chip, Who, FilesChip, SectionTitle, Empty, ListSearch } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
-import { cardMatches, WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, WEEKDAY_NAMES } from '../util.js';
+import { cardMatches, WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, endOfWeek, WEEKDAY_NAMES } from '../util.js';
 import { buildMail, copyMail } from '../mail.js';
 import CloseX from '../CloseX.jsx';
 import Entry from '../Entry.jsx';
@@ -12,7 +12,11 @@ import Entry from '../Entry.jsx';
 // Kommt selten vor, deshalb nur auf Knopfdruck: Bekanntmachungen ankreuzen, Text kopieren, archivieren
 function MailDialog({ open, onClose }) {
   const { template, reload, toast, setView, meeting_day: md } = useApp();
-  const [sel, setSel] = useState(() => open.map((c) => c.id));
+  // Vorausgewählt ist, was diese Woche dran ist (auch Überfälliges). Spätere Bekanntmachungen kommen nur auf Wunsch in den Text.
+  const weekEnd = endOfWeek();
+  const thisWeek = open.filter((c) => c.announce_date && c.announce_date <= weekEnd);
+  const later = open.filter((c) => !c.announce_date || c.announce_date > weekEnd);
+  const [sel, setSel] = useState(() => thisWeek.map((c) => c.id));
   const [msg, setMsg] = useState('');
   const selected = open.filter((c) => sel.includes(c.id));
   const mail = template ? buildMail(template, [...selected].sort((a, b) => (a.announce_date || '9999').localeCompare(b.announce_date || '9999'))) : { html: '', text: '' };
@@ -44,17 +48,23 @@ function MailDialog({ open, onClose }) {
           <div className="row" style={{ alignItems: 'flex-start', gap: 20 }}>
             <div className="col" style={{ flex: '1 1 300px', minWidth: 0, gap: 8 }}>
               <div className="row" style={{ gap: 8 }}>
+                <button type="button" className="ib txt" onClick={() => setSel(thisWeek.map((c) => c.id))}>Diese Woche</button>
                 <button type="button" className="ib txt" onClick={() => setSel(open.map((c) => c.id))}>Alle</button>
                 <button type="button" className="ib txt" onClick={() => setSel([])}>Keine</button>
               </div>
-              {open.map((c) => (
-                <label key={c.id} className="row" style={{ gap: 12, flexWrap: 'nowrap', padding: '10px 12px', border: '1px solid #E3E1DA', borderRadius: 12, cursor: 'pointer', background: sel.includes(c.id) ? '#E1F0F1' : '#fff' }}>
-                  <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73', flex: 'none' }} />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{c.title}</span>
-                    <span className="muted small">{c.announce_date ? `Ansage ${fmt(c.announce_date)}` : 'Ansage offen'}</span>
-                  </span>
-                </label>
+              {[['Diese Woche und Überfälliges', thisWeek], ['Später, kommt nicht in den Text', later]].map(([label, list]) => list.length > 0 && (
+                <div key={label} className="col" style={{ gap: 8 }}>
+                  <div className="lbl" style={{ margin: '6px 2px 0' }}>{label} · {list.length}</div>
+              {list.map((c) => (
+                    <label key={c.id} className="row" style={{ gap: 12, flexWrap: 'nowrap', padding: '10px 12px', border: '1px solid #E3E1DA', borderRadius: 12, cursor: 'pointer', background: sel.includes(c.id) ? '#E1F0F1' : '#fff' }}>
+                      <input type="checkbox" checked={sel.includes(c.id)} onChange={() => toggle(c.id)} style={{ width: 20, height: 20, accentColor: '#0E6B73', flex: 'none' }} />
+                      <span style={{ minWidth: 0 }}>
+                        <span style={{ display: 'block', fontSize: 15, fontWeight: 600, lineHeight: 1.35 }}>{c.title}</span>
+                        <span className="muted small">{c.announce_date ? `Ansage ${fmt(c.announce_date)}` : 'Ansage offen'}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
               ))}
             </div>
             <div className="col" style={{ flex: '1.2 1 320px', minWidth: 0, gap: 10 }}>
