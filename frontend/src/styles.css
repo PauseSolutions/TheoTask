@@ -339,7 +339,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
   .pop:not(.usermenu .pop){position:fixed;left:8px;right:8px;top:auto !important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 90px - env(safe-area-inset-top));overflow-y:auto;transform:none !important;z-index:70;box-shadow:0 -8px 40px rgba(0,0,0,.28)}
   .entry-foot{padding-left:0}
   .entry-push{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
-  .entry-push > span{grid-column:1/-1}
+  .entry-push > span:first-child{grid-column:1/-1}
   .entry-push .tab{width:100%;min-height:44px;padding:0 4px;justify-content:center;white-space:normal;line-height:1.15;text-align:center;font-size:14px}
   .entry-push .popwrap{display:flex}
   .entry-push .popwrap > .ib{width:100%;min-height:44px}
@@ -430,3 +430,40 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 /* Heute am Handy: die vier Kacheln immer als 2 x 2, Wörter nicht mitten im Wort trennen */
 .tile-l{hyphens:manual;overflow-wrap:break-word}
 @media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Heute am Handy: ruhiger und kompakter =====
+   Kleiner Kopf, vier schmale Kacheln in einer Reihe (Zahl über kurzem Namen), die Woche als Streifen mit sieben Tagen */
+.l-short{display:none}
+@media (max-width:900px){
+  .hero{padding:18px 20px;border-radius:20px}
+  .hero svg{width:150px !important;height:150px !important;right:-24px !important;top:-30px !important}
+  .hero h2{font-size:24px !important;margin-top:2px !important}
+  .hero p{margin-top:6px !important;font-size:15px !important}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .tile{align-items:center;text-align:center;padding:10px 4px 9px;border-radius:16px;gap:0}
+  .tile-ic,.tile-s{display:none}
+  .tile-n{font-size:26px}
+  .tile-l{font-size:12px;margin-top:3px;line-height:1.15}
+  .l-full{display:none}.l-short{display:inline}
+  .wkweek{display:grid !important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px !important}
+  .wkweek .wkrow{flex-direction:column;gap:4px;padding:6px 2px;min-height:0;align-items:center;position:relative}
+  .wkweek .wkrow .wkdate{width:100%;height:auto;min-height:40px;background:transparent}
+  .wkweek .wkrow > span:nth-child(2){display:none}
+  .wkweek .wkrow > .chip{position:absolute;right:2px;top:-9px;min-height:18px !important;min-width:18px;padding:0 5px !important;font-size:11px;border:2px solid #fff;justify-content:center}
+  aside[aria-label="Diese Woche"] .muted.small{display:none}
+}
+@media (max-width:900px){
+  /* Titel und Untertitel stehen schon in der Kopfleiste, auf dem Handy nicht doppelt */
+  .main > header{display:none}
+}
+
+/* Verschieben-Tasten und "Termin setzen" am Handy: immer eine Zeile, mit dem Finger seitlich wischen */
+@media (max-width:900px){
+  .entry-push,.entry-foot > .row{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;gap:8px;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:2px}
+  .entry-push::-webkit-scrollbar,.entry-foot > .row::-webkit-scrollbar{display:none}
+  .entry-push > *,.entry-foot > .row > *{flex:none}
+  .entry-push > span:first-child{grid-column:auto}
+  .entry-push .tab,.entry-foot .tab{width:auto;white-space:nowrap;padding:0 16px;min-height:44px}
+  .entry-push .popwrap{display:inline-flex}
+  .entry-push .popwrap > .ib{width:auto;min-width:48px}
+}

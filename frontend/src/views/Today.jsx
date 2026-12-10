@@ -12,12 +12,12 @@ const dayInfo = (iso) => { const d = new Date(iso + 'T12:00:00'); return { wd: D
 
 // Einträge auf Heute sind dieselben wie überall (Entry), in Gruppenkarten ohne eigenen Rahmen
 
-function Tile({ icon, tone, count, label, sub, on, hot, onClick }) {
+function Tile({ icon, tone, count, label, short, sub, on, hot, onClick }) {
   return (
     <button type="button" className={`tile ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
       <span className="tile-ic" style={{ background: tone[0], color: tone[1] }}><Icon n={icon} size={22} /></span>
       <span className="tile-n" style={{ color: hot && count > 0 ? '#8A4200' : '#1C1F23' }}>{count}</span>
-      <span className="tile-l">{label}</span>
+      <span className="tile-l"><span className="l-full">{label}</span><span className="l-short">{short || label}</span></span>
       <span className="tile-s">{sub}</span>
     </button>
   );
@@ -48,10 +48,10 @@ export default function Today() {
   const need = mineNow.length + follow.length + annSoon.length;
 
   const tabs = [
-    { k: 'mine', icon: 'tasks', tone: mineNow.length ? WARN : TEAL, label: 'Für mich', sub: 'was du selbst erledigst', items: mineNow, hot: true },
-    { k: 'follow', icon: 'clock', tone: follow.length ? WARN : TEAL, label: 'Nachfassen', sub: 'bei anderen nachhaken', items: follow, hot: true },
-    { k: 'ann', icon: 'megaphone', tone: BLUE, label: 'Bekanntmachungen', sub: 'in den nächsten Tagen', items: annSoon },
-    { k: 'wait', icon: 'repeat', tone: PALETTE[4], label: 'Wartet auf Antwort', sub: 'nachgefragt', items: waiting },
+    { k: 'mine', icon: 'tasks', tone: mineNow.length ? WARN : TEAL, label: 'Für mich', short: 'Für mich', sub: 'was du selbst erledigst', items: mineNow, hot: true },
+    { k: 'follow', icon: 'clock', tone: follow.length ? WARN : TEAL, label: 'Nachfassen', short: 'Nachfassen', sub: 'bei anderen nachhaken', items: follow, hot: true },
+    { k: 'ann', icon: 'megaphone', tone: BLUE, label: 'Bekanntmachungen', short: 'Ansagen', sub: 'in den nächsten Tagen', items: annSoon },
+    { k: 'wait', icon: 'repeat', tone: PALETTE[4], label: 'Wartet auf Antwort', short: 'Wartet', sub: 'nachgefragt', items: waiting },
   ];
   const active = tabs.find((x) => x.k === (tab || (tabs.find((x2) => x2.items.length) || tabs[0]).k));
 
@@ -133,7 +133,7 @@ export default function Today() {
         <div className="col" style={{ flex: '2 1 520px', minWidth: 0, gap: 16 }}>
           <div className="tiles">
             {tabs.map((x) => (
-              <Tile key={x.k} icon={x.icon} tone={x.tone} count={x.total ?? x.items.length} label={x.label} sub={x.sub} hot={x.hot} on={active.k === x.k} onClick={() => setTab(x.k)} />
+              <Tile key={x.k} icon={x.icon} tone={x.tone} count={x.total ?? x.items.length} label={x.label} short={x.short} sub={x.sub} hot={x.hot} on={active.k === x.k} onClick={() => setTab(x.k)} />
             ))}
           </div>
           <div className="col" style={{ gap: 12 }}>
@@ -175,7 +175,7 @@ export default function Today() {
               <span style={{ fontWeight: 700 }}>{overdue.length} überfällig</span>
             </button>
           )}
-          <div className="col" style={{ gap: 6 }}>
+          <div className="col wkweek" style={{ gap: 6 }}>
             {week.map((d) => (
               <button key={d.iso} type="button" className={`wkrow ${day === d.n ? 'on' : ''}`} aria-pressed={day === d.n} onClick={() => setDay(d.n)}>
                 <span className="wkdate" style={d.n === 0 ? { background: '#0E6B73', color: '#fff' } : undefined}><span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1 }}>{d.wd}</span><span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.1 }}>{d.dn}</span></span>
