@@ -7,6 +7,8 @@ ROOT="${THEOTASK_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$ROOT"
 SHA="${1:?Bitte den vollen Commit-Hash angeben}"
 PORT="${PORT:-3000}"
+# Auf dem Mac liegt die Datenbank lokal ohne Benutzer. Dieselbe Adresse nutzen die Tests (sie legen darin Wegwerf-Datenbanken an).
+export DATABASE_URL="${DATABASE_URL:-postgres://localhost/theotask}"
 OLD="$(git rev-parse HEAD)"
 
 echo "==> Zusammenführen: $OLD -> $SHA"
@@ -23,7 +25,7 @@ echo "==> Server neu starten"
 PID="$(lsof -tiTCP:"$PORT" -sTCP:LISTEN || true)"
 [ -n "$PID" ] && kill "$PID" && sleep 1
 cd backend
-DATABASE_URL="${DATABASE_URL:-postgres://localhost/theotask}" COOKIE_SECURE="${COOKIE_SECURE:-0}" HOST="${HOST:-0.0.0.0}" PORT="$PORT" nohup node src/index.js > /tmp/theotask-mac.log 2>&1 &
+COOKIE_SECURE="${COOKIE_SECURE:-0}" HOST="${HOST:-0.0.0.0}" PORT="$PORT" nohup node src/index.js > /tmp/theotask-mac.log 2>&1 &
 sleep 3
 if curl -fsS -m 5 "http://127.0.0.1:$PORT/api/auth/status" >/dev/null; then
   echo "Server läuft auf Port $PORT, Stand: $(git -C "$ROOT" log --oneline -1)"
