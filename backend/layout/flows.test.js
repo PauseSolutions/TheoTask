@@ -274,7 +274,7 @@ describe('Projekt-Kalender und lange Terminlisten', () => {
     await page.locator('.pd-add button:has-text("Kalender")').click();
     await page.waitForSelector('.mc-grid');
     assert.match(await page.evaluate(() => location.hash), new RegExp(`#/kalender/${mine.id}`));
-    assert.ok(await page.locator('.mc-filter:has-text("Eigenes Kalender-Projekt")').count(), 'Filterhinweis fehlt');
+    assert.equal(await page.locator('.mc-projects .tab.tabon').innerText(), 'Eigenes Kalender-Projekt', 'Projekt ist nicht gewählt');
     const pills = await page.locator('.mc-pill').allInnerTexts();
     assert.ok(pills.some((t) => t.includes('Eigener Projekttermin')), `Projekttermin fehlt: ${pills}`);
     assert.ok(pills.some((t) => t.includes('Eigenes Kalender-Projekt')), 'Zeitraum fehlt');
@@ -285,10 +285,33 @@ describe('Projekt-Kalender und lange Terminlisten', () => {
     assert.ok(await page.locator('.dialog :text("Eigenes Kalender-Projekt")').count(), 'Neuer Termin ist nicht dem Projekt zugeordnet');
     await page.keyboard.press('Escape');
     const before = await page.locator('.mc-grid .mc-cell[data-date="'+addDays(0)+'"]').getAttribute('data-date') && await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-pill, .mc-cell[data-date="${addDays(0)}"] .mc-more`).count();
-    await page.locator('.mc-filter button:has-text("Alle anzeigen")').click();
-    await page.waitForFunction(() => !document.querySelector('.mc-filter'));
+    await page.locator('.mc-projects button:has-text("Alles")').click();
+    await page.waitForFunction(() => document.querySelector('.mc-projects .tab.tabon')?.textContent.trim() === 'Alles');
     const after = await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-pill, .mc-cell[data-date="${addDays(0)}"] .mc-more`).count();
     assert.ok(after > before, `Ohne Filter steht nicht mehr im Kalender (${before} -> ${after})`);
+  });
+  test('Im Kalender zwischen einzelnen Projekten und „Alles“ hin und her wechseln', async () => {
+    const a = (await api.post('/api/projects', { name: 'Wechsel-Projekt A' })).json;
+    const b = (await api.post('/api/projects', { name: 'Wechsel-Projekt B' })).json;
+    await api.post('/api/cards', { kind: 'event', title: 'Nur-in-A-Termin', event_date: addDays(0), project_id: a.id });
+    await api.post('/api/cards', { kind: 'event', title: 'Nur-in-B-Termin', event_date: addDays(0), project_id: b.id });
+    await goto('kalender', '.mc-grid');
+    const pillsOf = async () => (await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-pill`).allInnerTexts()).join('|') + '|' + (await page.locator('.mc-day').innerText());
+    const chip = (n) => page.locator(`.mc-projects button:has-text("${n}")`).first();
+    await chip('Wechsel-Projekt A').click();
+    await page.waitForFunction(() => /#\/kalender\/\d+/.test(location.hash));
+    let t = await pillsOf(); assert.ok(t.includes('Nur-in-A') && !t.includes('Nur-in-B'), `A: ${t}`);
+    await chip('Wechsel-Projekt B').click();
+    await page.waitForFunction((n) => document.querySelector('.mc-projects .tab.tabon')?.textContent.includes(n), 'Wechsel-Projekt B');
+    t = await pillsOf(); assert.ok(t.includes('Nur-in-B') && !t.includes('Nur-in-A'), `B: ${t}`);
+    await chip('Alles').click();
+    await page.waitForFunction(() => !/#\/kalender\/\d+/.test(location.hash));
+    await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-num`).click();
+    t = await page.locator('.mc-day').innerText(); assert.ok(t.includes('Nur-in-A') && t.includes('Nur-in-B'), `Alles: ${t}`);
+    await chip('Wechsel-Projekt A').click();
+    await page.waitForFunction((n) => document.querySelector('.mc-projects .tab.tabon')?.textContent.includes(n), 'Wechsel-Projekt A');
+    await page.goBack();
+    await page.waitForFunction(() => !/#\/kalender\/\d+/.test(location.hash));
   });
   test('Die Projektseite zeigt höchstens 5 Termine, der Link führt zur Liste mit allen', async () => {
     const pr = (await api.post('/api/projects', { name: 'Viele Termine' })).json;
@@ -323,6 +346,101 @@ describe('Heute: Aufgaben ohne Datum', () => {
     assert.ok(await page.locator('main :text("Ohne-Datum-Test 7"), .main :text("Ohne-Datum-Test 7")').count(), 'Aufgabe fehlt in der Liste');
     assert.equal(await page.locator('.main :text("Mit-Datum-Test")').count(), 0);
     await page.evaluate(() => localStorage.clear());
+  });
+});
+
+describe('Datumsfenster sind überall heil', () => {
+  // Der Kalender im Auswahlfenster darf nicht verzerrt sein: Pfeile klein, Monatsname in einer Zeile, Fenster im Bild
+  const calOk = async (where, w) => {
+    await page.waitForSelector('.cal .cal-head', { timeout: 5000 }).catch(async () => { throw new Error(`${where} (${w}px): kein Kalender im Auswahlfenster. Sichtbar (${await page.locator(".pop").count()} Fenster): ${(await page.locator(".pop").last().innerText().catch(() => "–")).replace(/\n/g, " / ").slice(0, 300)}`); });
+    const r = await page.evaluate(() => {
+      const head = document.querySelector('.cal .cal-head');
+      const btns = [...head.querySelectorAll('button')].map((b) => b.getBoundingClientRect().width);
+      const title = head.querySelector('.cal-title')?.getBoundingClientRect();
+      const grid = document.querySelector('.cal .cal-grid')?.getBoundingClientRect();
+      const box = (document.querySelector('.pop') || document.querySelector('.datef') || document.querySelector('.cal')).getBoundingClientRect();
+      const main = document.querySelector('.main')?.getBoundingClientRect();
+      return { btns, titleH: title?.height, gridW: grid?.width, top: box.top, bottom: innerHeight - box.bottom, left: box.left - (main ? Math.min(main.left, 0) : 0), right: innerWidth - box.right, mainLeft: main?.left, boxLeft: box.left };
+    });
+    assert.ok(r.btns.length >= 2 && r.btns.every((x) => x <= 64), `${where} (${w}px): Pfeile verzerrt ${JSON.stringify(r.btns)}`);
+    assert.ok(r.titleH <= 26, `${where} (${w}px): Monatsname bricht um (${r.titleH}px hoch)`);
+    assert.ok(r.gridW > 180, `${where} (${w}px): Kalender zu schmal (${r.gridW}px)`);
+    assert.ok(r.top >= -1, `${where} (${w}px): ragt oben aus dem Bild (${Math.round(r.top)}px)`);
+    assert.ok(r.right >= -1, `${where} (${w}px): ragt rechts aus dem Bild`);
+    assert.ok(w <= 900 || r.boxLeft >= r.mainLeft - 1, `${where} (${w}px): liegt unter der Seitenleiste`);
+  };
+  const openCal = async (triggerSel) => {
+    // Gleich nach dem Laden kann die Seite noch einmal neu aufbauen: bei Bedarf bis zu dreimal öffnen
+    for (let i = 0; i < 3; i++) {
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.locator(triggerSel).first().click();
+      await page.waitForSelector('.pop, .dialog');
+      const more = page.locator('.pop button:has-text("Datum wählen")');
+      if (await more.first().waitFor({ timeout: 2000 }).then(() => true, () => false)) await more.first().click();
+      if (await page.locator('.cal .cal-head').first().waitFor({ timeout: 1500 }).then(() => true, () => false)) return;
+      await page.keyboard.press('Escape');
+    }
+  };
+  const spots = [
+    ['Projekt anlegen: Beginn', 'projekte', '.gcard', 'form.addbar button[aria-label="Beginn (optional)"]'],
+    ['Projekt anlegen: Ende', 'projekte', '.gcard', 'form.addbar button[aria-label="Ende (optional)"]'],
+    ['Projektkarte: Beginn', 'projekte', '.gcard', 'CARD Beginn'],
+    ['Projektkarte: Ende', 'projekte', '.gcard', 'CARD Ende'],
+    ['Aufgabe verschieben', 'heute', '.entry, article', '.entry button[aria-label="Anderes Datum wählen"], article button[aria-label="Anderes Datum wählen"]'],
+  ];
+  for (const w of [1280, 390, 320]) {
+    test(`Auswahlfenster mit Kalender bei ${w}px`, async () => {
+      await page.setViewportSize({ width: w, height: 900 });
+      await api.post('/api/projects', { name: `Datums-Projekt ${w}`, start_date: addDays(1), end_date: addDays(9) });
+      await api.post('/api/cards', { kind: 'task', title: `Datums-Aufgabe ${w}`, due_date: addDays(-1) });
+      for (const [name, view, wait, trig] of spots) {
+        await goto(view, wait);
+        const sel = trig.startsWith('CARD ') ? `.gcard:has(input[aria-label="Name von Datums-Projekt ${w}"]) .pcard-dates button[aria-label="${trig.slice(5)}"]` : trig;
+        await page.locator(sel).first().scrollIntoViewIfNeeded();
+        await openCal(sel);
+        await calOk(name, w);
+        await page.keyboard.press('Escape');
+      }
+      // Projektseite
+      const pid = await page.evaluate(async () => (await (await fetch('/api/bootstrap')).json()).projects[0].id);
+      for (const label of ['Beginn', 'Ende']) {
+        await goto(`projekt/${pid}`, '.pd');
+        await openCal(`.pd-head button[aria-label="${label}"]`);
+        await calOk(`Projektseite: ${label}`, w);
+        await page.keyboard.press('Escape');
+      }
+      // Neu erfassen: Termin, Datumsfeld mit Kalender
+      await goto('kalender', '.mc-grid');
+      await page.locator('.mc-day button:has-text("Termin an diesem Tag")').first().click();
+      await page.waitForSelector('.dialog .datef-main');
+      await page.locator('.dialog .datef-main').first().click();
+      await calOk('Neuer Termin: Beginn', w);
+      await page.keyboard.press('Escape');
+    });
+  }
+  test('Zurück auf Standardbreite', async () => { await page.setViewportSize({ width: 1280, height: 900 }); });
+});
+
+describe('Neue Aufgaben gehören standardmäßig mir', () => {
+  test('Aufgabe: die Person „Ich“ aus den Einstellungen ist vorausgewählt, auch nach dem Wechsel der Art; Entfernen bleibt möglich', async () => {
+    const me = (await api.post('/api/people', { name: 'Ich-Standardperson', role: 'Ältester' })).json;
+    assert.equal((await api.put('/api/me/person', { person_id: me.id })).status, 200);
+    await goto('aufgaben', '.main');
+    await page.keyboard.press('n');
+    await page.waitForSelector('.dialog');
+    const chips = async () => (await page.locator('.dialog').innerText());
+    assert.ok((await chips()).includes('Ich-Standardperson'), 'Ich fehlt bei neuer Aufgabe');
+    // Über Termin zurück zur Aufgabe: wieder ich
+    await page.locator('.dialog [role=tab][aria-label="Termin"]').click();
+    await page.locator('.dialog [role=tab][aria-label="Aufgabe"]').click();
+    assert.ok((await chips()).includes('Ich-Standardperson'), 'Ich fehlt nach dem Wechsel der Art');
+    // Speichern: Aufgabe gehört mir
+    await page.fill('input[aria-label="Titel"]', 'Standard-Ich-Test');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    const card = (await api.get('/api/cards')).json.find((c) => c.title === 'Standard-Ich-Test');
+    assert.deepEqual(card.person_ids, [me.id]);
+    await api.put('/api/me/person', { person_id: null });
   });
 });
 

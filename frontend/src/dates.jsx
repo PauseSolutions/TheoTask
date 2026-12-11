@@ -98,17 +98,32 @@ export function Popover({ trigger, children, align = 'right', up = false, wide =
   const [place, setPlace] = useState({ dx: 0, up: false });
   const ref = useRef(null);
   const popRef = useRef(null);
+  const dxRef = useRef(0);
   // Nach dem Öffnen prüfen, ob das Fenster aus dem Bild ragt (z. B. Knopf ganz links auf dem Handy): seitlich zurückschieben, bei Platzmangel unten nach oben aufklappen
   useLayoutEffect(() => {
-    if (!open || !popRef.current) { setPlace({ dx: 0, up: false }); return; }
-    const r = popRef.current.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    const M = 8, bar = vw <= 900 ? 84 : 0; // unten die Tableiste
-    let dx = 0;
-    if (r.left < M) dx = M - r.left; else if (r.right > vw - M) dx = vw - M - r.right;
-    const trig = ref.current?.getBoundingClientRect();
-    const flip = !up && r.bottom > vh - bar && !!trig && trig.top - 6 - r.height > M;
-    setPlace({ dx, up: flip });
+    if (!open || !popRef.current) { dxRef.current = 0; setPlace({ dx: 0, up: false }); return undefined; }
+    const measure = () => {
+      const el = popRef.current;
+      if (!el) return;
+      // Platz oben und unten vom Knopf aus rechnen, nicht von der aktuellen Lage: so stimmt es auch, wenn das Fenster wächst (Kalender aufklappen)
+      const r = el.getBoundingClientRect();
+      const trig = ref.current?.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      const M = 8, bar = vw <= 900 ? 84 : 0; // unten die Tableiste
+      let dx = 0;
+      const left = r.left - dxRef.current, right = r.right - dxRef.current;
+      if (left < M) dx = M - left; else if (right > vw - M) dx = vw - M - right;
+      const below = trig ? vh - bar - trig.bottom - 6 : Infinity;
+      const above = trig ? trig.top - 6 - M : 0;
+      const flip = !up && !!trig && r.height > below && r.height <= above;
+      dxRef.current = dx;
+      setPlace((o) => (o.dx === dx && o.up === flip ? o : { dx, up: flip }));
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(popRef.current);
+    return () => ro?.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, up]);
   useEffect(() => {
     if (!open) return undefined;

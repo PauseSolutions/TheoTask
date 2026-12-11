@@ -22,7 +22,7 @@ export default function NewModal({ initial, preset = null, onClose }) {
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   // preset: Vorbelegung von außen, z. B. { event_date } aus dem Kalender oder { project_id } aus einem Projekt
-  const [v, setV] = useState({ ...EMPTY, person_ids: me && initial !== 'event' ? [me.id] : [], ...(preset || {}) });
+  const [v, setV] = useState({ ...EMPTY, ...(preset || {}) });
   const [touched, setTouched] = useState(() => Object.fromEntries(Object.keys(preset || {}).map((k) => [k, true])));
   const [files, setFiles] = useState([]);
   const [steps, setSteps] = useState([]); // vorgemerkte Schritte, gelten nur für Aufgaben
@@ -36,7 +36,7 @@ export default function NewModal({ initial, preset = null, onClose }) {
   // Was in der Zeile erkannt wurde, gilt, solange man das Feld nicht selbst anfasst
   const eff = {
     ...v,
-    person_ids: type === 'info' ? [] : plain ? v.person_ids : (touched.person_ids ? v.person_ids : [...new Set([...parsed.personIds, ...v.person_ids])]),
+    person_ids: type === 'info' ? [] : plain ? v.person_ids : (touched.person_ids ? v.person_ids : [...new Set([...(me ? [me.id] : []), ...parsed.personIds, ...v.person_ids])]),
     project_id: type === 'task' ? (touched.project_id ? v.project_id : (parsed.projectId ?? v.project_id)) : (type === 'info' || type === 'event' || type === 'article') ? v.project_id : null,
     event_date: type === 'event' ? (v.event_date || today()) : null,
     event_end: type === 'event' ? v.event_end : null,

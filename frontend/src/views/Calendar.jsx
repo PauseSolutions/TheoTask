@@ -76,12 +76,13 @@ export default function Calendar() {
 
   return (
     <div className="mc-wrap">
-      {projectId && (
-        <div className="mc-filter" role="status">
-          <Icon n={project?.icon || 'briefcase'} size={18} />
-          <span>Nur Projekt <b>{project ? project.name : '(nicht mehr vorhanden)'}</b></span>
-          {project && <button type="button" className="link" onClick={() => setView('projekt', projectId)}>Zum Projekt</button>}
-          <button type="button" className="link" onClick={() => setView('kalender')}>Alle anzeigen</button>
+      {app.projects.some((x) => !x.archived) && (
+        <div className="mc-projects" role="group" aria-label="Projekt wählen">
+          <button type="button" className={`tab ${!projectId ? 'tabon' : ''}`} aria-pressed={!projectId} onClick={() => setView('kalender')}>Alles</button>
+          {app.projects.filter((x) => !x.archived || x.id === projectId).map((x) => (
+            <button key={x.id} type="button" className={`tab ${projectId === x.id ? 'tabon' : ''}`} aria-pressed={projectId === x.id} onClick={() => setView('kalender', projectId === x.id ? null : x.id)}><Icon n={x.icon || 'briefcase'} size={15} />{x.name}</button>
+          ))}
+          {project && <button type="button" className="link mc-toproj" onClick={() => setView('projekt', projectId)}>Zum Projekt<Icon n="arrowRight" size={16} /></button>}
         </div>
       )}
       <div className="mc-head">
