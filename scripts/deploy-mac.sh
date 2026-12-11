@@ -14,10 +14,16 @@ OLD="$(git rev-parse HEAD)"
 echo "==> Zusammenführen: $OLD -> $SHA"
 git merge --ff-only "$SHA"
 
+# Pakete angleichen (neue oder entfernte Abhängigkeiten), ohne die Lockfiles zu verändern
+echo "==> Pakete angleichen"
+for d in . backend frontend; do (cd "$d" && npm ci --no-audit --no-fund --silent); done
+
 if ! ./scripts/check.sh; then
   echo
   echo "PRÜFUNG ROT: es wird NICHT deployt. Zurück auf den alten Stand $OLD, der Server läuft unverändert weiter."
-  if ! git reset --keep "$OLD"; then
+  if git reset --keep "$OLD"; then
+    for d in . backend frontend; do (cd "$d" && npm ci --no-audit --no-fund --silent) || true; done # Pakete passend zum alten Stand
+  else
     echo "Zurücksetzen nicht möglich (lokale Änderungen im Weg). Der Stand liegt jetzt auf $SHA, der Server wurde aber NICHT neu gestartet und läuft mit dem alten Code weiter."
   fi
   exit 1
