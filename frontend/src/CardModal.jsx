@@ -10,7 +10,7 @@ import StepsEditor from './StepsEditor.jsx';
 import RichNote from './RichNote.jsx';
 import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
 
-const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Punkt für die Ältestenbesprechung'], article: ['book', 'Artikel'], info: ['folder', 'Info'] };
+const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Punkt für die Ältestenbesprechung'], article: ['book', 'Artikel'], info: ['folder', 'Info'], event: ['calendar', 'Termin'] };
 const FINISH = { task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' };
 
 export default function CardModal({ id, onClose }) {

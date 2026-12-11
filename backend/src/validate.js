@@ -20,6 +20,8 @@ export const CARD_FIELDS = {
   status: oneOf('offen', 'gefragt', 'erledigt'), // Offen, Nachgefragt, Done
   due_date: nullable(date),
   announce_date: nullable(date),
+  event_date: nullable(date),
+  event_end: nullable(date),
   mail_by: nullable(date),
   channel: oneOf('Ansage', 'E-Mail und Ansage', 'E-Mail'),
   ref: text(500),
@@ -31,6 +33,8 @@ export const CARD_FIELDS = {
   done_on: nullable(date),
   converted: bool,
 };
-export const KINDS = ['task', 'ann', 'agenda', 'article', 'info'];
+export const KINDS = ['task', 'ann', 'agenda', 'article', 'info', 'event'];
+// Ein Termin braucht einen Beginn, und das Ende liegt nicht davor
+export const eventError = (start, end) => (!start ? 'Ein Termin braucht ein Datum.' : end && end < start ? 'Das Ende liegt vor dem Beginn.' : null);
 export const RUBRIC_ICONS = ['list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'briefcase', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
 export const ROLES =['Ältester', 'DAG', 'Verkündiger'];

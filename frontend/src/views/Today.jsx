@@ -3,6 +3,7 @@ import { useApp, Chip, Who, personColor } from '../ctx.jsx';
 import WhoAmI from '../WhoAmI.jsx';
 import Entry from '../Entry.jsx';
 import { taskPeople, isHidden, HIDDEN_TITLE } from '../util.js';
+import { eventDays } from '../calendar.js';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
@@ -71,6 +72,7 @@ export default function Today() {
   const week = Array.from({ length: 7 }, (_, n) => {
     const iso = addDays(t, n);
     const items = [
+      ...cards.filter((c) => c.kind === 'event' && eventDays(c).includes(iso)).map((c) => ({ c, icon: 'calendar', text: c.title })),
       ...tasks.filter((c) => c.due_date === iso).map((c) => ({ c, icon: 'clock', text: isHidden(c, discreet) ? HIDDEN_TITLE : c.title })),
       ...annOpen.filter((c) => c.announce_date === iso).map((c) => ({ c, icon: 'megaphone', text: c.title })),
     ];
@@ -168,7 +170,7 @@ export default function Today() {
         </div>
 
         <aside className="card col" style={{ flex: '1 1 300px', minWidth: 0, padding: '18px 16px 14px', gap: 10 }} aria-label="Diese Woche">
-          <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 17, fontWeight: 700 }}>Diese Woche</h2><span className="muted small">Wiedervorlagen und Ansagen</span></div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 17, fontWeight: 700 }}>Diese Woche</h2><span className="muted small">Termine, Wiedervorlagen, Ansagen</span></div>
           {overdue.length > 0 && (
             <button type="button" className="wkrow" style={{ background: WARN[0], color: WARN[1] }} onClick={() => { setTab(mineNow.length ? 'mine' : 'follow'); }}>
               <span className="wkdate" style={{ background: '#fff', color: WARN[1] }}><Icon n="clock" size={18} /></span>

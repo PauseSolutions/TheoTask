@@ -7,7 +7,26 @@ import { SnoozeButton, PRESETS, Popover } from '../dates.jsx';
 const ICONS = ['briefcase', 'list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
 import { PALETTE, WARN, GREY, TEAL, remaining, fmt } from '../util.js';
 
-function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }) {
+
+// Symbol des Projekts: Antippen öffnet die Auswahl (gilt für Filter, Karten und die Projektseite)
+export function ProjectIconButton({ p, tone, onChange, size = 44 }) {
+  return (
+        <Popover align="left" trigger={({ toggle, open }) => (
+            <button type="button" className="ib" aria-label="Symbol des Projekts ändern" title="Symbol ändern" aria-expanded={open} onClick={toggle} style={{ flex: 'none', width: size, height: size, borderRadius: 12, background: tone[0], color: tone[1], border: 0 }}><Icon n={p.icon || 'briefcase'} size={22} /></button>
+          )}>
+            {({ close }) => (
+              <div style={{ padding: 6, minWidth: 220 }}>
+                <div className="lbl" style={{ margin: '2px 2px 8px' }}>Symbol</div>
+                <div className="row" style={{ gap: 6 }}>
+                  {ICONS.map((ic) => <button key={ic} type="button" className={`ib ${p.icon === ic ? 'on' : ''}`} aria-label={ic} aria-pressed={p.icon === ic} onClick={() => { onChange({ icon: ic }); close(); }}><Icon n={ic} size={20} /></button>)}
+                </div>
+              </div>
+            )}
+          </Popover>
+  );
+}
+
+function ProjectCard({ p, index, stats, extra, onChange, onArchive, onDelete, onTasks, onOpen }) {
   const [ask, setAsk] = useState(false);
   const tone = PALETTE[index % 5];
   const r = remaining(p.end_date);
@@ -17,18 +36,7 @@ function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }
   return (
     <article className="gcard" style={{ padding: '16px 16px 12px', gap: 12, overflow: 'visible', opacity: p.archived ? 0.8 : 1, background: p.archived ? '#FAF9F6' : '#fff' }}>
       <div className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
-        <Popover align="left" trigger={({ toggle, open }) => (
-          <button type="button" className="ib" aria-label="Symbol des Projekts ändern" title="Symbol ändern" aria-expanded={open} onClick={toggle} style={{ flex: 'none', width: 44, height: 44, borderRadius: 12, background: tone[0], color: tone[1], border: 0 }}><Icon n={p.icon || 'briefcase'} size={22} /></button>
-        )}>
-          {({ close }) => (
-            <div style={{ padding: 6, minWidth: 220 }}>
-              <div className="lbl" style={{ margin: '2px 2px 8px' }}>Symbol</div>
-              <div className="row" style={{ gap: 6 }}>
-                {ICONS.map((ic) => <button key={ic} type="button" className={`ib ${p.icon === ic ? 'on' : ''}`} aria-label={ic} aria-pressed={p.icon === ic} onClick={() => { onChange({ icon: ic }); close(); }}><Icon n={ic} size={20} /></button>)}
-              </div>
-            </div>
-          )}
-        </Popover>
+        <ProjectIconButton p={p} tone={tone} onChange={onChange} />
         <input className="ghost" aria-label={`Name von ${p.name}`} defaultValue={p.name} key={p.name} maxLength={80}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { e.currentTarget.value = p.name; e.currentTarget.blur(); } }}
           onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) onChange({ name: v }); else e.target.value = p.name; }} />
@@ -44,10 +52,11 @@ function ProjectCard({ p, index, stats, onChange, onArchive, onDelete, onTasks }
         <div style={{ height: 8, borderRadius: 999, background: '#ECEBE6', overflow: 'hidden' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Anteil erledigt">
           <div style={{ width: `${pct}%`, height: '100%', background: '#0E6B73', borderRadius: 999, transition: 'width .3s' }} />
         </div>
-        <div className="muted small">{total === 0 ? 'Noch keine Aufgaben' : `${stats.open} offen · ${stats.done} erledigt`}</div>
+        <div className="muted small">{total === 0 ? 'Noch keine Aufgaben' : `${stats.open} offen · ${stats.done} erledigt`}{extra.notes > 0 && ` · ${extra.notes} ${extra.notes === 1 ? 'Notiz' : 'Notizen'}`}{extra.events > 0 && ` · ${extra.events} ${extra.events === 1 ? 'Termin' : 'Termine'}`}</div>
       </div>
 
       <div className="row" style={{ justifyContent: 'flex-end', gap: 6, flexWrap: 'nowrap' }}>
+        <button type="button" className="ib go txt" style={{ minHeight: 44, padding: '0 16px', marginRight: 'auto' }} onClick={onOpen}>Projekt öffnen<Icon n="arrowRight" size={18} /></button>
         <IconButton icon="tasks" label={`Aufgaben anzeigen (${stats.open})`} onClick={onTasks} />
         <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Enddatum" icon="calendar" removeLabel="Enddatum entfernen" onPick={(d) => onChange({ end_date: d })} />
         <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={onArchive} />
@@ -98,7 +107,8 @@ export default function Projects() {
     if (ok) toast({ text: `„${p.name}“ gelöscht` });
   };
   const card = (p, i) => (
-    <ProjectCard key={p.id} p={p} index={i} stats={stats(p)}
+    <ProjectCard key={p.id} p={p} index={i} stats={stats(p)} extra={{ notes: cards.filter((c) => c.kind === 'info' && c.project_id === p.id).length, events: cards.filter((c) => c.kind === 'event' && c.project_id === p.id).length }}
+      onOpen={() => setView('projekt', p.id)}
       onChange={(part) => run(() => api.patch(`/api/projects/${p.id}`, part))}
       onArchive={() => archive(p)} onDelete={() => remove(p)}
       onTasks={() => { setTaskFilter({ project: p.id }); setView('aufgaben'); }} />

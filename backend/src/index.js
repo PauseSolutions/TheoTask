@@ -8,7 +8,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, pool, q, DEFAULT_TEMPLATE, normalizeFollowup } from './db.js';
-import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS } from './validate.js';
+import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS, eventError } from './validate.js';
 import { BackupError, createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
 import {
   COOKIE, MIN_PASSWORD, parseCookies, hashPassword, verifyPassword, createSession, destroySession,
@@ -330,6 +330,8 @@ app.post('/api/cards', wrap(async (req, res) => {
   if (!KINDS.includes(kind)) return bad(res);
   const f = pickFields(req.body);
   if (!f.title) return bad(res, 'Titel fehlt.');
+  if (kind === 'event') { const e = eventError(f.event_date, f.event_end); if (e) return bad(res, e); }
+  else { delete f.event_date; delete f.event_end; }
   const personIds = idList(req.body.person_ids) || [];
   const tagIds = idList(req.body.tag_ids) || [];
   const client = await pool.connect();
@@ -365,6 +367,10 @@ app.patch('/api/cards/:id', wrap(async (req, res) => {
     await client.query('BEGIN');
     const before = (await client.query('SELECT * FROM cards WHERE id=$1 FOR UPDATE', [cid])).rows[0];
     if (!before) { await client.query('ROLLBACK'); return res.status(404).json({ error: 'Nicht gefunden.' }); }
+    if (before.kind === 'event') {
+      const e = eventError('event_date' in f ? f.event_date : before.event_date, 'event_end' in f ? f.event_end : before.event_end);
+      if (e) { await client.query('ROLLBACK'); return bad(res, e); }
+    } else { delete f.event_date; delete f.event_end; }
     const keys = Object.keys(f);
     if (keys.length) {
       await client.query(

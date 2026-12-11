@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS rubrics (
   position int NOT NULL DEFAULT 0
 );
 
--- Eine Tabelle für alle Kartenarten: task | ann | agenda | article | info
+-- Eine Tabelle für alle Kartenarten: task | ann | agenda | article | info | event (Termin)
 CREATE TABLE IF NOT EXISTS cards (
   id serial PRIMARY KEY,
   kind text NOT NULL CHECK (kind IN ('task','ann','agenda','article','info')),
@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS cards (
   status text NOT NULL DEFAULT 'offen',            -- Aufgabe: offen | gefragt (Nachgefragt) | erledigt (Done)
   due_date date,                                   -- Aufgabe: Wiedervorlage
   announce_date date,                              -- Bekanntmachung: Ansage am
+  event_date date,                                 -- Termin: Beginn (immer ganztägig)
+  event_end date,                                  -- Termin: letzter Tag, leer = eintägig
   mail_by date,                                    -- Bekanntmachung: E-Mail bis
   channel text NOT NULL DEFAULT 'Ansage',          -- Bekanntmachung: Ansage | E-Mail und Ansage | E-Mail
   ref text NOT NULL DEFAULT '',                    -- Agenda: Bezug
@@ -155,3 +157,10 @@ CREATE INDEX IF NOT EXISTS attachments_card_idx ON attachments(card_id);
 CREATE INDEX IF NOT EXISTS comments_card_idx ON comments(card_id, kind);
 CREATE INDEX IF NOT EXISTS card_people_person_idx ON card_people(person_id);
 CREATE INDEX IF NOT EXISTS sessions_expires_idx ON sessions(expires_at);
+
+-- Termine (Kartenart event): ganztägig, mit Beginn und optional letztem Tag. Ältere Datenbanken bekommen Spalten und Kartenart nachgerüstet.
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS event_date date;
+ALTER TABLE cards ADD COLUMN IF NOT EXISTS event_end date;
+ALTER TABLE cards DROP CONSTRAINT IF EXISTS cards_kind_check;
+ALTER TABLE cards ADD CONSTRAINT cards_kind_check CHECK (kind IN ('task','ann','agenda','article','info','event'));
+CREATE INDEX IF NOT EXISTS cards_event_idx ON cards(event_date) WHERE kind = 'event';

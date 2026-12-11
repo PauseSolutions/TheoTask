@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { pool, normalizeFollowup } from './db.js';
-import { CARD_FIELDS, KINDS, ROLES, RUBRIC_ICONS as ICONS, isId, isDate } from './validate.js';
+import { CARD_FIELDS, KINDS, ROLES, RUBRIC_ICONS as ICONS, isId, isDate, eventError } from './validate.js';
 
 const FORMAT = 'theotask-backup';
 const VERSION = 1;
@@ -32,7 +32,7 @@ async function snapshot() {
       projects: await get('SELECT id, name, end_date, archived, icon FROM projects ORDER BY id'),
       tags: await get('SELECT id, name FROM tags ORDER BY id'),
       rubrics: await get('SELECT id, name, icon, tone, position FROM rubrics ORDER BY id'),
-      cards: await get('SELECT id, kind, title, note, status, due_date, announce_date, mail_by, channel, ref, url, rubric_id, confidential, project_id, archived, done_on, converted, created_at, updated_at FROM cards ORDER BY id'),
+      cards: await get('SELECT id, kind, title, note, status, due_date, announce_date, event_date, event_end, mail_by, channel, ref, url, rubric_id, confidential, project_id, archived, done_on, converted, created_at, updated_at FROM cards ORDER BY id'),
       card_people: await get('SELECT card_id, person_id FROM card_people ORDER BY card_id, person_id'),
       card_tags: await get('SELECT card_id, tag_id FROM card_tags ORDER BY card_id, tag_id'),
       comments: await get('SELECT id, card_id, kind, text, created_at FROM comments ORDER BY id'),
@@ -160,7 +160,7 @@ function uniqueIds(rows, name) {
   return s;
 }
 
-const CARD_DEFAULTS = { note: '', status: 'offen', due_date: null, announce_date: null, mail_by: null, channel: 'Ansage', ref: '', url: '', rubric_id: null, confidential: false, project_id: null, archived: false, done_on: null, converted: false };
+const CARD_DEFAULTS = { note: '', status: 'offen', due_date: null, announce_date: null, event_date: null, event_end: null, mail_by: null, channel: 'Ansage', ref: '', url: '', rubric_id: null, confidential: false, project_id: null, archived: false, done_on: null, converted: false };
 
 export function validate(d) {
   check(d && typeof d === 'object', 'leer');
@@ -207,6 +207,8 @@ export function validate(d) {
       out[k] = v;
     }
     check(typeof out.title === 'string' && out.title, 'Karte ohne Titel');
+    if (out.kind === 'event') check(!eventError(out.event_date, out.event_end), 'Termin ungültig');
+    else { out.event_date = null; out.event_end = null; }
     check(out.project_id === null || projectIds.has(out.project_id), 'Karte verweist auf unbekanntes Projekt');
     out.created_at = when(c.created_at);
     out.updated_at = when(c.updated_at);
@@ -311,7 +313,7 @@ export async function importBackup(zipPath, uploadDir) {
       await bulk(client, 'projects', [['id', 'int'], ['name', 'text'], ['end_date', 'date'], ['archived', 'boolean'], ['icon', 'text']], data.projects);
       await bulk(client, 'tags', [['id', 'int'], ['name', 'text']], data.tags);
       await bulk(client, 'rubrics', [['id', 'int'], ['name', 'text'], ['icon', 'text'], ['tone', 'int'], ['position', 'int']], data.rubrics);
-      await bulk(client, 'cards', [['id', 'int'], ['kind', 'text'], ['title', 'text'], ['note', 'text'], ['status', 'text'], ['due_date', 'date'], ['announce_date', 'date'], ['mail_by', 'date'], ['channel', 'text'], ['ref', 'text'], ['url', 'text'], ['rubric_id', 'int'], ['confidential', 'boolean'], ['project_id', 'int'], ['archived', 'boolean'], ['done_on', 'date'], ['converted', 'boolean'], ['created_at', 'timestamptz'], ['updated_at', 'timestamptz']], data.cards);
+      await bulk(client, 'cards', [['id', 'int'], ['kind', 'text'], ['title', 'text'], ['note', 'text'], ['status', 'text'], ['due_date', 'date'], ['announce_date', 'date'], ['event_date', 'date'], ['event_end', 'date'], ['mail_by', 'date'], ['channel', 'text'], ['ref', 'text'], ['url', 'text'], ['rubric_id', 'int'], ['confidential', 'boolean'], ['project_id', 'int'], ['archived', 'boolean'], ['done_on', 'date'], ['converted', 'boolean'], ['created_at', 'timestamptz'], ['updated_at', 'timestamptz']], data.cards);
       await bulk(client, 'subtasks', [['id', 'int'], ['card_id', 'int'], ['position', 'int'], ['title', 'text'], ['done', 'boolean'], ['done_on', 'date'], ['created_at', 'timestamptz']], data.subtasks);
       await bulk(client, 'subtask_people', [['subtask_id', 'int'], ['person_id', 'int']], data.subtask_people);
       await bulk(client, 'card_people', [['card_id', 'int'], ['person_id', 'int']], data.card_people);

@@ -16,6 +16,7 @@ export const KIND = {
   agenda: { icon: 'meeting', k: '#6A2C91', bg: '#F1E8F8', done: 'Besprochen', label: 'Agenda-Punkt' },
   article: { icon: 'book', k: '#455A12', bg: '#EAF0DA', label: 'Artikel' },
   info: { icon: 'folder', k: '#8A4200', bg: '#FFF1E0', label: 'Info' },
+  event: { icon: 'calendar', k: '#A3365C', bg: '#FBE6EE', label: 'Termin' },
 };
 
 export function KindTile({ kind, size = 40 }) {
@@ -23,7 +24,7 @@ export function KindTile({ kind, size = 40 }) {
   return <span className="entry-tile" aria-hidden="true" style={{ width: size, height: size, background: K.bg, color: K.k }}><Icon n={K.icon} size={Math.round(size * 0.5)} /></span>;
 }
 
-export default function Entry({ c, flat = false, footer = null, plain = false }) {
+export default function Entry({ c, flat = false, footer = null, plain = false, hideProject = false }) {
   const { openCard, actions, projects, meeting_day: md, reload, discreet } = useApp();
   const K = KIND[c.kind];
   const wrap = useRef(null);
@@ -94,7 +95,7 @@ export default function Entry({ c, flat = false, footer = null, plain = false })
             {inSteps && !secret && <Chip c={GREY}><Icon n="list" size={13} />Schritt {steps.index + 1} von {steps.total}</Chip>}
             {steps?.all && !secret && <Chip c={TEAL}><Icon n="check" size={13} />Alle {steps.total} Schritte erledigt</Chip>}
             {c.kind === 'task' && taskPeople(c).length === 0 && !archived && <Chip c={WARN}>Noch niemand zugewiesen</Chip>}
-            {project && !secret && <Chip c={BLUE}><Icon n="briefcase" size={13} />{project.name}</Chip>}
+            {project && !secret && !hideProject && <Chip c={BLUE}><Icon n="briefcase" size={13} />{project.name}</Chip>}
             {c.kind === 'task' && !archived && !secret && (
               <button type="button" className="sbtn" style={{ background: st[1], color: st[2] }} title="Stand ändern: Offen, Nachgefragt" aria-label={`Stand: ${st[0]}. Tippen zum Ändern`} onClick={() => actions.cycleStatus(c)}>{st[0]}<Icon n="repeat" size={13} /></button>
             )}

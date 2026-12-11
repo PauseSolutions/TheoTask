@@ -21,6 +21,6 @@ export const notePlain = (note) => {
   if (!note) return '';
   if (!looksHtml(note)) return note;
   const d = document.createElement('div');
-  d.innerHTML = clean(note).replace(/<\/(p|div|tr|li|h[1-3])>/gi, '$&\n').replace(/<\/(td|th)>/gi, '$& ');
+  d.innerHTML = clean(note).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h[1-3])>/gi, '$&\n').replace(/<\/(td|th)>/gi, '$& ');
   return (d.textContent || '').replace(/\n{2,}/g, '\n').trim();
 };

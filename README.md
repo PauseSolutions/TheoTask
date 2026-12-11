@@ -1,7 +1,7 @@
 # TheoTask · Cockpit
 
 Selbst gehostete Web-App für die Aufgaben der Ältestenschaft: Aufgaben mit Wiedervorlage, Bekanntmachungen mit
-E-Mail-Text aus Vorlage, Agenda für die Ältestenbesprechung, Artikel mit Tags, Infos und Dokumente, Projekte,
+E-Mail-Text aus Vorlage, Agenda für die Ältestenbesprechung, Artikel mit Tags, Infos, Projekte mit Notizen und Terminen, Kalender,
 Personen, Archiv und Excel-Export. Die Oberfläche folgt dem UX-Design-Prototyp.
 
 **Stack:** React (Vite) · Node.js/Express · PostgreSQL (im LXC-Container auf Proxmox, davor dein Reverse-Proxy)

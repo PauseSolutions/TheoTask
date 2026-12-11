@@ -12,7 +12,8 @@ let chromium;
 try { ({ chromium } = require('playwright')); } catch { throw new Error('Playwright ist nicht installiert. Der Layout-Test braucht einen Browser (siehe CLAUDE.md).'); }
 
 const WIDTHS = [[1440, 900, false], [1024, 768, false], [820, 1100, true], [390, 844, true], [375, 812, true], [320, 640, true]];
-const VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', 'archiv', 'personen', 'projekte', 'vorlage', 'sicherung', 'konto'];
+const VIEWS = ['heute', 'aufgaben', 'projekte', 'kalender', 'ann', 'agenda', 'themen', 'infos', 'archiv', 'personen', 'vorlage', 'sicherung', 'konto'];
+let projectId; // Projektseite wird mit der echten Nummer geprüft
 
 let app; let browser;
 
@@ -25,6 +26,7 @@ before(async () => {
   const people = [];
   for (const n of names) people.push((await api.post('/api/people', { name: n, role: n === 'Uwe' ? 'DAG' : n === 'Zacharias' ? 'Verkündiger' : 'Ältester' })).json);
   const pr = (await api.post('/api/projects', { name: 'Ein Projekt mit einem sehr langen Namen für den Test' })).json;
+  projectId = pr.id;
   const long = 'Gespräch mit Familie Mustermann-Beispielhausen wegen des Besuchs im Altenheim vorbereiten und Termine abstimmen';
   const t1 = (await api.post('/api/cards', { kind: 'task', title: long, note: '<p>Eine <b>Notiz</b> mit Text.</p>', person_ids: [people[0].id, people[1].id, people[2].id, people[3].id], due_date: addDays(-2), project_id: pr.id })).json;
   await api.post(`/api/cards/${t1.id}/subtasks`, { title: 'Erster Schritt mit einem ziemlich langen Titel, der umbrechen muss', person_ids: [people[1].id] });
@@ -36,6 +38,13 @@ before(async () => {
   await api.post('/api/cards', { kind: 'agenda', title: 'Besprechungspunkt', ref: 'sfg Kap. 1 Abs. 3' });
   await api.post('/api/cards', { kind: 'article', title: 'Artikel', url: 'https://wol.jw.org/de/beispiel' });
   await api.post('/api/cards', { kind: 'info', title: 'Zugang Videokonferenz', confidential: true });
+  // Kalender und Projektseite: viele Einträge an einem Tag, mehrtägiger Termin mit langem Titel, Notizen mit Kontaktdaten
+  for (let i = 0; i < 6; i++) await api.post('/api/cards', { kind: 'event', title: `Termin Nummer ${i + 1} mit einem recht langen Titel`, event_date: addDays(2), project_id: pr.id });
+  await api.post('/api/cards', { kind: 'event', title: 'Kreiskongress mit langem Namen über mehrere Tage', event_date: addDays(4), event_end: addDays(6) });
+  await api.post('/api/cards', { kind: 'event', title: 'Vergangener Termin', event_date: addDays(-8), project_id: pr.id });
+  await api.post('/api/cards', { kind: 'info', title: 'Kontakt Hotel Sonnenhof mit einem sehr langen Titel zum Umbrechen', note: '<p><b>Frau Beispiel</b><br>Tel. 030 1234 5678<br>sonnenhof@example.org</p><p>Zimmer für 12 Personen reserviert, Anreise Freitag ab 14 Uhr, Abreise Sonntag nach dem Frühstück.</p>', project_id: pr.id });
+  await api.post('/api/cards', { kind: 'info', title: 'Absprache Verpflegung', note: 'Mittagessen im Saal.', project_id: pr.id, confidential: true });
+  await api.post('/api/cards', { kind: 'task', title: 'Aufgabe im Projekt', person_ids: [people[1].id], due_date: addDays(1), project_id: pr.id });
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   const fd = new FormData(); fd.append('files', new Blob([png], { type: 'image/png' }), 'a.png'); fd.append('files', new Blob([png], { type: 'image/png' }), 'b.png');
   await api.post(`/api/cards/${t1.id}/attachments`, fd);
@@ -95,6 +104,24 @@ for (const [W, H, mobile] of WIDTHS) {
         assert.deepEqual(problems, [], problems.join('; '));
       });
     }
+
+    test('Projektseite: nichts läuft über', async () => {
+      await page.goto(`${app.base}/#/projekt/${projectId}`);
+      await page.waitForSelector('.pd');
+      await page.waitForTimeout(300);
+      const problems = await page.evaluate(INSPECT);
+      assert.deepEqual(problems, [], problems.join('; '));
+    });
+
+    test('Kalender: ein Tag mit vielen Einträgen und der Tagesbereich laufen nicht über', async () => {
+      await page.goto(`${app.base}/#/kalender`);
+      await page.waitForSelector('.mc-grid');
+      const cell = page.locator(`.mc-cell[data-date="${addDays(2)}"]`);
+      await cell.locator('.mc-num').click();
+      await page.waitForTimeout(250);
+      const problems = await page.evaluate(INSPECT);
+      assert.deepEqual(problems, [], problems.join('; '));
+    });
 
     test('Alle Filter und Schalter auf Aufgaben: Zeile bleibt eine Zeile, nichts läuft über', async () => {
       await page.goto(`${app.base}/#/aufgaben`);

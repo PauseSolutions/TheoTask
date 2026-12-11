@@ -5,7 +5,7 @@ import { useApp, Chip } from './ctx.jsx';
 import { Icon } from './icons.jsx';
 import { STATUS, GREY, fmt, isHidden, HIDDEN_TITLE } from './util.js';
 
-const KIND = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Agendapunkt'], article: ['book', 'Artikel'], info: ['folder', 'Info'] };
+const KIND = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Agendapunkt'], article: ['book', 'Artikel'], info: ['folder', 'Info'], event: ['calendar', 'Termin'] };
 
 export default function Search({ onClose }) {
   const { cards, openCard, discreet } = useApp();
@@ -50,7 +50,7 @@ export default function Search({ onClose }) {
                 <Icon n={icon} size={20} style={{ color: '#0B5258' }} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isHidden(c, discreet) ? HIDDEN_TITLE : c.title}</span>
-                  <span className="muted small">{label}{c.kind === 'task' ? ` · ${STATUS[c.status][0]}` : ''}{c.due_date ? ` · ${fmt(c.due_date)}` : ''}</span>
+                  <span className="muted small">{label}{c.kind === 'task' ? ` · ${STATUS[c.status][0]}` : ''}{c.due_date ? ` · ${fmt(c.due_date)}` : ''}{c.kind === 'event' && c.event_date ? ` · ${fmt(c.event_date)}${c.event_end ? ` bis ${fmt(c.event_end)}` : ''}` : ''}</span>
                 </span>
                 {c.archived && <Chip c={GREY}>Archiv</Chip>}
               </button>

@@ -18,6 +18,8 @@ import Infos from './views/Infos.jsx';
 import Archive from './views/Archive.jsx';
 import People from './views/People.jsx';
 import Projects from './views/Projects.jsx';
+import ProjectDetail from './views/ProjectDetail.jsx';
+import Calendar from './views/Calendar.jsx';
 import Template from './views/Template.jsx';
 import Account from './views/Account.jsx';
 import Backup from './views/Backup.jsx';
@@ -29,10 +31,12 @@ const HEADS = {
   ann: ['Bekanntmachungen', 'Was angesagt werden muss, und wann.'],
   agenda: ['Ältestenbesprechung', 'Punkte für die Agenda sammeln, abhaken, Aufgaben daraus machen.'],
   themen: ['Themen und Artikel', 'Artikel von wol.jw.org und jw.org, nach Thema sortiert.'],
-  infos: ['Infos und Dokumente', 'Listen, Anweisungen und Zugänge, die du oft brauchst.'],
+  infos: ['Infos', 'Listen, Anweisungen, Zugänge und Notizen aus Projekten, die du oft brauchst.'],
   archiv: ['Archiv', 'Alles Erledigte an einem Ort. Ein Tipp holt eine Karte zurück.'],
   personen: ['Personen', 'Älteste, DAG und andere anlegen. Archivierte Personen verschwinden aus der Auswahl, bleiben aber auf alten Karten stehen.'],
-  projekte: ['Projekte', 'Aufgaben gehören zu einem Projekt, auf Wunsch mit Enddatum und Restzeit.'],
+  projekte: ['Projekte', 'Alles zu einem Vorhaben an einem Ort: Aufgaben, Notizen und Termine.'],
+  projekt: ['Projekt', 'Alle Aufgaben, Notizen und Termine dieses Projekts.'],
+  kalender: ['Kalender', 'Termine, Aufgaben und Bekanntmachungen im Monat.'],
   vorlage: ['Einstellungen', 'Wann ist Zusammenkunft, und wie der Text für die Rundmail gebaut wird.'],
   sicherung: ['Sicherung', 'Alle Daten und Anhänge sichern oder wiederherstellen, damit nichts verloren geht.'],
   konto: ['Konto', 'Passwort ändern und abmelden.'],
@@ -40,29 +44,40 @@ const HEADS = {
 
 // [Schlüssel, Beschriftung, Symbol, Abschnittstitel davor, ohne Zähler]
 const NAV = [
-  ['heute', 'Heute', 'home'], ['aufgaben', 'Aufgaben', 'tasks'], ['ann', 'Bekanntmachungen', 'megaphone'], ['agenda', 'Ältestenbesprechung', 'meeting'],
-  ['themen', 'Themen und Artikel', 'book', 'Nachschlagen'], ['infos', 'Infos und Dokumente', 'folder'],
-  ['archiv', 'Archiv', 'archive', 'Verwaltung'], ['personen', 'Personen', 'people'], ['projekte', 'Projekte', 'briefcase'],
+  ['heute', 'Heute', 'home'], ['aufgaben', 'Aufgaben', 'tasks'], ['projekte', 'Projekte', 'briefcase'], ['kalender', 'Kalender', 'calendar', null, true],
+  ['ann', 'Bekanntmachungen', 'megaphone'], ['agenda', 'Ältestenbesprechung', 'meeting'],
+  ['themen', 'Themen und Artikel', 'book', 'Nachschlagen'], ['infos', 'Infos', 'folder'],
+  ['archiv', 'Archiv', 'archive', 'Verwaltung'], ['personen', 'Personen', 'people'],
   ['vorlage', 'Einstellungen', 'gear', null, true], ['sicherung', 'Sicherung', 'shield', null, true],
 ];
-const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info' };
+const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info', kalender: 'event' };
 // Suche gibt es nur auf Seiten mit Karten, nicht in der Verwaltung
-const SEARCH_VIEWS = ['heute', 'aufgaben', 'ann', 'agenda', 'themen', 'infos', 'archiv'];
+const SEARCH_VIEWS = ['heute', 'aufgaben', 'projekte', 'projekt', 'kalender', 'ann', 'agenda', 'themen', 'infos', 'archiv'];
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
   const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, followup: null, congregation: '', cards: [] });
   // Die Seite steht in der Adresse (z. B. /#/aufgaben), damit Neuladen und Zurück-Taste dort bleiben
-  const fromHash = () => { const k = window.location.hash.replace(/^#\/?/, ''); return HEADS[k] ? k : 'heute'; };
-  const [view, setViewState] = useState(fromHash);
-  const setView = useCallback((k) => { if (!HEADS[k]) return; setViewState(k); if (window.location.hash !== `#/${k}`) window.location.hash = `/${k}`; }, []);
+  // Adresse: /#/aufgaben, oder mit Nummer: /#/projekt/7 (ein einzelnes Projekt)
+  const fromHash = () => { const [k, p] = window.location.hash.replace(/^#\/?/, '').split('/'); return HEADS[k] ? { view: k, param: /^\d+$/.test(p || '') ? Number(p) : null } : { view: 'heute', param: null }; };
+  const [route, setRoute] = useState(fromHash);
+  const view = route.view;
+  const viewParam = route.param;
+  const setView = useCallback((k, param = null) => {
+    if (!HEADS[k]) return;
+    setRoute({ view: k, param });
+    const h = param ? `#/${k}/${param}` : `#/${k}`;
+    if (window.location.hash !== h) window.location.hash = h.slice(1);
+  }, []);
   useEffect(() => {
-    const onHash = () => setViewState(fromHash());
+    const onHash = () => setRoute(fromHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   const [openId, setOpenId] = useState(null);
-  const [newType, setNewType] = useState(null);
+  const [newType, setNewType] = useState(null); // { type, preset }
+  // Was „Neu erfassen“ auf der aktuellen Seite anlegt: im Kalender einen Termin, in einem Projekt eine Aufgabe dieses Projekts
+  const newOfViewState = () => ({ type: TYPE_FOR_VIEW[view] || 'task', preset: view === 'projekt' && viewParam ? { project_id: viewParam } : null });
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastItem, setToastItem] = useState(null);
@@ -120,7 +135,7 @@ export default function App() {
       if (typing || anyModal || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === '/' && SEARCH_VIEWS.includes(view)) { e.preventDefault(); setSearching(true); }
       if (e.key === 'v') { e.preventDefault(); setDiscreet(!discreet); }
-      if (e.key === 'n') { e.preventDefault(); setNewType(TYPE_FOR_VIEW[view] || 'task'); }
+      if (e.key === 'n') { e.preventDefault(); setNewType(newOfViewState()); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -173,13 +188,15 @@ export default function App() {
   const ctx = {
     ...data, user: auth.user, me: data.people.find((p) => p.id === auth.user.person_id) || null,
     setMe: async (pid) => { await api.put('/api/me/person', { person_id: pid }); await checkAuth(); },
-    openFollowUp: (personId, candidates) => setFollowFor({ personId, candidates: candidates || [personId] }), reload, view, setView, toast, actions, taskFilter, setTaskFilter, discreet, setDiscreet,
-    openCard: setOpenId, openNew: (t) => setNewType(t || 'task'), openSearch: () => setSearching(true), logout,
+    openFollowUp: (personId, candidates) => setFollowFor({ personId, candidates: candidates || [personId] }), reload, view, viewParam, setView, toast, actions, taskFilter, setTaskFilter, discreet, setDiscreet,
+    openCard: setOpenId, openNew: (t, preset) => setNewType({ type: t || 'task', preset: preset || null }), openSearch: () => setSearching(true), logout,
   };
 
-  const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, vorlage: Template, sicherung: Backup, konto: Account }[view];
-  const [title, sub] = HEADS[view];
-  const newOfView = () => setNewType(TYPE_FOR_VIEW[view] || 'task');
+  const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, projekt: ProjectDetail, kalender: Calendar, vorlage: Template, sicherung: Backup, konto: Account }[view];
+  // Auf der Seite eines Projekts steht der Projektname als Titel
+  const [title, sub] = view === 'projekt' ? [HEADS.projekt[0], HEADS.projekt[1]] : HEADS[view];
+  const navOn = (k) => view === k || (k === 'projekte' && view === 'projekt');
+  const newOfView = () => setNewType(newOfViewState());
   const canSearch = SEARCH_VIEWS.includes(view);
 
   return (
@@ -207,10 +224,10 @@ export default function App() {
           {NAV.map(([k, label, icon, sep, nocount]) => (
             <div key={k}>
               {sep && <div className="sep">{sep}</div>}
-              <button className={`nav ${view === k ? 'navon' : ''}`} onClick={() => { setView(k); setMenuOpen(false); }}>
+              <button className={`nav ${navOn(k) ? 'navon' : ''}`} onClick={() => { setView(k); setMenuOpen(false); }}>
                 <span className="navi"><Icon n={icon} size={20} />{label}</span>
                 {!nocount && counts[k] > 0 && (
-                  <span className="chip" style={{ minHeight: 22, padding: '0 8px', background: view === k ? '#fff' : '#ECEBE6', color: view === k ? '#0B5258' : '#3D434B' }}>{counts[k]}</span>
+                  <span className="chip" style={{ minHeight: 22, padding: '0 8px', background: navOn(k) ? '#fff' : '#ECEBE6', color: navOn(k) ? '#0B5258' : '#3D434B' }}>{counts[k]}</span>
                 )}
               </button>
             </div>
@@ -272,7 +289,7 @@ export default function App() {
           </div>
         )}
         {openId && <CardModal id={openId} onClose={() => setOpenId(null)} />}
-        {newType && <NewModal initial={newType} onClose={() => setNewType(null)} />}
+        {newType && <NewModal key={`${newType.type}${newType.preset?.event_date || ''}${newType.preset?.project_id || ''}`} initial={newType.type} preset={newType.preset} onClose={() => setNewType(null)} />}
         {followFor && data.followup && <FollowUp personId={followFor.personId} candidates={followFor.candidates} onClose={() => setFollowFor(null)} />}
         {searching && <Search onClose={() => setSearching(false)} />}
         {toastItem && (

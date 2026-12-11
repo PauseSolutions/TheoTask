@@ -2,7 +2,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { hashPassword, verifyPassword, MIN_PASSWORD, parseCookies } from '../src/auth.js';
-import { CARD_FIELDS, isDate, isId, KINDS, ROLES } from '../src/validate.js';
+import { CARD_FIELDS, isDate, isId, KINDS, ROLES, eventError } from '../src/validate.js';
 
 describe('Passwörter', () => {
   test('Hash ist gesalzen und prüft richtig', async () => {
@@ -53,8 +53,15 @@ describe('Eingabeprüfung', () => {
     assert.equal(CARD_FIELDS.confidential(true), true);
     assert.equal(CARD_FIELDS.confidential('ja'), undefined);
   });
+  test('Termin: Beginn nötig, Ende nicht davor', () => {
+    assert.equal(eventError('2026-12-10', null), null);
+    assert.equal(eventError('2026-12-10', '2026-12-10'), null, 'eintägig mit gleichem Ende');
+    assert.equal(eventError('2026-12-10', '2026-12-12'), null);
+    assert.match(eventError(null, null), /Datum/);
+    assert.match(eventError('2026-12-10', '2026-12-09'), /vor dem Beginn/);
+  });
   test('Arten und Rollen', () => {
-    assert.deepEqual(KINDS, ['task', 'ann', 'agenda', 'article', 'info']);
+    assert.deepEqual(KINDS, ['task', 'ann', 'agenda', 'article', 'info', 'event']);
     assert.deepEqual(ROLES, ['Ältester', 'DAG', 'Verkündiger']);
   });
 });

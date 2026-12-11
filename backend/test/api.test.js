@@ -185,6 +185,59 @@ describe('Bekanntmachungen und Infos', () => {
   });
 });
 
+describe('Termine (ganztägig)', () => {
+  test('Termin anlegen, ändern, mehrtägig, löschen', async () => {
+    const d = addDays(5);
+    const e = (await api.post('/api/cards', { kind: 'event', title: 'Kreiskongress', event_date: d })).json;
+    assert.equal(e.kind, 'event');
+    assert.equal(String(e.event_date).slice(0, 10), d);
+    assert.equal(e.event_end, null);
+    const up = await api.patch(`/api/cards/${e.id}`, { event_end: addDays(7), title: 'Kreiskongress (3 Tage)' });
+    assert.equal(up.status, 200);
+    assert.equal(String(up.json.event_end).slice(0, 10), addDays(7));
+    assert.equal((await api.patch(`/api/cards/${e.id}`, { event_end: null })).json.event_end, null);
+    assert.equal((await api.del(`/api/cards/${e.id}`)).status, 200);
+  });
+  test('Ein Termin braucht ein gültiges Datum, das Ende liegt nicht davor', async () => {
+    assert.equal((await api.post('/api/cards', { kind: 'event', title: 'Ohne Datum' })).status, 400);
+    assert.equal((await api.post('/api/cards', { kind: 'event', title: 'Kaputt', event_date: '2026-02-31' })).status, 400);
+    assert.equal((await api.post('/api/cards', { kind: 'event', title: 'Rückwärts', event_date: addDays(5), event_end: addDays(3) })).status, 400);
+    const e = (await api.post('/api/cards', { kind: 'event', title: 'Gut', event_date: addDays(5) })).json;
+    assert.equal((await api.patch(`/api/cards/${e.id}`, { event_end: addDays(1) })).status, 400, 'Ende vor Beginn');
+    assert.equal((await api.patch(`/api/cards/${e.id}`, { event_date: null })).status, 400, 'Datum entfernen');
+    assert.equal((await api.patch(`/api/cards/${e.id}`, { event_date: addDays(9) })).status, 200, 'Verschieben ohne Ende');
+    assert.equal((await api.patch(`/api/cards/${e.id}`, { event_date: addDays(2), event_end: addDays(4) })).status, 200);
+    assert.equal((await api.patch(`/api/cards/${e.id}`, { event_date: addDays(8) })).status, 400, 'Beginn hinter das bestehende Ende');
+  });
+  test('Termine gehören zu Personen und Projekten', async () => {
+    const pr = (await api.post('/api/projects', { name: 'Kongress' })).json;
+    const p = await newPerson('Termin-Teilnehmer');
+    const e = (await api.post('/api/cards', { kind: 'event', title: 'Mit Projekt', event_date: addDays(3), project_id: pr.id, person_ids: [p.id] })).json;
+    assert.equal(e.project_id, pr.id);
+    assert.deepEqual(e.person_ids, [p.id]);
+    const all = (await api.get('/api/cards')).json;
+    assert.ok(all.some((c) => c.id === e.id && c.kind === 'event'));
+  });
+  test('Andere Kartenarten behalten kein Termin-Datum', async () => {
+    const t = (await api.post('/api/cards', { kind: 'task', title: 'Aufgabe', event_date: addDays(2) })).json;
+    assert.equal(t.event_date, null);
+    assert.equal((await api.patch(`/api/cards/${t.id}`, { event_date: addDays(2) })).json.event_date, null);
+  });
+});
+
+describe('Notizen und Infos im Projekt', () => {
+  test('Eine Info kann zu einem Projekt gehören und bleibt beim Löschen des Projekts erhalten', async () => {
+    const pr = (await api.post('/api/projects', { name: 'Mit Notizen' })).json;
+    const info = (await api.post('/api/cards', { kind: 'info', title: 'Kontakt Familie Muster', note: '<p>Tel. 030 1234</p>', project_id: pr.id })).json;
+    assert.equal(info.project_id, pr.id);
+    assert.equal((await api.get(`/api/cards/${info.id}`)).json.project_id, pr.id);
+    assert.equal((await api.del(`/api/projects/${pr.id}`)).status, 200);
+    const after = (await api.get(`/api/cards/${info.id}`)).json;
+    assert.equal(after.project_id, null);
+    assert.match(after.note, /030 1234/);
+  });
+});
+
 describe('Anhänge', () => {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
   test('Bild hochladen, inline mit Zwischenspeicher-Kopf holen, löschen', async () => {
@@ -209,6 +262,9 @@ describe('Anhänge', () => {
 describe('Sicherung', () => {
   test('Export enthält die Daten, Einspielen braucht das Passwort und stellt den Stand wieder her', async () => {
     const keep = await newTask({ title: 'Bleibt nach dem Einspielen' });
+    const keepPr = (await api.post('/api/projects', { name: 'Sicherungs-Projekt' })).json;
+    const keepEv = (await api.post('/api/cards', { kind: 'event', title: 'Termin in der Sicherung', event_date: addDays(4), event_end: addDays(6), project_id: keepPr.id })).json;
+    const keepInfo = (await api.post('/api/cards', { kind: 'info', title: 'Info im Projekt', project_id: keepPr.id })).json;
     const exp = await api.get('/api/backup/export');
     assert.equal(exp.status, 200);
     assert.ok(exp.buf.length > 200);
@@ -219,6 +275,12 @@ describe('Sicherung', () => {
     const ok = await api.post('/api/backup/import', form(TEST_PASSWORD));
     assert.equal(ok.status, 200, JSON.stringify(ok.json));
     assert.equal((await api.get(`/api/cards/${keep.id}`)).status, 200);
+    const ev = (await api.get(`/api/cards/${keepEv.id}`)).json;
+    assert.equal(ev.kind, 'event');
+    assert.equal(String(ev.event_date).slice(0, 10), addDays(4));
+    assert.equal(String(ev.event_end).slice(0, 10), addDays(6));
+    assert.equal(ev.project_id, keepPr.id, 'Termin bleibt im Projekt');
+    assert.equal((await api.get(`/api/cards/${keepInfo.id}`)).json.project_id, keepPr.id, 'Info bleibt im Projekt');
     assert.equal((await api.get(`/api/cards/${gone.id}`)).status, 404);
     // Die Zugänge bleiben beim Einspielen erhalten
     assert.equal((await client(app.base).login()).status, 200);

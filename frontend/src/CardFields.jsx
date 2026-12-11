@@ -2,6 +2,7 @@ import { useApp, PersonPicker, Tabs } from './ctx.jsx';
 import { Icon } from './icons.jsx';
 import { DateField, PRESETS, annPresets } from './dates.jsx';
 import { STATUS, PALETTE } from './util.js';
+import { clampEnd } from './calendar.js';
 
 
 export const Label = ({ icon, children }) => (
@@ -48,19 +49,37 @@ export default function CardFields({ kind, v, onChange, onManageTags, onManageRu
             <Label icon="clock">Wiedervorlage</Label>
             <DateField value={v.due_date} onChange={(d) => onChange({ due_date: d })} presets={PRESETS.follow} />
           </div>
-          <div>
-            <Label icon="briefcase">Projekt</Label>
-            {activeProjects.length === 0 && <p className="muted" style={{ fontSize: 14 }}>Noch keine Projekte. Das geht unter Verwaltung, Projekte.</p>}
-            <div className="row" style={{ gap: 6 }}>
-              <Tabs items={activeProjects.map((p) => ({ key: p.id, label: p.name, on: v.project_id === p.id, onClick: () => onChange({ project_id: v.project_id === p.id ? null : p.id }) }))} />
-            </div>
-          </div>
         </>
       )}
 
       {kind === 'task' && (
         <div><button type="button" className={`ib txt ${v.confidential ? 'on' : ''}`} style={{ minHeight: 44 }} aria-pressed={!!v.confidential} onClick={() => onChange({ confidential: !v.confidential })}><Icon n="lock" size={18} />Vertraulich</button>
           <p className="muted small" style={{ marginTop: 4 }}>Mit dem Schalter „Vertrauliches verbergen“ oben zeigen Listen keinen Titel mehr, nur Person und Frist. Beim Öffnen ist alles sichtbar.</p></div>
+      )}
+
+      {kind === 'event' && (
+        <>
+          <div>
+            <Label icon="calendar">Beginn</Label>
+            <DateField value={v.event_date} presets={PRESETS.event} clearable={false}
+              onChange={(d) => d && onChange({ event_date: d, ...(v.event_end && v.event_end < d ? { event_end: null } : {}) })} />
+          </div>
+          <div>
+            <Label icon="calendar">Letzter Tag (nur bei mehreren Tagen)</Label>
+            <DateField value={v.event_end} presets={[]} clearable onChange={(d) => onChange({ event_end: clampEnd(v.event_date, d) })} />
+            <p className="muted small" style={{ marginTop: 6 }}>Termine sind immer ganztägig.</p>
+          </div>
+        </>
+      )}
+
+      {(kind === 'task' || kind === 'info' || kind === 'event') && (
+        <div>
+          <Label icon="briefcase">Projekt</Label>
+          {activeProjects.length === 0 && <p className="muted" style={{ fontSize: 14 }}>Noch keine Projekte. Lege sie unter Projekte an.</p>}
+          <div className="row" style={{ gap: 6 }}>
+            <Tabs items={activeProjects.map((p) => ({ key: p.id, label: p.name, on: v.project_id === p.id, onClick: () => onChange({ project_id: v.project_id === p.id ? null : p.id }) }))} />
+          </div>
+        </div>
       )}
 
       {kind === 'ann' && (
@@ -78,7 +97,7 @@ export default function CardFields({ kind, v, onChange, onManageTags, onManageRu
         <>
           <div>
             <Label icon="folder">Rubrik</Label>
-            {rubrics.length === 0 && <p className="muted" style={{ fontSize: 14 }}>Noch keine Rubriken. Lege sie unter Infos und Dokumente an.</p>}
+            {rubrics.length === 0 && <p className="muted" style={{ fontSize: 14 }}>Noch keine Rubriken. Lege sie unter Infos an.</p>}
             <div className="row" style={{ gap: 6 }}>
               <Tabs items={rubrics.map((r) => ({ key: r.id, label: r.name, on: v.rubric_id === r.id, onClick: () => onChange({ rubric_id: v.rubric_id === r.id ? null : r.id }) }))} />
             </div>

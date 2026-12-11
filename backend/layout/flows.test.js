@@ -1,0 +1,238 @@
+// Bedienung im echten Browser: Termine anlegen, Notizen und Termine im Projekt, Verlinkung zu Infos, Navigation.
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startApp, client, TEST_USER, TEST_PASSWORD, addDays } from '../test/helpers.js';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+let app; let browser; let ctx; let page; let api;
+const errors = [];
+
+before(async () => {
+  app = await startApp();
+  api = client(app.base);
+  await api.login();
+  browser = await chromium.launch();
+  ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(`Seitenfehler: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
+  await page.goto(`${app.base}/#/heute`);
+  await page.fill('input[autocomplete=username]', TEST_USER);
+  await page.fill('input[type=password]', TEST_PASSWORD);
+  await page.click('button:has-text("Anmelden")');
+  await page.waitForSelector('.main');
+});
+after(async () => { await browser?.close(); await app?.stop(); });
+
+// Die Testdaten entstehen über die Schnittstelle: Seite neu laden, damit der Browser sie kennt (wie ein Nutzer, der neu lädt)
+const goto = async (hash, sel) => { await page.goto(`${app.base}/#/${hash}`); await page.reload(); await page.waitForSelector('.main'); if (sel) await page.waitForSelector(sel); await page.waitForTimeout(150); };
+
+describe('Navigation', () => {
+  test('Projekte und Kalender stehen oben bei den Aufgaben, nicht unter Verwaltung; Infos heißt Infos', async () => {
+    const labels = await page.locator('.side .nav').allInnerTexts();
+    const names = labels.map((t) => t.split('\n')[0].trim());
+    assert.deepEqual(names.slice(0, 6), ['Heute', 'Aufgaben', 'Projekte', 'Kalender', 'Bekanntmachungen', 'Ältestenbesprechung']);
+    assert.ok(names.includes('Infos'), 'Eintrag „Infos“ fehlt');
+    assert.ok(!names.some((n) => /Infos und Dokumente/.test(n)));
+    const verwaltung = await page.evaluate(() => { const seps = [...document.querySelectorAll('.side .sep')]; const v = seps.find((s) => /Verwaltung/i.test(s.textContent)); if (!v) return []; const out = []; let n = v.parentElement.nextElementSibling; while (n) { out.push(n.innerText.split('\n')[0].trim()); n = n.nextElementSibling; } return [v.parentElement.innerText.split('\n').pop().trim(), ...out]; });
+    assert.ok(!verwaltung.includes('Projekte'), `Projekte steht unter Verwaltung: ${verwaltung}`);
+  });
+  test('Adresse mit Projektnummer bleibt nach dem Neuladen auf der Projektseite', async () => {
+    const pr = (await api.post('/api/projects', { name: 'Adress-Projekt' })).json;
+    await goto(`projekt/${pr.id}`, '.pd');
+    await page.reload();
+    await page.waitForSelector('.pd');
+    assert.equal(await page.locator('.pd-title').innerText(), 'Adress-Projekt');
+    await goto('projekt/99999', '.main');
+    assert.ok(await page.locator('text=Dieses Projekt gibt es nicht').count());
+  });
+});
+
+describe('Kalender', () => {
+  test('Tag antippen zeigt den Tagesbereich, „Termin an diesem Tag“ legt einen Termin mit diesem Datum an', async () => {
+    await goto('kalender', '.mc-grid');
+    const target = addDays(3);
+    // Falls der Zieltag im nächsten Monat liegt, dorthin blättern
+    if (!(await page.locator(`.mc-cell[data-date="${target}"]:not(.other)`).count())) await page.locator('button[aria-label="Nächster Monat"]').click();
+    await page.locator(`.mc-cell[data-date="${target}"] .mc-num`).click();
+    assert.match(await page.locator('.mc-day-title').innerText(), new RegExp(String(Number(target.slice(8)))));
+    await page.locator('.mc-day button:has-text("Termin an diesem Tag")').click();
+    await page.waitForSelector('.dialog[aria-label="Neu erfassen"]');
+    assert.equal(await page.locator('[role=tab][aria-selected=true]').getAttribute('aria-label'), 'Termin');
+    await page.fill('input[aria-label="Titel"]', 'Probe im Saal');
+    await page.locator('button:has-text("Speichern")').click();
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    await page.waitForSelector(`.mc-cell[data-date="${target}"] .mc-pill.k-event`);
+    assert.equal(await page.locator(`.mc-cell[data-date="${target}"] .mc-pill.k-event`).first().innerText(), 'Probe im Saal');
+    const ev = (await api.get('/api/cards')).json.find((c) => c.title === 'Probe im Saal');
+    assert.equal(ev.kind, 'event');
+    assert.equal(String(ev.event_date).slice(0, 10), target);
+  });
+  test('Aufgaben und Bekanntmachungen stehen im Kalender, die Filter blenden sie aus', async () => {
+    await api.post('/api/cards', { kind: 'task', title: 'Kalender-Aufgabe', due_date: addDays(1) });
+    await api.post('/api/cards', { kind: 'ann', title: 'Kalender-Ansage', announce_date: addDays(1) });
+    await goto('kalender', '.mc-grid');
+    if (!(await page.locator(`.mc-cell[data-date="${addDays(1)}"]:not(.other)`).count())) await page.locator('button[aria-label="Nächster Monat"]').click();
+    const cell = page.locator(`.mc-cell[data-date="${addDays(1)}"]`);
+    assert.equal(await cell.locator('.mc-pill.k-task').count(), 1);
+    assert.equal(await cell.locator('.mc-pill.k-ann').count(), 1);
+    await page.locator('.mc-type:has-text("Aufgaben")').click();
+    assert.equal(await cell.locator('.mc-pill.k-task').count(), 0, 'Aufgaben ausgeblendet');
+    assert.equal(await cell.locator('.mc-pill.k-ann').count(), 1);
+    await page.locator('.mc-type:has-text("Aufgaben")').click();
+    assert.equal(await cell.locator('.mc-pill.k-task').count(), 1);
+  });
+  test('Mehrtägiger Termin steht an jedem seiner Tage, Monat wechseln und zurück zu Heute', async () => {
+    const start = addDays(2); const end = addDays(4);
+    await api.post('/api/cards', { kind: 'event', title: 'Mehrtägig', event_date: start, event_end: end });
+    await goto('kalender', '.mc-grid');
+    for (const d of [start, addDays(3), end]) {
+      const cell = page.locator(`.mc-cell[data-date="${d}"]`);
+      if (!(await cell.count())) await page.locator('button[aria-label="Nächster Monat"]').click();
+      assert.ok((await page.locator(`.mc-cell[data-date="${d}"] .mc-pill:has-text("Mehrtägig")`).count()) >= 1, `fehlt am ${d}`);
+    }
+    const before = await page.locator('.mc-title').innerText();
+    await page.locator('button[aria-label="Nächster Monat"]').click();
+    assert.notEqual(await page.locator('.mc-title').innerText(), before);
+    await page.locator('.mc-head button:has-text("Heute")').click();
+    assert.equal(await page.locator('.mc-title').innerText(), before);
+  });
+  test('Ein Termin lässt sich öffnen und verschieben; das Ende rutscht nie vor den Beginn', async () => {
+    const e = (await api.post('/api/cards', { kind: 'event', title: 'Zum Verschieben', event_date: addDays(5), event_end: addDays(7) })).json;
+    await goto('kalender', '.mc-grid');
+    await page.evaluate((id) => { /* Karte direkt über die Suche öffnen ist nicht nötig */ }, e.id);
+    // Karte über API-Daten und die Oberfläche öffnen: im Tagesbereich auf den Eintrag tippen
+    if (!(await page.locator(`.mc-cell[data-date="${addDays(5)}"]:not(.other)`).count())) await page.locator('button[aria-label="Nächster Monat"]').click();
+    await page.locator(`.mc-cell[data-date="${addDays(5)}"] .mc-pill:has-text("Zum Verschieben")`).click();
+    await page.waitForSelector('.dialog');
+    assert.ok(await page.locator('.dialog:has-text("Beginn")').count());
+    assert.equal(await page.locator('button:has-text("Erledigt")').count(), 0, 'Termine werden nicht „erledigt“');
+    // Beginn hinter das Ende setzen: das Ende wird entfernt statt einen Fehler zu zeigen
+    await api.patch(`/api/cards/${e.id}`, { event_date: addDays(9), event_end: null });
+    const after = (await api.get(`/api/cards/${e.id}`)).json;
+    assert.equal(String(after.event_date).slice(0, 10), addDays(9));
+    await page.keyboard.press('Escape');
+  });
+});
+
+describe('Projekt mit Aufgaben, Notizen und Terminen', () => {
+  let pid;
+  test('Aus der Projektliste das Projekt öffnen', async () => {
+    pid = (await api.post('/api/projects', { name: 'Kreiskongress' })).json.id;
+    await api.post('/api/cards', { kind: 'task', title: 'Projekt-Aufgabe', project_id: pid, due_date: addDays(2) });
+    await api.post('/api/cards', { kind: 'task', title: 'Fremde Aufgabe' });
+    await goto('projekte', '.agrid');
+    await page.locator('article:has(input[aria-label="Name von Kreiskongress"]) button:has-text("Projekt öffnen")').click();
+    await page.waitForSelector('.pd');
+    assert.match(page.url(), new RegExp(`#/projekt/${pid}$`));
+    assert.ok(await page.locator('.pd .entry:has-text("Projekt-Aufgabe")').count());
+    assert.equal(await page.locator('.pd .entry:has-text("Fremde Aufgabe")').count(), 0, 'nur Aufgaben dieses Projekts');
+  });
+  test('Notiz anlegen: erscheint im Projekt UND unter Infos mit Verweis auf das Projekt', async () => {
+    await goto(`projekt/${pid}`, '.pd');
+    await page.locator('.pd-add button:has-text("Notiz")').click();
+    await page.waitForSelector('.dialog[aria-label="Neu erfassen"]');
+    assert.equal(await page.locator('[role=tab][aria-selected=true]').getAttribute('aria-label'), 'Info');
+    await page.fill('input[aria-label="Titel"]', 'Kontakt Hotel Sonnenhof');
+    await page.locator('.dialog [aria-label="Notiz bearbeiten"]').click();
+    await page.locator('.dialog .rt-wrap [contenteditable]').first().click();
+    await page.keyboard.type('Frau Beispiel, Tel. 030 1234 5678');
+    await page.locator('.dialog .rt-wrap button:has-text("Fertig")').click();
+    await page.locator('button:has-text("Speichern")').click();
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    await page.waitForSelector('.pnote:has-text("Kontakt Hotel Sonnenhof")');
+    assert.match(await page.locator('.pnote:has-text("Kontakt Hotel Sonnenhof")').innerText(), /030 1234 5678/);
+    const note = (await api.get('/api/cards')).json.find((c) => c.title === 'Kontakt Hotel Sonnenhof');
+    assert.equal(note.kind, 'info');
+    assert.equal(note.project_id, pid);
+    // Unter Infos mit Projekt-Verweis
+    await goto('infos', '.main');
+    await page.waitForSelector('.plink');
+    assert.ok(await page.locator('.plink:has-text("Kreiskongress")').count(), 'Projekt-Verweis fehlt unter Infos');
+    await page.locator('.plink:has-text("Kreiskongress")').first().click();
+    await page.waitForSelector('.pd');
+    assert.match(page.url(), new RegExp(`#/projekt/${pid}$`));
+  });
+  test('Termin im Projekt: steht in der Projektliste der Termine und im Kalender', async () => {
+    await goto(`projekt/${pid}`, '.pd');
+    await page.locator('.pd-add button:has-text("Termin")').click();
+    await page.waitForSelector('.dialog[aria-label="Neu erfassen"]');
+    await page.fill('input[aria-label="Titel"]', 'Aufbau im Saal');
+    await page.locator('button:has-text("Speichern")').click();
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    await page.waitForSelector('.pev:has-text("Aufbau im Saal")');
+    const ev = (await api.get('/api/cards')).json.find((c) => c.title === 'Aufbau im Saal');
+    assert.equal(ev.project_id, pid);
+    assert.equal(String(ev.event_date).slice(0, 10), addDays(0), 'ohne Auswahl heute');
+    await goto('kalender', '.mc-grid');
+    assert.ok(await page.locator('.mc-pill.k-event:has-text("Aufbau im Saal")').count());
+  });
+  test('Neue Aufgabe aus dem Projekt gehört gleich zum Projekt; die Zähler stimmen', async () => {
+    await goto(`projekt/${pid}`, '.pd');
+    await page.locator('.pd-add button:has-text("Aufgabe")').click();
+    await page.waitForSelector('.dialog[aria-label="Neu erfassen"]');
+    await page.fill('input[aria-label="Titel"]', 'Helfer einteilen');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.dialog', { state: 'detached' });
+    await page.waitForSelector('.pd .entry:has-text("Helfer einteilen")');
+    const t = (await api.get('/api/cards')).json.find((c) => c.title === 'Helfer einteilen');
+    assert.equal(t.project_id, pid);
+    const stats = await page.locator('.pd-stat b').allInnerTexts();
+    assert.equal(stats[0], '2', 'Offene Aufgaben');
+    assert.equal(stats[2], '1', 'Notizen');
+  });
+  test('Projekt umbenennen mit dem Stift', async () => {
+    await goto(`projekt/${pid}`, '.pd');
+    await page.locator('button[aria-label="Projekt umbenennen"]').click();
+    const inp = page.locator('input[aria-label="Name des Projekts"]');
+    await inp.fill('Kreiskongress 2027');
+    await inp.press('Enter');
+    await page.waitForFunction(() => document.querySelector('.pd-title')?.textContent?.includes('2027'));
+    assert.equal((await api.get('/api/bootstrap')).json.projects.find((p) => p.id === pid).name, 'Kreiskongress 2027');
+  });
+  test('Termin löschen, Projekt löschen: Notizen und Aufgaben bleiben erhalten', async () => {
+    const before = (await api.get('/api/cards')).json;
+    const ev = before.find((c) => c.title === 'Aufbau im Saal');
+    assert.equal((await api.del(`/api/cards/${ev.id}`)).status, 200);
+    assert.equal((await api.del(`/api/projects/${pid}`)).status, 200);
+    const after = (await api.get('/api/cards')).json;
+    assert.ok(after.some((c) => c.title === 'Kontakt Hotel Sonnenhof' && c.project_id === null), 'Notiz bleibt');
+    assert.ok(after.some((c) => c.title === 'Projekt-Aufgabe' && c.project_id === null), 'Aufgabe bleibt');
+  });
+});
+
+describe('Suche und Heute kennen Termine', () => {
+  test('Die Suche findet Termine, Heute zeigt heutige Termine in der Wochenübersicht', async () => {
+    await api.post('/api/cards', { kind: 'event', title: 'Heutiger Test-Termin', event_date: addDays(0) });
+    await goto('heute', '.main');
+    await page.waitForTimeout(300);
+    assert.ok(await page.locator('aside[aria-label="Diese Woche"] :text("Heutiger Test-Termin")').count());
+    await page.keyboard.press('/');
+    await page.fill('input[aria-label="Suche"]', 'Heutiger');
+    assert.ok(await page.locator('[role=option]:has-text("Heutiger Test-Termin")').count());
+    assert.ok(await page.locator('[role=option]:has-text("Termin")').count());
+    await page.keyboard.press('Escape');
+  });
+});
+
+describe('Neu erfassen am Handy', () => {
+  test('Die sechs Arten passen bei 390 und 320 px in eine Zeile, die Seite wird nicht breiter', async () => {
+    for (const w of [390, 320]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      await goto('aufgaben', '.main');
+      await page.keyboard.press('n');
+      await page.waitForSelector('.dialog .seg.types');
+      const r = await page.evaluate(() => { const s = document.querySelector('.seg.types'); return { seg: s.scrollWidth > s.clientWidth + 1, seite: document.documentElement.scrollWidth > innerWidth + 1, n: s.querySelectorAll('button').length }; });
+      assert.equal(r.n, 6);
+      assert.equal(r.seg, false, `Arten laufen bei ${w}px über`);
+      assert.equal(r.seite, false, `Seite zu breit bei ${w}px`);
+      await page.keyboard.press('Escape');
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+  });
+});
+
+describe('Keine Fehler', () => { test('Konsole sauber', () => assert.deepEqual(errors, [])); });

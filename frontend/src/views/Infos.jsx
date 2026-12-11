@@ -9,6 +9,18 @@ import { PALETTE, WARN, ago } from '../util.js';
 const ICONS = ['list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'briefcase', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
 const NONE = { id: null, name: 'Ohne Rubrik', icon: 'folder', tone: 5 };
 
+// Verweis auf das Projekt, zu dem die Info gehört (Notizen aus Projekten): Antippen öffnet das Projekt
+function ProjectLink({ id }) {
+  const { projects, setView } = useApp();
+  const p = projects.find((x) => x.id === id);
+  if (!p) return null;
+  return (
+    <button type="button" className="chip plink" style={{ background: '#E1F0F1', color: '#0B5258', position: 'relative', zIndex: 2, border: 0, cursor: 'pointer', alignSelf: 'flex-start' }} title={`Zum Projekt ${p.name}`} onClick={() => setView('projekt', p.id)}>
+      <Icon n={p.icon || 'briefcase'} size={13} />{p.name}
+    </button>
+  );
+}
+
 function InfoCard({ c, rubric }) {
   const { openCard, reload, toast } = useApp();
   const [drop, setDrop] = useState(false);
@@ -37,6 +49,7 @@ function InfoCard({ c, rubric }) {
       </div>
       <div className="col" style={{ padding: '14px 16px 12px', gap: 8, flex: 1 }}>
         <div className="row" style={{ gap: 6, color: tone[1], fontSize: 12, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase' }}><Icon n={r.icon} size={14} />{r.name}</div>
+        {c.project_id && <ProjectLink id={c.project_id} />}
         <button className="t stretch clamp2" style={{ fontSize: 17, fontWeight: 700 }} onClick={() => openCard(c.id)}>{c.title}</button>
         {c.note && <p className="muted clamp2" style={{ fontSize: 14, lineHeight: 1.5 }}>{notePlain(c.note)}</p>}
         {files.length > 0 && (
@@ -75,6 +88,7 @@ function InfoRow({ c, rubric }) {
         <span className="irow-title">{c.title}{c.confidential && <Icon n="lock" size={14} style={{ display: 'inline-block', marginLeft: 6, color: WARN[1] }} />}</span>
         <span className="muted small irow-sub">{r.name}{c.note ? ` · ${notePlain(c.note)}` : ''}</span>
       </button>
+      {c.project_id && <ProjectLink id={c.project_id} />}
       <span className="muted small irow-meta">{files.length ? `${files.length} ${files.length === 1 ? 'Datei' : 'Dateien'}` : '–'} · {ago(c.updated_at)}</span>
       <label className="ib" title="Datei anhängen" aria-label="Datei anhängen" style={{ position: 'relative' }}>
         <Icon n="upload" size={18} />
@@ -151,7 +165,7 @@ function RubricNote({ rubrics, infos, onClose }) {
 }
 
 export default function Infos() {
-  const { cards, rubrics, openNew } = useApp();
+  const { cards, rubrics, projects, openNew, setView } = useApp();
   const [sel, setSel] = useState('all');
   const [q, setQ] = useState('');
   const [manage, setManage] = useState(false);
@@ -165,9 +179,9 @@ export default function Infos() {
     const t = q.trim().toLowerCase();
     const order = (c) => { const i = rubrics.findIndex((r) => r.id === c.rubric_id); return i < 0 ? 999 : i; };
     return infos
-      .filter((c) => (sel === 'all' || (sel === 'none' ? !c.rubric_id : c.rubric_id === sel)) && (!t || `${c.title} ${notePlain(c.note)} ${(c.files || []).map((f) => f.filename).join(' ')}`.toLowerCase().includes(t)))
+      .filter((c) => (sel === 'all' || (sel === 'none' ? !c.rubric_id : c.rubric_id === sel)) && (!t || `${c.title} ${notePlain(c.note)} ${(c.files || []).map((f) => f.filename).join(' ')} ${projects.find((x) => x.id === c.project_id)?.name || ''}`.toLowerCase().includes(t)))
       .sort((a, b) => order(a) - order(b) || a.title.localeCompare(b.title, 'de'));
-  }, [infos, rubrics, sel, q]);
+  }, [infos, rubrics, projects, sel, q]);
 
   if (infos.length === 0 && rubrics.length === 0 && !manage) {
     return (
@@ -186,7 +200,7 @@ export default function Infos() {
   return (
     <>
       <div className="row" style={{ gap: 12 }}>
-        <label className="searchbox big" style={{ flex: '1 1 220px', width: 'auto' }}><Icon n="search" size={22} style={{ color: '#5A616B' }} /><input aria-label="Infos durchsuchen" placeholder="Infos und Dateien durchsuchen" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="searchbox big" style={{ flex: '1 1 220px', width: 'auto' }}><Icon n="search" size={22} style={{ color: '#5A616B' }} /><input aria-label="Infos durchsuchen" placeholder="Infos durchsuchen" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <div className="seg" role="group" aria-label="Ansicht">
           <button type="button" className={mode === 'grid' ? 'on' : ''} aria-pressed={mode === 'grid'} aria-label="Kacheln" title="Kacheln" onClick={() => setMode('grid')}><Icon n="tasks" size={18} /></button>
           <button type="button" className={mode === 'list' ? 'on' : ''} aria-pressed={mode === 'list'} aria-label="Liste" title="Liste" onClick={() => setMode('list')}><Icon n="list" size={18} /></button>
