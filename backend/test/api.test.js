@@ -131,7 +131,7 @@ describe('Robustheit gegen seltsame Eingaben', () => {
     assert.equal((await api.patch(`/api/cards/${t.id}`, { due_date: '2026-04-31' })).status, 400);
   });
   test('Verweise auf nicht vorhandene Personen, Projekte oder Etiketten werden abgelehnt', async () => {
-    for (const extra of [{ person_ids: [99999999] }, { project_id: 99999999 }, { tag_ids: [99999999] }]) {
+    for (const extra of [{ person_ids: [99999999] }, { project_id: 99999999 }]) {
       assert.equal((await api.post('/api/cards', { kind: 'task', title: 'x', ...extra })).status, 400, JSON.stringify(extra));
     }
   });
@@ -179,6 +179,15 @@ describe('Bekanntmachungen und Infos', () => {
     const i = (await api.post('/api/cards', { kind: 'info', title: 'Zugang', confidential: true })).json;
     assert.equal(i.confidential, true);
   });
+  test('Tags gibt es nicht mehr; Artikel lassen sich einem Projekt zuordnen', async () => {
+    assert.equal((await api.post('/api/tags', { name: 'X' })).status, 404);
+    const p = await api.post('/api/projects', { name: 'Artikelprojekt' });
+    const a = await api.post('/api/cards', { kind: 'article', title: 'Artikel', project_id: p.json.id });
+    assert.equal(a.status, 201);
+    assert.equal(a.json.project_id, p.json.id);
+    assert.equal(a.json.tag_ids, undefined);
+  });
+
   test('Zusammenkunftstag lässt sich einstellen, ungültige Werte nicht', async () => {
     assert.equal((await api.put('/api/settings/meeting_day', { day: 4 })).status, 200);
     assert.equal((await api.put('/api/settings/meeting_day', { day: 9 })).status, 400);

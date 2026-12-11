@@ -56,7 +56,7 @@ const SEARCH_VIEWS = ['heute', 'aufgaben', 'projekte', 'projekt', 'kalender', 'a
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
-  const [data, setData] = useState({ people: [], projects: [], tags: [], rubrics: [], template: null, meeting_day: 4, followup: null, congregation: '', cards: [] });
+  const [data, setData] = useState({ people: [], projects: [], rubrics: [], template: null, meeting_day: 4, followup: null, congregation: '', cards: [] });
   // Die Seite steht in der Adresse (z. B. /#/aufgaben), damit Neuladen und Zurück-Taste dort bleiben
   // Adresse: /#/aufgaben, oder mit Nummer: /#/projekt/7 (ein einzelnes Projekt)
   const fromHash = () => { const [k, p] = window.location.hash.replace(/^#\/?/, '').split('/'); return HEADS[k] ? { view: k, param: /^\d+$/.test(p || '') ? Number(p) : null } : { view: 'heute', param: null }; };
@@ -121,7 +121,7 @@ export default function App() {
   const reload = useCallback(async () => {
     const [b, cards] = await Promise.all([api.get('/api/bootstrap'), api.get('/api/cards')]);
     if (b.user) setAuth((a) => (a.user && a.user.person_id !== b.user.person_id ? { ...a, user: { ...a.user, person_id: b.user.person_id } } : a));
-    setData({ people: b.people, projects: b.projects, tags: b.tags, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, followup: b.followup, congregation: b.congregation || '', cards });
+    setData({ people: b.people, projects: b.projects, rubrics: b.rubrics || [], template: b.template, meeting_day: b.meeting_day ?? 4, followup: b.followup, congregation: b.congregation || '', cards });
   }, []);
   useEffect(() => { if (auth.user) reload().catch(() => {}); }, [auth.user, reload]);
 
@@ -143,7 +143,7 @@ export default function App() {
 
   const logout = async () => {
     await api.post('/api/auth/logout').catch(() => {});
-    setData({ people: [], projects: [], tags: [], rubrics: [], template: null, cards: [] });
+    setData({ people: [], projects: [], rubrics: [], template: null, cards: [] });
     setOpenId(null);
     setAuth((a) => ({ ...a, user: null }));
   };

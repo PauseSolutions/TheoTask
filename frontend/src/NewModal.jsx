@@ -13,7 +13,7 @@ import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY, nextMeetings, today } from '
 const TYPES = [['task', 'Aufgabe', 'tasks'], ['event', 'Termin', 'calendar'], ['ann', 'Bekanntmachung', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
 const VIEW_FOR = { task: 'aufgaben', event: 'kalender', ann: 'ann', agenda: 'agenda', article: 'themen', info: 'infos' };
 const NAME = { task: 'Aufgabe', event: 'Termin', ann: 'Bekanntmachung', agenda: 'Agendapunkt', article: 'Artikel', info: 'Info' };
-const EMPTY = { person_ids: [], tag_ids: [], status: 'offen', due_date: null, project_id: null, announce_date: null, event_date: null, event_end: null, url: '', ref: '', rubric_id: null, confidential: false };
+const EMPTY = { person_ids: [], status: 'offen', due_date: null, project_id: null, announce_date: null, event_date: null, event_end: null, url: '', ref: '', rubric_id: null, confidential: false };
 
 // Anlegen mit allen Details im selben Fenster: oben eine Zeile zum Tippen, darunter Beschreibung, Dateien und Felder.
 export default function NewModal({ initial, preset = null, onClose }) {
@@ -37,7 +37,7 @@ export default function NewModal({ initial, preset = null, onClose }) {
   const eff = {
     ...v,
     person_ids: type === 'info' ? [] : plain ? v.person_ids : (touched.person_ids ? v.person_ids : [...new Set([...parsed.personIds, ...v.person_ids])]),
-    project_id: type === 'task' ? (touched.project_id ? v.project_id : (parsed.projectId ?? v.project_id)) : (type === 'info' || type === 'event') ? v.project_id : null,
+    project_id: type === 'task' ? (touched.project_id ? v.project_id : (parsed.projectId ?? v.project_id)) : (type === 'info' || type === 'event' || type === 'article') ? v.project_id : null,
     event_date: type === 'event' ? (v.event_date || today()) : null,
     event_end: type === 'event' ? v.event_end : null,
     due_date: type === 'task' ? (touched.due_date ? v.due_date : (parsed.date ?? v.due_date)) : null,
@@ -60,7 +60,7 @@ export default function NewModal({ initial, preset = null, onClose }) {
       if (type === 'ann') { body.announce_date = eff.announce_date; }
       if (type === 'event') { body.event_date = eff.event_date; if (eff.event_end) body.event_end = eff.event_end; if (eff.project_id) body.project_id = eff.project_id; }
       if (type === 'agenda') body.ref = eff.ref;
-      if (type === 'article') { body.tag_ids = eff.tag_ids; if (link) body.url = link; }
+      if (type === 'article') { if (link) body.url = link; if (eff.project_id) body.project_id = eff.project_id; }
       if (type === 'info') { body.rubric_id = eff.rubric_id; body.confidential = eff.confidential; if (eff.project_id) body.project_id = eff.project_id; }
       const card = await api.post('/api/cards', body);
       if (type === 'task') for (const s of steps) await api.post(`/api/cards/${card.id}/subtasks`, { title: s.title, person_ids: s.person_ids });

@@ -47,7 +47,7 @@ export default function Backup() {
     <>
       <section className="card col" style={{ padding: '18px 20px', gap: 12, borderColor: stale ? '#E0A66A' : '#E3E1DA' }}>
         <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Sicherung herunterladen</h2>
-          <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Eine ZIP-Datei mit allem: Karten, Personen, Projekte, Tags, Kommentare, Verlauf, E-Mail-Vorlage und alle Anhänge. Zugänge und Passwörter sind nicht enthalten.</p></div>
+          <p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}>Eine ZIP-Datei mit allem: Karten, Personen, Projekte, Kommentare, Verlauf, E-Mail-Vorlage und alle Anhänge. Zugänge und Passwörter sind nicht enthalten.</p></div>
         {st && <div className="row" style={{ gap: 8 }}>
           <Chip c={TEAL}>{st.counts.cards} Karten</Chip><Chip c={TEAL}>{st.counts.people} Personen</Chip><Chip c={TEAL}>{st.counts.projects} Projekte</Chip><Chip c={TEAL}>{st.counts.attachments} Anhänge</Chip>
         </div>}

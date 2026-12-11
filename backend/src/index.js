@@ -171,7 +171,6 @@ const idList = (v) => {
 const CARD_SELECT = `
   SELECT c.*,
     COALESCE((SELECT json_agg(person_id ORDER BY person_id) FROM card_people WHERE card_id=c.id), '[]'::json) AS person_ids,
-    COALESCE((SELECT json_agg(tag_id ORDER BY tag_id) FROM card_tags WHERE card_id=c.id), '[]'::json) AS tag_ids,
     (SELECT count(*)::int FROM attachments a WHERE a.card_id=c.id) AS attachment_count,
     COALESCE((SELECT json_agg(json_build_object('id', a.id, 'filename', a.filename, 'mime', a.mime, 'size', a.size) ORDER BY a.id) FROM attachments a WHERE a.card_id=c.id), '[]'::json) AS files,
     (SELECT count(*)::int FROM comments m WHERE m.card_id=c.id AND m.kind='comment') AS comment_count,
@@ -197,10 +196,9 @@ const deDate = (d) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE',
 
 // ---------- Start-Daten
 app.get('/api/bootstrap', wrap(async (req, res) => {
-  const [people, projects, tags, rubrics, tpl, md, fu] = await Promise.all([
+  const [people, projects, rubrics, tpl, md, fu] = await Promise.all([
     q('SELECT id, name, role, archived FROM people ORDER BY archived, lower(name)'),
     q('SELECT id, name, end_date, archived, icon FROM projects ORDER BY archived, id'),
-    q('SELECT id, name FROM tags ORDER BY lower(name)'),
     q('SELECT id, name, icon, tone, position FROM rubrics ORDER BY position, id'),
     q("SELECT value FROM settings WHERE key='email_template'"),
     q("SELECT value FROM settings WHERE key='meeting_day'"),
@@ -212,7 +210,7 @@ app.get('/api/bootstrap', wrap(async (req, res) => {
     const m = people.find((p) => !p.archived && p.name.trim().toLowerCase() === String(user.username).trim().toLowerCase());
     if (m) { await q('UPDATE users SET person_id=$2 WHERE id=$1', [user.id, m.id]); user = { ...user, person_id: m.id }; }
   }
-  res.json({ user, people, projects, tags, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4, followup: normalizeFollowup(fu[0]?.value), congregation: await getCongregation() });
+  res.json({ user, people, projects, rubrics, template: tpl[0]?.value || DEFAULT_TEMPLATE, meeting_day: Number.isInteger(md[0]?.value?.day) ? md[0].value.day : 4, followup: normalizeFollowup(fu[0]?.value), congregation: await getCongregation() });
 }));
 
 // ---------- Personen
@@ -299,17 +297,6 @@ app.delete('/api/rubrics/:id', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---------- Tags
-app.post('/api/tags', wrap(async (req, res) => {
-  const name = cleanName(req.body?.name);
-  if (!name || name.length > 40) return bad(res);
-  res.status(201).json((await q('INSERT INTO tags(name) VALUES ($1) RETURNING id, name', [name]))[0]);
-}));
-app.delete('/api/tags/:id', wrap(async (req, res) => {
-  await q('DELETE FROM tags WHERE id=$1', [Number(req.params.id)]);
-  res.json({ ok: true });
-}));
-
 // ---------- Karten
 app.get('/api/cards', wrap(async (req, res) => {
   res.json(await q(`${CARD_SELECT} ORDER BY c.id`));
@@ -333,7 +320,6 @@ app.post('/api/cards', wrap(async (req, res) => {
   if (kind === 'event') { const e = eventError(f.event_date, f.event_end); if (e) return bad(res, e); }
   else { delete f.event_date; delete f.event_end; }
   const personIds = idList(req.body.person_ids) || [];
-  const tagIds = idList(req.body.tag_ids) || [];
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -345,7 +331,6 @@ app.post('/api/cards', wrap(async (req, res) => {
     );
     const cid = r.rows[0].id;
     await setLinks(client, cid, 'card_people', 'person_id', personIds);
-    await setLinks(client, cid, 'card_tags', 'tag_id', tagIds);
     if (kind === 'task') await addHistory(client, cid, 'Angelegt');
     await client.query('COMMIT');
     res.status(201).json(await cardById(cid));
@@ -361,7 +346,6 @@ app.patch('/api/cards/:id', wrap(async (req, res) => {
   const cid = Number(req.params.id);
   const f = pickFields(req.body);
   const personIds = idList(req.body?.person_ids);
-  const tagIds = idList(req.body?.tag_ids);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -379,7 +363,6 @@ app.patch('/api/cards/:id', wrap(async (req, res) => {
       );
     }
     if (personIds) await setLinks(client, cid, 'card_people', 'person_id', personIds);
-    if (tagIds) await setLinks(client, cid, 'card_tags', 'tag_id', tagIds);
     if (before.kind === 'task') {
       if ('status' in f && f.status !== before.status) await addHistory(client, cid, `Stand: ${f.status[0].toUpperCase()}${f.status.slice(1)}`);
       if ('due_date' in f && f.due_date !== before.due_date) await addHistory(client, cid, `Wiedervorlage: ${deDate(f.due_date)}`);

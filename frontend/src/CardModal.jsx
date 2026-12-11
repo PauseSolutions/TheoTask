@@ -14,7 +14,7 @@ const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'],
 const FINISH = { task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' };
 
 export default function CardModal({ id, onClose }) {
-  const { projects, tags, reload, setView, actions, openFollowUp, me } = useApp();
+  const { projects, reload, setView, actions, openFollowUp, me } = useApp();
   const [c, setC] = useState(null);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -222,7 +222,7 @@ export default function CardModal({ id, onClose }) {
 
           <div style={{ flex: '1 1 270px', minWidth: 0 }}>
             <CardFields kind={c.kind} v={c} onChange={onField}
-              onManageTags={() => { setView('themen'); onClose(); }} onManageRubrics={() => { setView('infos'); onClose(); }} />
+              onManageRubrics={() => { setView('infos'); onClose(); }} />
             {c.kind === 'agenda' && (
               <div style={{ marginTop: 22 }}><button className="ib txt" style={{ minHeight: 44 }} disabled={c.converted} onClick={() => run(async () => { await api.post(`/api/cards/${id}/convert`); })}><Icon n="arrowRight" size={18} />{c.converted ? 'Aufgabe bereits angelegt' : 'Als Aufgabe anlegen'}</button></div>
             )}

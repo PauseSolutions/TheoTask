@@ -1,7 +1,7 @@
 # TheoTask · Cockpit
 
 Selbst gehostete Web-App für die Aufgaben der Ältestenschaft: Aufgaben mit Wiedervorlage, Bekanntmachungen mit
-E-Mail-Text aus Vorlage, Agenda für die Ältestenbesprechung, Artikel mit Tags, Infos, Projekte mit Notizen und Terminen, Kalender,
+E-Mail-Text aus Vorlage, Agenda für die Ältestenbesprechung, Artikel (Themen und Artikel), Infos, Projekte mit Notizen und Terminen, Kalender,
 Personen, Archiv und Excel-Export. Die Oberfläche folgt dem UX-Design-Prototyp.
 
 **Stack:** React (Vite) · Node.js/Express · PostgreSQL (im LXC-Container auf Proxmox, davor dein Reverse-Proxy)
@@ -10,7 +10,7 @@ Personen, Archiv und Excel-Export. Die Oberfläche folgt dem UX-Design-Prototyp.
 
 | Thema | Umsetzung |
 |---|---|
-| Start | Alles leer: keine Personen, Projekte, Tags, Karten und **kein Standard-Zugang** |
+| Start | Alles leer: keine Personen, Projekte, Karten und **kein Standard-Zugang** |
 | Zugänge | Nur per Server-Befehl `theotask-user create-user <name>`, nicht über die Webseite. Passwort mind. 12 Zeichen |
 | Passwörter | scrypt (N=32768) mit eigenem Salt, nie im Klartext, Prüfung in konstanter Zeit |
 | Sitzungen | Zufälliges 256-Bit-Token im Cookie (`HttpOnly`, `SameSite=Strict`, `Secure`); in der Datenbank nur der SHA-256-Hash. 14 Tage gleitend, Abmelden löscht sie serverseitig |
@@ -78,7 +78,7 @@ scripts/   Lokale Entwicklungs-Datenbank
 ```
 
 Alle Kartenarten (Aufgabe, Bekanntmachung, Agendapunkt, Artikel, Info) liegen in einer Tabelle `cards`,
-verknüpft mit Personen (`card_people`), Tags, Anhängen, Kommentaren und automatischem Verlauf.
+verknüpft mit Personen (`card_people`), Anhängen, Kommentaren und automatischem Verlauf.
 
 ## Lizenz
 
