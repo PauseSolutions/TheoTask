@@ -8,8 +8,8 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate, pool, q, DEFAULT_TEMPLATE, normalizeFollowup } from './db.js';
-import { isId, isDate, text, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS, eventError } from './validate.js';
-import { BackupError, createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
+import { isId, isDate, oneOf, bool, CARD_FIELDS, KINDS, RUBRIC_ICONS, eventError } from './validate.js';
+import { createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from './backup.js';
 import {
   COOKIE, MIN_PASSWORD, parseCookies, hashPassword, verifyPassword, createSession, destroySession,
   destroyOtherSessions, userFromToken, cleanupSessions, setSessionCookie, clearSessionCookie,
@@ -556,11 +556,6 @@ async function namesOf(client, ids) {
   if (!ids.length) return '';
   return (await client.query('SELECT name FROM people WHERE id = ANY($1::int[]) ORDER BY name', [ids])).rows.map((r) => r.name).join(', ');
 }
-async function stepRow(client, id_) {
-  const r = (await client.query('SELECT s.*, COALESCE((SELECT json_agg(person_id) FROM subtask_people WHERE subtask_id=s.id), \'[]\'::json) AS person_ids FROM subtasks s WHERE s.id=$1', [id_])).rows[0];
-  return r || null;
-}
-
 app.post('/api/cards/:id/subtasks', wrap(async (req, res) => {
   const cid = Number(req.params.id);
   const title = stepTitle(req.body?.title);
@@ -665,7 +660,7 @@ app.get('/api/export/tasks.xlsx', wrap(async (req, res) => {
   wb.creator = 'TheoTask';
   const stand = (s) => s[0].toUpperCase() + s.slice(1);
   const addSheet = (name, data) => {
-    const ws = wb.addWorksheet(name.replace(/[\[\]:*?/\\]/g, ' ').slice(0, 31) || 'Aufgaben', { views: [{ state: 'frozen', ySplit: 1 }] });
+    const ws = wb.addWorksheet(name.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31) || 'Aufgaben', { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = [
       { header: 'Projekt', key: 'project', width: 26 },
       { header: 'Aufgabe', key: 'title', width: 56 },

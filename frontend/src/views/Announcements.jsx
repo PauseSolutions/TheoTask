@@ -1,10 +1,8 @@
-import { notePlain } from '../richtext.js';
 import { useState } from 'react';
 import { api } from '../api.js';
-import { useApp, Chip, Who, FilesChip, SectionTitle, Empty, ListSearch } from '../ctx.jsx';
+import { useApp, SectionTitle, Empty, ListSearch } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton, annPresets } from '../dates.jsx';
-import { cardMatches, WARN, BLUE, diff, fmt, rel, annKey, meetingOfWeek, endOfWeek, WEEKDAY_NAMES } from '../util.js';
+import { cardMatches, diff, fmt, annKey, meetingOfWeek, endOfWeek, WEEKDAY_NAMES } from '../util.js';
 import { buildMail, copyMail } from '../mail.js';
 import CloseX from '../CloseX.jsx';
 import Entry from '../Entry.jsx';
@@ -84,7 +82,7 @@ function MailDialog({ open, onClose }) {
 }
 
 export default function Announcements() {
-  const { cards, people, openCard, openNew, setView, actions, meeting_day: md, discreet } = useApp();
+  const { cards, people, openNew, setView, discreet } = useApp();
   const [search, setSearch] = useState('');
   const [mailOpen, setMailOpen] = useState(false);
 

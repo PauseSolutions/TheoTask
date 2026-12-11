@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip } from '../ctx.jsx';
 import { IconButton } from '../icons.jsx';
-import { WARN, TEAL, fmtSize, stamp, diff } from '../util.js';
+import { WARN, TEAL, fmtSize, diff } from '../util.js';
 
 const when = (ts) => new Date(ts).toLocaleString('de-DE', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 

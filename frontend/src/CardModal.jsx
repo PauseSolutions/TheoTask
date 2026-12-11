@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
-import { useApp, Chip, PersonPicker, Tabs } from './ctx.jsx';
+import { useApp, Chip } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
 import EmlPreview from './EmlPreview.jsx';
@@ -8,13 +8,13 @@ import { useFileDrop, Thumb } from './files.jsx';
 import CloseX from './CloseX.jsx';
 import StepsEditor from './StepsEditor.jsx';
 import RichNote from './RichNote.jsx';
-import { STATUS, today, dayLabel, fmtSize, stamp } from './util.js';
+import { today, dayLabel, fmtSize, stamp } from './util.js';
 
 const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Punkt für die Ältestenbesprechung'], article: ['book', 'Artikel'], info: ['folder', 'Info'], event: ['calendar', 'Termin'] };
 const FINISH = { task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' };
 
 export default function CardModal({ id, onClose }) {
-  const { projects, reload, setView, actions, openFollowUp, me } = useApp();
+  const { reload, setView, actions, openFollowUp, me } = useApp();
   const [c, setC] = useState(null);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');

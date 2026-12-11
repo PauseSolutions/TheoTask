@@ -1,7 +1,7 @@
 import { notePlain } from '../richtext.js';
 import { useMemo, useState } from 'react';
 import { api } from '../api.js';
-import { useApp, Chip, Empty } from '../ctx.jsx';
+import { useApp, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { FileTile, isImage, useFileDrop } from '../files.jsx';
 import { PALETTE, WARN, ago } from '../util.js';
@@ -165,7 +165,7 @@ function RubricNote({ rubrics, infos, onClose }) {
 }
 
 export default function Infos() {
-  const { cards, rubrics, projects, openNew, setView } = useApp();
+  const { cards, rubrics, projects, openNew } = useApp();
   const [sel, setSel] = useState('all');
   const [q, setQ] = useState('');
   const [manage, setManage] = useState(false);

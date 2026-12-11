@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { useApp, Chip, Who, personColor } from '../ctx.jsx';
+import { useApp, personColor } from '../ctx.jsx';
 import WhoAmI from '../WhoAmI.jsx';
 import Entry from '../Entry.jsx';
 import { taskPeople, isHidden, HIDDEN_TITLE } from '../util.js';
 import { eventDays } from '../calendar.js';
-import { Icon, IconButton } from '../icons.jsx';
-import { SnoozeButton, annPresets } from '../dates.jsx';
-import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
+import { Icon } from '../icons.jsx';
+import { WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, annKey } from '../util.js';
 
 const UNDATED_MAX = 5;
 const DAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -26,14 +25,13 @@ function Tile({ icon, tone, count, label, short, sub, on, hot, onClick }) {
 }
 
 export default function Today() {
-  const { cards, people, projects, user, me, setView, openNew, openCard, openFollowUp, discreet, setTaskFilter } = useApp();
+  const { cards, people, user, me, setView, openNew, openCard, openFollowUp, discreet, setTaskFilter } = useApp();
   const [tab, setTab] = useState(null);
   const [day, setDay] = useState(0);
   const t = today();
   const h = new Date().getHours();
   const hello = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
   const name = (user?.username || '').replace(/^./, (c) => c.toUpperCase());
-  const pName = (id) => projects.find((p) => p.id === id)?.name;
 
   const tasks = cards.filter((c) => c.kind === 'task' && !c.archived);
   const byDue = (a, b) => a.due_date.localeCompare(b.due_date);

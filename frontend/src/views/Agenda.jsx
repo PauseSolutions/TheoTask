@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { api } from '../api.js';
-import { useApp, Chip, Who, FilesChip, Empty, ListSearch } from '../ctx.jsx';
+import { useApp, Empty, ListSearch } from '../ctx.jsx';
 import { cardMatches } from '../util.js';
-import { Icon, IconButton } from '../icons.jsx';
+import { Icon } from '../icons.jsx';
 import Entry from '../Entry.jsx';
 
 export default function Agenda() {
-  const { cards, people, reload, openCard, openNew, setView, actions, discreet } = useApp();
+  const { cards, people, openNew, setView, discreet } = useApp();
   const [search, setSearch] = useState('');
   const all = cards.filter((c) => c.kind === 'agenda' && cardMatches(c, search, people, discreet));
   const open = all.filter((c) => !c.archived);

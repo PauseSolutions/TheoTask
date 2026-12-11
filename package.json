@@ -1,0 +1,15 @@
+{
+  "name": "theotask-tools",
+  "private": true,
+  "type": "module",
+  "description": "Nur Werkzeuge für die Entwicklung (Code-Prüfung). Die App selbst liegt in backend/ und frontend/.",
+  "scripts": { "lint": "eslint backend/src backend/test backend/layout frontend/src frontend/test" },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-react": "^7.37.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.0.0"
+  },
+  "license": "UNLICENSED"
+}

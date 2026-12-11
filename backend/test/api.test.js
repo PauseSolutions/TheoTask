@@ -14,6 +14,19 @@ describe('Anmeldung', () => {
   test('Ohne Anmeldung ist nichts erreichbar', async () => {
     for (const url of ['/api/bootstrap', '/api/cards', '/api/backup/export']) assert.equal((await client(app.base).get(url)).status, 401, url);
   });
+  test('Jede einzelne Schnittstelle verlangt die Anmeldung (Liste aus dem Quelltext, damit keine neue vergessen wird)', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+    const routes = [...src.matchAll(/app\.(get|post|put|patch|delete)\('(\/api[^']*)'/g)].map((m) => [m[1], m[2].replace(/:id/g, '1').replace(/:name/g, 'x.zip')]);
+    assert.ok(routes.length > 40, `zu wenige Schnittstellen erkannt: ${routes.length}`);
+    const open = new Set(['get /api/auth/status', 'post /api/auth/login', 'post /api/auth/logout']);
+    const anon = client(app.base);
+    for (const [method, url] of routes) {
+      if (open.has(`${method} ${url}`)) continue;
+      const r = await anon.call(method.toUpperCase(), url, method === 'get' || method === 'delete' ? undefined : {});
+      assert.equal(r.status, 401, `${method.toUpperCase()} ${url} ist ohne Anmeldung erreichbar (Status ${r.status})`);
+    }
+  });
   test('Status sagt, dass es Benutzer gibt, und keinen Namen ohne Sitzung', async () => {
     const r = await client(app.base).get('/api/auth/status');
     assert.equal(r.status, 200);

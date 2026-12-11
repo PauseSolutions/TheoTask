@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { api } from '../api.js';
-import { useApp, SectionTitle, Empty, personColor, Chip } from '../ctx.jsx';
+import { useApp, SectionTitle, Empty, personColor } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
-import { STATUS, fmt, GREY, isHidden, HIDDEN_TITLE } from '../util.js';
+import { STATUS, fmt, isHidden, HIDDEN_TITLE } from '../util.js';
 
 const ROLES = [['Ältester', 'Älteste'], ['DAG', 'Dienstamtgehilfen (DAG)'], ['Verkündiger', 'Verkündiger']];
 

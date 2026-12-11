@@ -60,7 +60,7 @@ export async function writeBackup(out, uploadDir) {
     created_at: new Date().toISOString(),
     counts: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length])),
   };
-  const exportData = { ...data, attachments: data.attachments.map(({ stored_name, ...a }) => ({ ...a, has_file: present.has(a.id) })) };
+  const exportData = { ...data, attachments: data.attachments.map(({ ...a }) => ({ ...a, has_file: present.has(a.id) })) };
 
   const archive = archiver('zip', { zlib: { level: 6 } });
   const done = new Promise((resolve, reject) => {

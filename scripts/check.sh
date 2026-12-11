@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prüft den ganzen Stand: Syntax, Backend-Tests (mit echtem Server und Wegwerf-Datenbank), Frontend-Tests, Frontend-Build,
-# Layout-Test im Browser (wenn ein Browser da ist).
+# Code-Prüfung (ESLint), Layout-Test im Browser (wenn ein Browser da ist).
 # Muss grün sein, BEVOR etwas deployt wird (Mac, Proxmox, überall). Siehe CLAUDE.md.
 # Braucht einen erreichbaren PostgreSQL-Server (DATABASE_URL), in dem der Benutzer Datenbanken anlegen darf (CREATEDB).
 set -euo pipefail
@@ -10,6 +10,14 @@ step() { printf '\n==> %s\n' "$1"; }
 
 step "Backend: Syntax"
 for f in backend/src/*.js; do node --check "$f"; done
+
+step "Code-Prüfung (ESLint: ungenutzte oder fehlende Namen, Hook-Fehler)"
+if [ -d node_modules/eslint ]; then
+  npm run lint --silent
+  echo "ok"
+else
+  echo "NICHT GEPRÜFT: ESLint ist auf diesem Rechner nicht installiert (im Hauptordner: npm install). Muss vorher im Container gelaufen sein."
+fi
 
 step "Backend: Tests (Login, Aufgaben, Schritte, Anhänge, Sicherung ...)"
 (cd backend && npm test --silent 2>&1 | grep -E "^(not ok|# (tests|pass|fail))" ; test "${PIPESTATUS[0]}" -eq 0)

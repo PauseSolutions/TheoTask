@@ -123,7 +123,6 @@ export function Popover({ trigger, children, align = 'right', up = false, wide =
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(popRef.current);
     return () => ro?.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, up]);
   useEffect(() => {
     if (!open) return undefined;

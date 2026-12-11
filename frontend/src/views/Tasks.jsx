@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useApp, Chip, Who, FilesChip, Tabs, SectionTitle, Empty, ListSearch } from '../ctx.jsx';
-import { Icon, IconButton } from '../icons.jsx';
+import { useApp, Chip, Tabs, SectionTitle, Empty, ListSearch } from '../ctx.jsx';
+import { Icon } from '../icons.jsx';
 import { PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
 import { taskPeople } from '../util.js';
 import WhoAmI from '../WhoAmI.jsx';
 import TaskFilter, { NoDateSwitch } from '../TaskFilter.jsx';
-import { STATUS, WARN, GREY, BLUE, TEAL, diff, dayLabel, fmt, remaining, cardMatches } from '../util.js';
+import { STATUS, WARN, TEAL, diff, fmt, remaining, cardMatches } from '../util.js';
 
 export default function Tasks() {
-  const { cards, people, projects, openCard, openNew, openFollowUp, actions, taskFilter, setTaskFilter, me, user, discreet } = useApp();
+  const { cards, people, projects, openNew, openFollowUp, actions, taskFilter, setTaskFilter, me, user, discreet } = useApp();
   // Standard: nur die eigenen Aufgaben. Die Wahl wird pro Zugang im Browser gemerkt.
   // Mehrere Personen sind möglich: Namen antippen schaltet sie ein oder aus, "Alle" leert die Auswahl.
   const key = `theotask.taskPersons.${user.id}`;
@@ -46,7 +46,6 @@ export default function Tasks() {
     .sort((a, b) => (b.done_on || '').localeCompare(a.done_on || '') || b.id - a.id);
   const activePeople = people.filter((p) => !p.archived);
   const others = persons.filter((id) => id !== me?.id);
-  const activeProjects = projects.filter((p) => !p.archived);
   const filtered = all.filter((c) => inPerson(c) && (!project || c.project_id === project) && (!noDate || !c.due_date) && cardMatches(c, search, people, discreet));
   const undated = all.filter((c) => !c.due_date && inPerson(c) && (!project || c.project_id === project)).length;
   const sorted = [...filtered].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));

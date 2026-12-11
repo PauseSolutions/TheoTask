@@ -2,8 +2,8 @@ import { notePlain } from '../richtext.js';
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useApp, Chip, Who, Empty, ListSearch } from '../ctx.jsx';
-import { Icon, IconButton } from '../icons.jsx';
-import { cardMatches, TEAL, GREY, ago, prettyTitle } from '../util.js';
+import { Icon } from '../icons.jsx';
+import { cardMatches, TEAL, ago, prettyTitle } from '../util.js';
 
 const isUrl = (s) => /^https?:\/\/\S+$/.test(s.trim());
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
@@ -54,7 +54,6 @@ export default function Articles() {
 
   const arts = cards.filter((c) => c.kind === 'article').sort((a, b) => b.id - a.id);
   const list = arts.filter((c) => (!pid || c.project_id === pid) && cardMatches(c, search, people, discreet));
-  const run = async (fn) => { setErr(''); try { await fn(); await reload(); } catch (e) { setErr(e.message); } };
 
   // Link eingefügt: sofort gemerkt, mit Rückgängig
   const remember = async (text) => {
@@ -80,6 +79,7 @@ export default function Articles() {
         {h && <Chip c={TEAL}>{h}</Chip>}
         <button className="ib go txt" type="submit" style={{ minHeight: 48, padding: '0 20px' }} disabled={!url.trim()}><Icon n="check" size={20} />Merken</button>
       </form>
+      {err && <div className="err" role="alert">{err}</div>}
       <p className="muted small" style={{ marginTop: -10 }}>Tipp: Link einfügen, fertig. Beim Einfügen wird er sofort gemerkt.</p>
 
       {arts.some((c) => c.project_id) && (

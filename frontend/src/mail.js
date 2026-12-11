@@ -12,7 +12,7 @@ const BLOCKS = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'TABLE', 'TR']);
 export function htmlToText(html) {
   const d = document.createElement('div');
   d.innerHTML = html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h[1-3])>/gi, '$&\n').replace(/<\/(td|th)>/gi, '$& ');
-  return (d.textContent || '').replace(/ /g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return (d.textContent || '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 // Vorlage in Zeilen zerlegen: jede Zeile ist der HTML-Inhalt eines Blocks oder einer Folge von Text bis zum <br>

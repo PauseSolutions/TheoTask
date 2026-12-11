@@ -5,6 +5,7 @@ Diese Regeln gelten für jede Sitzung und jeden, der an diesem Repository arbeit
 ## 1. Tests sind Pflicht vor jedem Deploy
 - Vor **jedem** Deploy (Mac, Proxmox, überall) muss `scripts/check.sh` laufen und **grün** sein.
   Es prüft Syntax, Backend-Tests (echter Server, Wegwerf-Datenbank: Login, Sperre, CSRF, Aufgaben, Schritte, Anhänge, Sicherung), Frontend-Tests und den Frontend-Build.
+- Die **Code-Prüfung** (`npm run lint` im Hauptordner, ESLint) findet ungenutzte oder nicht definierte Namen und Hook-Fehler. Sie läuft in `check.sh` und muss ohne Fehler durchlaufen. Neue Warnungen und Fehler nicht mit Ausnahmen wegschalten, sondern den Code reparieren.
 - Der **Layout-Test** (`cd backend && npm run test:layout`) öffnet alle Seiten in sechs Bildschirmbreiten (1440 bis 320 px) in einem echten Browser und prüft: nichts läuft über, kein Text ragt aus Kacheln oder Karten, die Seite wird nicht breiter als der Bildschirm, Fenster liegen im Bild, Konsole sauber. Er läuft im Container (dort ist Chromium). Auf dem Mac gibt es keinen Browser, dort steht in `check.sh` „NICHT GEPRÜFT“. Darum gilt: **vor jedem Push den Layout-Test im Container laufen lassen** und das im Bericht nennen.
 - Ist es rot: **nicht deployen.** Fehler beheben, nicht die Tests abschwächen, überspringen oder löschen, um Grün zu bekommen.
 - Auf dem Mac wird nur mit `scripts/deploy-mac.sh <voller-Commit-Hash>` deployt. Das Skript führt die Prüfung selbst aus, startet nur bei Grün neu und fällt bei Rot auf den alten Stand zurück.

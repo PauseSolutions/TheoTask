@@ -141,7 +141,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [auth.user, anyModal, view, discreet]);
+  }, [auth.user, anyModal, view, viewParam, discreet]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = async () => {
     await api.post('/api/auth/logout').catch(() => {});

@@ -103,7 +103,6 @@ describe('Kalender', () => {
   test('Ein Termin lässt sich öffnen und verschieben; das Ende rutscht nie vor den Beginn', async () => {
     const e = (await api.post('/api/cards', { kind: 'event', title: 'Zum Verschieben', event_date: addDays(5), event_end: addDays(7) })).json;
     await goto('kalender', '.mc-grid');
-    await page.evaluate((id) => { /* Karte direkt über die Suche öffnen ist nicht nötig */ }, e.id);
     // Karte über API-Daten und die Oberfläche öffnen: im Tagesbereich auf den Eintrag tippen
     if (!(await page.locator(`.mc-cell[data-date="${addDays(5)}"]:not(.other)`).count())) await page.locator('button[aria-label="Nächster Monat"]').click();
     await page.locator(`.mc-cell[data-date="${addDays(5)}"] .mc-pill:has-text("Zum Verschieben")`).click();
@@ -237,7 +236,7 @@ describe('Neu erfassen am Handy', () => {
 
 describe('Projektzeitraum', () => {
   test('Projekt mit Beginn und Ende steht im Kalender, auf der Projektseite und die Karte passt in die Breite', async () => {
-    const pr = (await api.post('/api/projects', { name: 'Zeitraum-Projekt', start_date: addDays(0), end_date: addDays(2) })).json;
+    await api.post('/api/projects', { name: 'Zeitraum-Projekt', start_date: addDays(0), end_date: addDays(2) });
     await goto('kalender', '.mc-grid');
     assert.ok(await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-pill.k-project:has-text("Zeitraum-Projekt")`).count(), 'Projekt fehlt am Starttag');
     await page.locator('.mc-type:has-text("Projekte")').click();
@@ -360,12 +359,12 @@ describe('Datumsfenster sind überall heil', () => {
       const grid = document.querySelector('.cal .cal-grid')?.getBoundingClientRect();
       const box = (document.querySelector('.pop') || document.querySelector('.datef') || document.querySelector('.cal')).getBoundingClientRect();
       const main = document.querySelector('.main')?.getBoundingClientRect();
-      return { btns, titleH: title?.height, gridW: grid?.width, top: box.top, bottom: innerHeight - box.bottom, left: box.left - (main ? Math.min(main.left, 0) : 0), right: innerWidth - box.right, mainLeft: main?.left, boxLeft: box.left };
+      return { btns, titleH: title?.height, gridW: grid?.width, top: box.top + scrollY, bottom: innerHeight - box.bottom, left: box.left - (main ? Math.min(main.left, 0) : 0), right: innerWidth - box.right, mainLeft: main?.left, boxLeft: box.left };
     });
     assert.ok(r.btns.length >= 2 && r.btns.every((x) => x <= 64), `${where} (${w}px): Pfeile verzerrt ${JSON.stringify(r.btns)}`);
     assert.ok(r.titleH <= 26, `${where} (${w}px): Monatsname bricht um (${r.titleH}px hoch)`);
     assert.ok(r.gridW > 180, `${where} (${w}px): Kalender zu schmal (${r.gridW}px)`);
-    assert.ok(r.top >= -1, `${where} (${w}px): ragt oben aus dem Bild (${Math.round(r.top)}px)`);
+    assert.ok(r.top >= -1, `${where} (${w}px): liegt über dem Seitenanfang und ist nicht erreichbar (${Math.round(r.top)}px)`);
     assert.ok(r.right >= -1, `${where} (${w}px): ragt rechts aus dem Bild`);
     assert.ok(w <= 900 || r.boxLeft >= r.mainLeft - 1, `${where} (${w}px): liegt unter der Seitenleiste`);
   };
