@@ -235,4 +235,25 @@ describe('Neu erfassen am Handy', () => {
   });
 });
 
+describe('Projektzeitraum', () => {
+  test('Projekt mit Beginn und Ende steht im Kalender, auf der Projektseite und die Karte passt in die Breite', async () => {
+    const pr = (await api.post('/api/projects', { name: 'Zeitraum-Projekt', start_date: addDays(0), end_date: addDays(2) })).json;
+    await goto('kalender', '.mc-grid');
+    assert.ok(await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-pill.k-project:has-text("Zeitraum-Projekt")`).count(), 'Projekt fehlt am Starttag');
+    await page.locator('.mc-type:has-text("Projekte")').click();
+    assert.equal(await page.locator('.mc-pill.k-project').count(), 0, 'Filter Projekte blendet nicht aus');
+    await page.locator('.mc-type:has-text("Projekte")').click();
+    await page.locator('.mc-pill.k-project:has-text("Zeitraum-Projekt")').first().click();
+    await page.waitForSelector('.pd');
+    assert.ok(await page.locator('.pev-proj:has-text("Zeitraum des Projekts")').count(), 'Zeitraum fehlt bei den Terminen');
+    await goto('projekte', '.gcard');
+    for (const w of [1280, 390, 320]) {
+      await page.setViewportSize({ width: w, height: 800 });
+      const r = await page.evaluate(() => [...document.querySelectorAll('.gcard')].map((c) => { const b = c.getBoundingClientRect(); return [...c.querySelectorAll('button,.ib')].some((x) => { const q = x.getBoundingClientRect(); return q.width && (q.left < b.left - 1 || q.right > b.right + 1); }); }));
+      assert.ok(r.length && r.every((x) => !x), `Knopf ragt aus der Projektkarte (${w}px)`);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+  });
+});
+
 describe('Keine Fehler', () => { test('Konsole sauber', () => assert.deepEqual(errors, [])); });

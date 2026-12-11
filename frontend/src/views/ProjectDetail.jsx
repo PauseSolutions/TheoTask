@@ -4,9 +4,9 @@ import { useApp, Chip, Empty, SectionTitle } from '../ctx.jsx';
 import { Icon } from '../icons.jsx';
 import { SnoozeButton, PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
-import { ProjectIconButton } from './Projects.jsx';
+import { ProjectIconButton, periodText } from './Projects.jsx';
 import { notePlain } from '../richtext.js';
-import { splitEvents, eventSpan } from '../calendar.js';
+import { splitEvents, eventSpan, projectSpan } from '../calendar.js';
 import { PALETTE, WARN, GREY, TEAL, remaining, fmt, today, ago, fileLabel, HIDDEN_TITLE } from '../util.js';
 
 const shortDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
@@ -42,6 +42,7 @@ export default function ProjectDetail() {
   const { upcoming, past } = splitEvents(mine.filter((c) => c.kind === 'event'));
   const next = upcoming[0] && eventSpan(upcoming[0]);
   const r = remaining(p.end_date);
+  const span = projectSpan(p);
   const patch = async (part) => { try { await api.patch(`/api/projects/${p.id}`, part); await reload(); } catch (e) { toast({ text: e.message }); } };
 
   const add = (type, extra) => openNew(type, { project_id: p.id, ...(extra || {}) });
@@ -63,9 +64,10 @@ export default function ProjectDetail() {
             )}
             <div className="row" style={{ gap: 8, marginTop: 4 }}>
               {r ? <Chip c={r.warn ? WARN : TEAL}><Icon n="calendar" size={14} />{r.text}</Chip> : <Chip c={GREY}><Icon n="repeat" size={14} />Läuft dauerhaft</Chip>}
-              {p.end_date && <span className="muted small">bis {fmt(p.end_date)}</span>}
+              {(p.start_date || p.end_date) && <span className="muted small">{periodText(p)}</span>}
               {p.archived && <Chip c={GREY}><Icon n="archive" size={14} />Archiviert</Chip>}
-              <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Enddatum" icon="calendar" removeLabel="Enddatum entfernen" onPick={(d) => patch({ end_date: d })} />
+              <SnoozeButton value={p.start_date} presets={PRESETS.start} label="Beginn" icon="flag" removeLabel="Beginn entfernen" onPick={(d) => patch({ start_date: d })} />
+              <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Ende" icon="calendar" removeLabel="Ende entfernen" onPick={(d) => patch({ end_date: d })} />
             </div>
           </div>
         </div>
@@ -120,6 +122,12 @@ export default function ProjectDetail() {
               <SectionTitle>Termine · {upcoming.length}</SectionTitle>
               <button type="button" className="link" onClick={() => add('event')}>Termin hinzufügen</button>
             </div>
+            {span && (
+              <div className="pev pev-proj" aria-label="Zeitraum des Projekts">
+                <span className="pev-d"><small>{dayBlock(span.start)[0]}</small><b>{dayBlock(span.start)[1]}</b></span>
+                <span className="pev-t"><b>Zeitraum des Projekts</b><span className="muted small">{periodText(p)}</span></span>
+              </div>
+            )}
             {upcoming.length === 0 && <div className="card pd-empty"><span>Keine kommenden Termine.</span></div>}
             {upcoming.map((c) => <EventRow key={c.id} c={c} onOpen={() => openCard(c.id)} />)}
             {past.length > 0 && <button type="button" className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setShowPast(!showPast)}>{showPast ? 'Vergangene ausblenden' : `Vergangene anzeigen · ${past.length}`}</button>}

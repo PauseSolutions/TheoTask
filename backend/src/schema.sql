@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS projects (
 -- Umstellung älterer Datenbanken: die Art (Dauerhaft/Einmalig) entfällt, dafür gibt es ein Enddatum
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS end_date date;
 ALTER TABLE projects DROP COLUMN IF EXISTS kind;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS start_date date; -- optional: Beginn des Projekts (Kalender)
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS icon text NOT NULL DEFAULT 'briefcase'; -- Symbol des Projekts (Filter, Karten)
 
 CREATE TABLE IF NOT EXISTS tags (

@@ -6,6 +6,7 @@ const S = {
   minus: <path d="M5 12h14" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>,
+  flag: <path d="M5.5 21V4M5.5 4.5h11l-2.2 3.8 2.2 3.7h-11" />,
   clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
   calendar: <><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
   chevL: <path d="M14.5 6l-6 6 6 6" />,

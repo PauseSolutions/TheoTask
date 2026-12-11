@@ -48,11 +48,28 @@ export const eventDayInfo = (c, isoDay) => {
   return { index: i, total: days.length, first: i === 0, last: i === days.length - 1 };
 };
 
-export const TYPE_ORDER = { event: 0, ann: 1, task: 2 };
+// Zeitraum eines Projekts: Beginn bis Ende; ist nur eines von beiden gesetzt, steht das Projekt an diesem einen Tag
+export function projectSpan(p) {
+  const s = String(p.start_date || '').slice(0, 10);
+  const e = String(p.end_date || '').slice(0, 10);
+  if (!s && !e) return null;
+  const start = s || e;
+  let end = e || s;
+  if (end < start) end = start;
+  const last = addDays(start, 366 * 3);
+  return { start, end: end > last ? last : end, hasStart: !!s, hasEnd: !!e };
+}
+export const spanDays = (span) => {
+  const out = [];
+  for (let d = span.start; d <= span.end; d = addDays(d, 1)) out.push(d);
+  return out;
+};
+
+export const TYPE_ORDER = { project: 0, event: 1, ann: 2, task: 3 };
 
 // Alles, was im Kalender steht: Termine (über alle ihre Tage), Bekanntmachungen (Ansage am) und Aufgaben (Wiedervorvorlage).
 // types: welche Arten sichtbar sind. Vertrauliche Aufgaben zeigen im Verborgen-Modus keinen Titel.
-export function calendarItems(cards, { types = { event: true, ann: true, task: true }, discreet = false } = {}) {
+export function calendarItems(cards, { types = { event: true, ann: true, task: true, project: true }, discreet = false, projects = [] } = {}) {
   const map = new Map();
   const add = (isoDay, item) => { if (!map.has(isoDay)) map.set(isoDay, []); map.get(isoDay).push(item); };
   for (const c of cards) {
@@ -65,11 +82,18 @@ export function calendarItems(cards, { types = { event: true, ann: true, task: t
       add(String(c.due_date).slice(0, 10), { key: `t${c.id}`, kind: 'task', c, title: hidden ? HIDDEN_TITLE : c.title, hidden });
     }
   }
+  if (types.project) {
+    for (const p of projects) {
+      const span = p.archived ? null : projectSpan(p);
+      if (!span) continue;
+      for (const d of spanDays(span)) add(d, { key: `p${p.id}`, kind: 'project', project: p, c: null, title: p.name, hidden: false, span });
+    }
+  }
   for (const list of map.values()) list.sort((a, b) => TYPE_ORDER[a.kind] - TYPE_ORDER[b.kind] || a.title.localeCompare(b.title, 'de'));
   return map;
 }
 
-export const KIND_LABEL = { event: 'Termin', ann: 'Bekanntmachung', task: 'Aufgabe' };
+export const KIND_LABEL = { project: 'Projekt', event: 'Termin', ann: 'Bekanntmachung', task: 'Aufgabe' };
 
 // Termin so ändern, dass Beginn und Ende zusammenpassen (Ende nie vor dem Beginn)
 export const clampEnd = (start, end) => (end && start && end < start ? start : end || null);

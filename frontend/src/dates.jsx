@@ -9,6 +9,7 @@ const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 export const PRESETS = {
   follow: [['Morgen', () => addDays(today(), 1)], ['In 3 Tagen', () => addDays(today(), 3)], ['Nächste Woche', () => addDays(today(), daysUntilMonday())], ['In 2 Wochen', () => addDays(today(), 14)], ['In 1 Monat', () => addMonths(today(), 1)]],
   ann: [['Heute', () => today()], ['Morgen', () => addDays(today(), 1)], ['Nächste Woche', () => addDays(today(), daysUntilMonday())], ['In 2 Wochen', () => addDays(today(), 14)], ['In 4 Wochen', () => addDays(today(), 28)]],
+  start: [['Heute', () => today()], ['Morgen', () => addDays(today(), 1)], ['Nächste Woche', () => addDays(today(), daysUntilMonday())], ['In 2 Wochen', () => addDays(today(), 14)], ['In 1 Monat', () => addMonths(today(), 1)]],
   event: [['Heute', () => today()], ['Morgen', () => addDays(today(), 1)], ['Nächste Woche', () => addDays(today(), daysUntilMonday())], ['In 2 Wochen', () => addDays(today(), 14)], ['In 1 Monat', () => addMonths(today(), 1)]],
   mail: [['Heute', () => today()], ['Morgen', () => addDays(today(), 1)], ['In 3 Tagen', () => addDays(today(), 3)], ['In 1 Woche', () => addDays(today(), 7)]],
   end: [['In 1 Monat', () => addMonths(today(), 1)], ['In 3 Monaten', () => addMonths(today(), 3)], ['In 6 Monaten', () => addMonths(today(), 6)], ['In 1 Jahr', () => addMonths(today(), 12)]],

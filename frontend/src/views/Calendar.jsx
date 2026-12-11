@@ -2,10 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { useApp } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { today, fmt } from '../util.js';
-import { WEEKDAYS, monthGrid, ymOf, ymAdd, monthTitle, calendarItems, eventDayInfo, KIND_LABEL } from '../calendar.js';
+import { WEEKDAYS, monthGrid, ymOf, ymAdd, monthTitle, calendarItems, eventDayInfo, spanDays, KIND_LABEL } from '../calendar.js';
 
 // Farben und Beschriftung je Art: Termine rot, Bekanntmachungen blau, Aufgaben grün (wie überall in der App)
 const K = {
+  project: { label: 'Projekte', icon: 'briefcase', color: '#6B4FA0', bg: '#EFEAF8' },
   event: { label: 'Termine', icon: 'calendar', color: '#A3365C', bg: '#FBE6EE' },
   ann: { label: 'Ansagen', icon: 'megaphone', color: '#1F4E9E', bg: '#E8EFFC' },
   task: { label: 'Aufgaben', icon: 'tasks', color: '#0E6B73', bg: '#E1F0F1' },
@@ -18,15 +19,16 @@ const dayLong = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE',
 // Großer Monatskalender: Termine (ganztägig, auch mehrere Tage), Aufgaben (Wiedervorlage) und Bekanntmachungen (Ansage am).
 // Ein Tipp auf einen Tag zeigt rechts bzw. darunter alles an diesem Tag und legt dort einen Termin an.
 export default function Calendar() {
-  const { cards, people, projects, openCard, openNew, discreet } = useApp();
+  const { cards, people, projects, openCard, openNew, discreet, setView } = useApp();
+  const openItem = (it) => (it.kind === 'project' ? setView('projekt', it.project.id) : openCard(it.c.id));
   const t = today();
   const [ym, setYm] = useState(ymOf(t));
   const [sel, setSel] = useState(t);
-  const [types, setTypes] = useState(() => { try { return { event: true, ann: true, task: true, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch { return { event: true, ann: true, task: true }; } });
+  const [types, setTypes] = useState(() => { try { return { project: true, event: true, ann: true, task: true, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch { return { project: true, event: true, ann: true, task: true }; } });
   const setType = (k) => setTypes((o) => { const n = { ...o, [k]: !o[k] }; try { localStorage.setItem(STORE, JSON.stringify(n)); } catch { /* egal */ } return n; });
 
   const grid = useMemo(() => monthGrid(ym), [ym]);
-  const items = useMemo(() => calendarItems(cards, { types, discreet }), [cards, types, discreet]);
+  const items = useMemo(() => calendarItems(cards, { types, discreet, projects }), [cards, types, discreet, projects]);
 
   const go = (n) => { const next = ymAdd(ym, n); setYm(next); setSel(next === ymOf(t) ? t : `${next}-01`); };
   const toToday = () => { setYm(ymOf(t)); setSel(t); };
@@ -45,6 +47,14 @@ export default function Calendar() {
   const nameOf = (id) => people.find((p) => p.id === id)?.name;
   const meta = (it) => {
     const c = it.c;
+    if (it.kind === 'project') {
+      const sp = it.span; const parts = ['Projekt'];
+      if (sp.start === sp.end) parts.push(sp.hasStart ? 'Beginn' : 'Ende');
+      else if (sel === sp.start) parts.push('Beginn');
+      else if (sel === sp.end) parts.push('Ende');
+      else { const days = spanDays(sp); parts.push(`Tag ${days.indexOf(sel) + 1} von ${days.length}`); }
+      return parts.join(' · ');
+    }
     const parts = [KIND_LABEL[it.kind]];
     if (it.kind === 'event') { const i = eventDayInfo(c, sel); if (i.total > 1) parts.push(`Tag ${i.index + 1} von ${i.total}`); }
     const who = (c.person_ids || []).map(nameOf).filter(Boolean);
@@ -88,7 +98,7 @@ export default function Calendar() {
                   </div>
                   <div className="mc-pills">
                     {list.slice(0, MAX_PILLS).map((it) => (
-                      <button key={it.key} type="button" className={`mc-pill k-${it.kind}`} title={`${it.title} (${KIND_LABEL[it.kind]})`} onClick={(e) => { e.stopPropagation(); openCard(it.c.id); }}>{it.title}</button>
+                      <button key={it.key} type="button" className={`mc-pill k-${it.kind}`} title={`${it.title} (${KIND_LABEL[it.kind]})`} onClick={(e) => { e.stopPropagation(); openItem(it); }}>{it.title}</button>
                     ))}
                     {list.length > MAX_PILLS && <button type="button" className="mc-more" onClick={(e) => { e.stopPropagation(); pick(d); }}>+ {list.length - MAX_PILLS} weitere</button>}
                   </div>
@@ -109,7 +119,7 @@ export default function Calendar() {
           <div className="col" style={{ gap: 4 }}>
             {dayItems.length === 0 && <p className="muted" style={{ fontSize: 15, padding: '6px 2px' }}>An diesem Tag steht nichts an.</p>}
             {dayItems.map((it) => (
-              <button key={it.key} type="button" className="mc-row" onClick={() => openCard(it.c.id)}>
+              <button key={it.key} type="button" className="mc-row" onClick={() => openItem(it)}>
                 <span className="mc-ic" style={{ background: K[it.kind].bg, color: K[it.kind].color }}><Icon n={K[it.kind].icon} size={18} /></span>
                 <span className="mc-rt"><b>{it.title}</b><span className="muted small">{meta(it)}</span></span>
               </button>

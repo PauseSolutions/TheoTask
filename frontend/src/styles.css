@@ -492,6 +492,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .mc-cell.today .mc-num{background:#0E6B73;color:#fff}
 .mc-pills{display:flex;flex-direction:column;gap:3px;min-width:0}
 .mc-pill{display:block;width:100%;text-align:left;border:0;border-left:3px solid;border-radius:6px;padding:3px 6px;font:inherit;font-size:12.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mc-pill.k-project{background:#EFEAF8;color:#4B3380;border-color:#6B4FA0}
 .mc-pill.k-event{background:#FBE6EE;color:#7C2142;border-color:#A3365C}
 .mc-pill.k-ann{background:#E8EFFC;color:#173C7A;border-color:#1F4E9E}
 .mc-pill.k-task{background:#E1F0F1;color:#0B5258;border-color:#0E6B73}
@@ -557,3 +558,12 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .pd-edit:hover{background:#ECEBE6}
 .d-short{display:none}
 @media (max-width:900px){.d-full{display:none}.d-short{display:inline}.pd-stat b.sm{font-size:17px}}
+
+/* Projektkarte: ein breiter Hauptknopf, darunter die Nebenaktionen gleichmäßig verteilt */
+.pcard-open{width:100%;min-height:46px;justify-content:center;font-size:15px}
+.pcard-acts{display:flex;justify-content:space-between;gap:6px}
+.pcard-acts>*{flex:1 1 0;min-width:0}
+.pcard-acts .ib{width:100%}
+.pev-proj{background:#EFEAF8;border-color:#6B4FA0;cursor:default}.pev-proj .pev-d{background:#6B4FA0;color:#fff}
+/* Projekt anlegen am Handy: Name in voller Breite, darunter Beginn, Ende und Anlegen */
+@media (max-width:560px){.addbar.addbar-wrap{flex-wrap:wrap;padding:10px 12px}.addbar.addbar-wrap input{flex:1 1 calc(100% - 40px);min-width:0}.addbar.addbar-wrap>.ib.go{margin-left:auto}}

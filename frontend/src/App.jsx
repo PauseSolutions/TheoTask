@@ -36,7 +36,7 @@ const HEADS = {
   personen: ['Personen', 'Älteste, DAG und andere anlegen. Archivierte Personen verschwinden aus der Auswahl, bleiben aber auf alten Karten stehen.'],
   projekte: ['Projekte', 'Alles zu einem Vorhaben an einem Ort: Aufgaben, Notizen und Termine.'],
   projekt: ['Projekt', 'Alle Aufgaben, Notizen und Termine dieses Projekts.'],
-  kalender: ['Kalender', 'Termine, Aufgaben und Bekanntmachungen im Monat.'],
+  kalender: ['Kalender', 'Projekte, Termine, Aufgaben und Bekanntmachungen im Monat.'],
   vorlage: ['Einstellungen', 'Wann ist Zusammenkunft, und wie der Text für die Rundmail gebaut wird.'],
   sicherung: ['Sicherung', 'Alle Daten und Anhänge sichern oder wiederherstellen, damit nichts verloren geht.'],
   konto: ['Konto', 'Passwort ändern und abmelden.'],

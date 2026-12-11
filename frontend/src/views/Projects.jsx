@@ -8,6 +8,8 @@ const ICONS = ['briefcase', 'list', 'book', 'key', 'shield', 'wallet', 'folder',
 import { PALETTE, WARN, GREY, TEAL, remaining, fmt } from '../util.js';
 
 
+export const periodText = (p) => (p.start_date && p.end_date ? `${fmt(p.start_date)} bis ${fmt(p.end_date)}` : p.start_date ? `ab ${fmt(p.start_date)}` : `bis ${fmt(p.end_date)}`);
+
 // Symbol des Projekts: Antippen öffnet die Auswahl (gilt für Filter, Karten und die Projektseite)
 export function ProjectIconButton({ p, tone, onChange, size = 44 }) {
   return (
@@ -44,7 +46,7 @@ function ProjectCard({ p, index, stats, extra, onChange, onArchive, onDelete, on
 
       <div className="row" style={{ gap: 8 }}>
         {r ? <Chip c={r.warn ? WARN : TEAL}><Icon n="calendar" size={14} />{r.text}</Chip> : <Chip c={GREY}><Icon n="repeat" size={14} />Läuft dauerhaft</Chip>}
-        {p.end_date && <span className="muted small">bis {fmt(p.end_date)}</span>}
+        {(p.start_date || p.end_date) && <span className="muted small">{periodText(p)}</span>}
         {p.archived && <Chip c={GREY}><Icon n="archive" size={14} />Archiviert</Chip>}
       </div>
 
@@ -55,10 +57,11 @@ function ProjectCard({ p, index, stats, extra, onChange, onArchive, onDelete, on
         <div className="muted small">{total === 0 ? 'Noch keine Aufgaben' : `${stats.open} offen · ${stats.done} erledigt`}{extra.notes > 0 && ` · ${extra.notes} ${extra.notes === 1 ? 'Notiz' : 'Notizen'}`}{extra.events > 0 && ` · ${extra.events} ${extra.events === 1 ? 'Termin' : 'Termine'}`}</div>
       </div>
 
-      <div className="row" style={{ justifyContent: 'flex-end', gap: 6, flexWrap: 'nowrap' }}>
-        <button type="button" className="ib go txt" style={{ minHeight: 44, padding: '0 16px', marginRight: 'auto' }} onClick={onOpen}>Projekt öffnen<Icon n="arrowRight" size={18} /></button>
+      <button type="button" className="ib go txt pcard-open" onClick={onOpen}>Projekt öffnen<Icon n="arrowRight" size={18} /></button>
+      <div className="pcard-acts">
         <IconButton icon="tasks" label={`Aufgaben anzeigen (${stats.open})`} onClick={onTasks} />
-        <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Enddatum" icon="calendar" removeLabel="Enddatum entfernen" onPick={(d) => onChange({ end_date: d })} />
+        <SnoozeButton value={p.start_date} presets={PRESETS.start} label="Beginn" icon="flag" removeLabel="Beginn entfernen" onPick={(d) => onChange({ start_date: d })} />
+        <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Ende" icon="calendar" removeLabel="Ende entfernen" onPick={(d) => onChange({ end_date: d })} />
         <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={onArchive} />
         <IconButton icon="trash" label="Projekt löschen" tone="danger" pressed={ask} onClick={() => setAsk(!ask)} />
       </div>
@@ -76,6 +79,7 @@ function ProjectCard({ p, index, stats, extra, onChange, onArchive, onDelete, on
 export default function Projects() {
   const { projects, cards, reload, setView, setTaskFilter, toast } = useApp();
   const [name, setName] = useState('');
+  const [start, setStart] = useState(null);
   const [end, setEnd] = useState(null);
   const [showArch, setShowArch] = useState(false);
   const [err, setErr] = useState('');
@@ -92,8 +96,8 @@ export default function Projects() {
     e.preventDefault();
     const n = name.trim();
     if (!n) return;
-    const ok = await run(async () => { await api.post('/api/projects', { name: n, end_date: end }); });
-    if (ok) { setName(''); setEnd(null); toast({ text: `Projekt „${n}“ angelegt` }); }
+    const ok = await run(async () => { await api.post('/api/projects', { name: n, start_date: start, end_date: end }); });
+    if (ok) { setName(''); setStart(null); setEnd(null); toast({ text: `Projekt „${n}“ angelegt` }); }
   };
   const archive = async (p) => {
     await run(() => api.patch(`/api/projects/${p.id}`, { archived: !p.archived }));
@@ -116,14 +120,15 @@ export default function Projects() {
 
   return (
     <>
-      <form className="addbar" onSubmit={create}>
+      <form className="addbar addbar-wrap" onSubmit={create}>
         <Icon n="briefcase" size={22} style={{ color: '#0B5258' }} />
         <input aria-label="Neues Projekt" placeholder="Neues Projekt, zum Beispiel Dienstkomitee, dann Enter" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
-        {end && <Chip c={TEAL}><Icon n="calendar" size={14} />bis {fmt(end)}</Chip>}
-        <SnoozeButton value={end} presets={PRESETS.end} label="Enddatum (optional)" icon="calendar" removeLabel="Enddatum entfernen" onPick={setEnd} />
+        {(start || end) && <Chip c={TEAL}><Icon n="calendar" size={14} />{periodText({ start_date: start, end_date: end })}</Chip>}
+        <SnoozeButton value={start} presets={PRESETS.start} label="Beginn (optional)" icon="flag" removeLabel="Beginn entfernen" onPick={(d) => { setStart(d); if (d && end && end < d) setEnd(null); }} />
+        <SnoozeButton value={end} presets={PRESETS.end} label="Ende (optional)" icon="calendar" removeLabel="Ende entfernen" onPick={(d) => setEnd(start && d && d < start ? start : d)} />
         <button className="ib go txt" type="submit" style={{ minHeight: 48, padding: '0 20px' }} disabled={!name.trim()}><Icon n="check" size={20} />Anlegen</button>
       </form>
-      <p className="muted small" style={{ marginTop: -10, lineHeight: 1.5 }}>Ohne Enddatum läuft ein Projekt dauerhaft, zum Beispiel Ältestenschaft. Mit Enddatum siehst du die Restzeit in Monaten und Tagen. Beides kannst du jederzeit ändern.</p>
+      <p className="muted small" style={{ marginTop: -10, lineHeight: 1.5 }}>Beginn und Ende sind freiwillig und stehen im Kalender. Ohne Ende läuft ein Projekt dauerhaft, mit Ende siehst du die Restzeit in Monaten und Tagen. Beides kannst du jederzeit ändern.</p>
       {err && <div className="err" role="alert">{err}</div>}
 
       {projects.length === 0 && (

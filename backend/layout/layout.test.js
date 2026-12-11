@@ -25,7 +25,7 @@ before(async () => {
   const names = ['Alexander-Maximilian', 'Bernd', 'Christian', 'Dave', 'Hermann', 'Holger', 'Leah', 'Max', 'Ralf', 'Steffen', 'Uwe', 'Wolfgang', 'Zacharias'];
   const people = [];
   for (const n of names) people.push((await api.post('/api/people', { name: n, role: n === 'Uwe' ? 'DAG' : n === 'Zacharias' ? 'Verkündiger' : 'Ältester' })).json);
-  const pr = (await api.post('/api/projects', { name: 'Ein Projekt mit einem sehr langen Namen für den Test' })).json;
+  const pr = (await api.post('/api/projects', { name: 'Ein Projekt mit einem sehr langen Namen für den Test', start_date: addDays(1), end_date: addDays(20) })).json;
   projectId = pr.id;
   const long = 'Gespräch mit Familie Mustermann-Beispielhausen wegen des Besuchs im Altenheim vorbereiten und Termine abstimmen';
   const t1 = (await api.post('/api/cards', { kind: 'task', title: long, note: '<p>Eine <b>Notiz</b> mit Text.</p>', person_ids: [people[0].id, people[1].id, people[2].id, people[3].id], due_date: addDays(-2), project_id: pr.id })).json;

@@ -77,6 +77,19 @@ describe('Personen und Projekte', () => {
     assert.equal((await api.post('/api/people', { name: '   ', role: 'Ältester' })).status, 400);
     assert.ok((await api.get('/api/bootstrap')).json.people.some((x) => x.name === 'Marco'));
   });
+  test('Projekt mit Beginn und Ende: Ende nie vor dem Beginn, auch beim Ändern', async () => {
+    assert.equal((await api.post('/api/projects', { name: 'Falsch', start_date: addDays(5), end_date: addDays(1) })).status, 400);
+    assert.equal((await api.post('/api/projects', { name: 'Falsch', start_date: 'morgen' })).status, 400);
+    const p = (await api.post('/api/projects', { name: 'Zeitraum', start_date: addDays(2), end_date: addDays(10) })).json;
+    assert.equal(String(p.start_date).slice(0, 10), addDays(2));
+    assert.equal((await api.patch(`/api/projects/${p.id}`, { end_date: addDays(1) })).status, 400);
+    assert.equal((await api.patch(`/api/projects/${p.id}`, { start_date: addDays(20) })).status, 400);
+    assert.equal((await api.patch(`/api/projects/${p.id}`, { start_date: addDays(3) })).status, 200);
+    assert.equal((await api.patch(`/api/projects/${p.id}`, { start_date: null, end_date: null })).status, 200);
+    const now = (await api.get('/api/bootstrap')).json.projects.find((x) => x.id === p.id);
+    assert.equal(now.start_date, null);
+    assert.equal(now.end_date, null);
+  });
   test('Projekt anlegen, Symbol ändern (nur erlaubte), löschen', async () => {
     const pr = (await api.post('/api/projects', { name: 'Dienstkomitee' })).json;
     assert.equal(pr.icon, 'briefcase');
@@ -271,7 +284,7 @@ describe('Anhänge', () => {
 describe('Sicherung', () => {
   test('Export enthält die Daten, Einspielen braucht das Passwort und stellt den Stand wieder her', async () => {
     const keep = await newTask({ title: 'Bleibt nach dem Einspielen' });
-    const keepPr = (await api.post('/api/projects', { name: 'Sicherungs-Projekt' })).json;
+    const keepPr = (await api.post('/api/projects', { name: 'Sicherungs-Projekt', start_date: addDays(2), end_date: addDays(40) })).json;
     const keepEv = (await api.post('/api/cards', { kind: 'event', title: 'Termin in der Sicherung', event_date: addDays(4), event_end: addDays(6), project_id: keepPr.id })).json;
     const keepInfo = (await api.post('/api/cards', { kind: 'info', title: 'Info im Projekt', project_id: keepPr.id })).json;
     const exp = await api.get('/api/backup/export');
@@ -289,6 +302,9 @@ describe('Sicherung', () => {
     assert.equal(String(ev.event_date).slice(0, 10), addDays(4));
     assert.equal(String(ev.event_end).slice(0, 10), addDays(6));
     assert.equal(ev.project_id, keepPr.id, 'Termin bleibt im Projekt');
+    const pr2 = (await api.get('/api/bootstrap')).json.projects.find((x) => x.id === keepPr.id);
+    assert.equal(String(pr2.start_date).slice(0, 10), addDays(2), 'Projektbeginn bleibt');
+    assert.equal(String(pr2.end_date).slice(0, 10), addDays(40), 'Projektende bleibt');
     assert.equal((await api.get(`/api/cards/${keepInfo.id}`)).json.project_id, keepPr.id, 'Info bleibt im Projekt');
     assert.equal((await api.get(`/api/cards/${gone.id}`)).status, 404);
     // Die Zugänge bleiben beim Einspielen erhalten

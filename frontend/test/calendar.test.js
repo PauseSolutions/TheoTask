@@ -1,7 +1,7 @@
 // Tests für die Kalender-Logik
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthGrid, ymAdd, monthTitle, daysInMonth, eventSpan, eventDays, eventDayInfo, calendarItems, clampEnd, splitEvents } from '../src/calendar.js';
+import { monthGrid, ymAdd, monthTitle, daysInMonth, eventSpan, eventDays, eventDayInfo, calendarItems, clampEnd, splitEvents, projectSpan, spanDays } from '../src/calendar.js';
 
 describe('Monatsraster', () => {
   test('Dezember 2026 beginnt an einem Dienstag: Raster startet am Montag davor', () => {
@@ -92,5 +92,23 @@ describe('Termine eines Projekts', () => {
     const r = splitEvents(ev, '2026-12-10');
     assert.deepEqual(r.upcoming.map((c) => c.id), [3, 2]);
     assert.deepEqual(r.past.map((c) => c.id), [1, 4]);
+  });
+});
+
+describe('Projekte im Kalender', () => {
+  test('Zeitraum: Beginn bis Ende; nur eines von beiden steht an diesem einen Tag; ohne Datum nichts', () => {
+    assert.deepEqual(projectSpan({ start_date: '2026-12-10', end_date: '2026-12-12' }), { start: '2026-12-10', end: '2026-12-12', hasStart: true, hasEnd: true });
+    assert.deepEqual(spanDays(projectSpan({ start_date: '2026-12-10', end_date: '2026-12-12' })), ['2026-12-10', '2026-12-11', '2026-12-12']);
+    assert.deepEqual(projectSpan({ start_date: null, end_date: '2026-12-12' }), { start: '2026-12-12', end: '2026-12-12', hasStart: false, hasEnd: true });
+    assert.equal(projectSpan({ start_date: null, end_date: null }), null);
+    assert.equal(projectSpan({ start_date: '2026-12-10', end_date: '2026-12-01' }).end, '2026-12-10');
+  });
+  test('Projekte stehen an jedem Tag ihres Zeitraums, archivierte nicht, abschaltbar', () => {
+    const projects = [{ id: 1, name: 'Kongress', start_date: '2026-12-10', end_date: '2026-12-11', archived: false }, { id: 2, name: 'Alt', start_date: '2026-12-10', end_date: null, archived: true }, { id: 3, name: 'Ohne', start_date: null, end_date: null, archived: false }];
+    const m = calendarItems([], { types: { project: true }, projects });
+    assert.deepEqual([...m.keys()].sort(), ['2026-12-10', '2026-12-11']);
+    assert.equal(m.get('2026-12-10').length, 1);
+    assert.equal(m.get('2026-12-10')[0].kind, 'project');
+    assert.equal(calendarItems([], { types: { project: false }, projects }).size, 0);
   });
 });
