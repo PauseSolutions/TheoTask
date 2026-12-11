@@ -4,6 +4,7 @@ import { useApp, Chip, Empty, SectionTitle } from '../ctx.jsx';
 import { Icon } from '../icons.jsx';
 import { SnoozeButton, PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
+import Calendar from './Calendar.jsx';
 import { ProjectIconButton, periodText } from './Projects.jsx';
 import { notePlain } from '../richtext.js';
 import { splitEvents, eventSpan, projectSpan } from '../calendar.js';
@@ -84,6 +85,11 @@ export default function ProjectDetail() {
         <div className="pd-stat"><b>{notes.length}</b><span>Notizen</span></div>
         <div className="pd-stat"><b className="sm">{next ? <><span className="d-full">{fmt(next.start).replace(',', '')}</span><span className="d-short" title={fmt(next.start)}>{shortDate(next.start)}</span></> : '–'}</b><span>Nächster Termin</span></div>
       </div>
+
+      <section className="pd-cal" aria-label="Kalender des Projekts">
+        <SectionTitle>Kalender</SectionTitle>
+        <Calendar projectId={p.id} />
+      </section>
 
       <div className="pd-cols">
         <section className="col pd-tasks" style={{ gap: 10 }} aria-label="Aufgaben">

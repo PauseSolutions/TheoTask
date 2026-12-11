@@ -256,4 +256,23 @@ describe('Projektzeitraum', () => {
   });
 });
 
+describe('Kalender auf der Projektseite', () => {
+  test('Zeigt nur Termine und Zeitraum dieses Projekts, keine fremden Termine und keine Bekanntmachungen', async () => {
+    const mine = (await api.post('/api/projects', { name: 'Eigenes Kalender-Projekt', start_date: addDays(0), end_date: addDays(1) })).json;
+    await api.post('/api/cards', { kind: 'event', title: 'Eigener Projekttermin', event_date: addDays(0), project_id: mine.id });
+    await api.post('/api/cards', { kind: 'event', title: 'Fremder Termin ohne Projekt', event_date: addDays(0) });
+    await api.post('/api/cards', { kind: 'ann', title: 'Fremde Ansage', announce_date: addDays(0) });
+    await goto(`projekt/${mine.id}`, '.pd-cal .mc-grid');
+    const pills = await page.locator('.pd-cal .mc-pill').allInnerTexts();
+    assert.ok(pills.some((t) => t.includes('Eigener Projekttermin')), `Projekttermin fehlt: ${pills}`);
+    assert.ok(pills.some((t) => t.includes('Eigenes Kalender-Projekt')), 'Zeitraum fehlt');
+    assert.ok(!pills.some((t) => /Fremd/.test(t)), `Fremdes im Projektkalender: ${pills}`);
+    assert.equal(await page.locator('.pd-cal .mc-type:has-text("Ansagen")').count(), 0);
+    await page.locator('.pd-cal .mc-day button:has-text("Termin an diesem Tag")').click();
+    await page.waitForSelector('.dialog');
+    assert.ok(await page.locator('.dialog :text("Eigenes Kalender-Projekt")').count(), 'Neuer Termin ist nicht dem Projekt zugeordnet');
+    await page.keyboard.press('Escape');
+  });
+});
+
 describe('Keine Fehler', () => { test('Konsole sauber', () => assert.deepEqual(errors, [])); });

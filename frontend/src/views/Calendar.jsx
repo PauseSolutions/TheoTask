@@ -12,20 +12,27 @@ const K = {
   task: { label: 'Aufgaben', icon: 'tasks', color: '#0E6B73', bg: '#E1F0F1' },
 };
 const STORE = 'theotask.calendarTypes';
+const STORE_PROJECT = 'theotask.projectCalendarTypes';
 const MAX_PILLS = 3;
 
 const dayLong = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 // Großer Monatskalender: Termine (ganztägig, auch mehrere Tage), Aufgaben (Wiedervorlage) und Bekanntmachungen (Ansage am).
 // Ein Tipp auf einen Tag zeigt rechts bzw. darunter alles an diesem Tag und legt dort einen Termin an.
-export default function Calendar() {
-  const { cards, people, projects, openCard, openNew, discreet, setView } = useApp();
+export default function Calendar({ projectId = null }) {
+  const app = useApp();
+  const { people, openCard, openNew, discreet, setView } = app;
+  // Auf der Projektseite: nur das, was zu diesem Projekt gehört (Zeitraum, Termine, Aufgaben), keine Bekanntmachungen
+  const cards = useMemo(() => (projectId ? app.cards.filter((c) => c.project_id === projectId) : app.cards), [app.cards, projectId]);
+  const projects = useMemo(() => (projectId ? app.projects.filter((p) => p.id === projectId) : app.projects), [app.projects, projectId]);
+  const kinds = Object.entries(K).filter(([k]) => !(projectId && k === 'ann')).map(([k, v]) => [k, projectId && k === 'project' ? { ...v, label: 'Zeitraum' } : v]);
   const openItem = (it) => (it.kind === 'project' ? setView('projekt', it.project.id) : openCard(it.c.id));
   const t = today();
+  const store = projectId ? STORE_PROJECT : STORE;
   const [ym, setYm] = useState(ymOf(t));
   const [sel, setSel] = useState(t);
-  const [types, setTypes] = useState(() => { try { return { project: true, event: true, ann: true, task: true, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch { return { project: true, event: true, ann: true, task: true }; } });
-  const setType = (k) => setTypes((o) => { const n = { ...o, [k]: !o[k] }; try { localStorage.setItem(STORE, JSON.stringify(n)); } catch { /* egal */ } return n; });
+  const [types, setTypes] = useState(() => { try { return { project: true, event: true, ann: true, task: true, ...JSON.parse(localStorage.getItem(store) || '{}') }; } catch { return { project: true, event: true, ann: true, task: true }; } });
+  const setType = (k) => setTypes((o) => { const n = { ...o, [k]: !o[k] }; try { localStorage.setItem(store, JSON.stringify(n)); } catch { /* egal */ } return n; });
 
   const grid = useMemo(() => monthGrid(ym), [ym]);
   const items = useMemo(() => calendarItems(cards, { types, discreet, projects }), [cards, types, discreet, projects]);
@@ -71,16 +78,16 @@ export default function Calendar() {
           <IconButton icon="chevL" label="Vorheriger Monat" onClick={() => go(-1)} />
           <IconButton icon="chevR" label="Nächster Monat" onClick={() => go(1)} />
         </div>
-        <h2 className="mc-title" aria-live="polite">{monthTitle(ym)}</h2>
+        <h3 className="mc-title" aria-live="polite">{monthTitle(ym)}</h3>
         <button type="button" className="ib txt" style={{ minHeight: 44 }} onClick={toToday} disabled={ym === ymOf(t) && sel === t}>Heute</button>
         <div className="mc-types" role="group" aria-label="Was angezeigt wird">
-          {Object.entries(K).map(([k, v]) => (
+          {kinds.map(([k, v]) => (
             <button key={k} type="button" className={`mc-type ${types[k] ? 'on' : ''}`} aria-pressed={types[k]} onClick={() => setType(k)}>
               <span className="mc-dot" style={{ background: v.color }} aria-hidden="true" />{v.label}
             </button>
           ))}
         </div>
-        <button type="button" className="ib go txt mc-new" style={{ minHeight: 44, padding: '0 18px' }} onClick={() => openNew('event', { event_date: sel })}><Icon n="plus" size={18} />Termin</button>
+        <button type="button" className="ib go txt mc-new" style={{ minHeight: 44, padding: '0 18px' }} onClick={() => openNew('event', { event_date: sel, ...(projectId ? { project_id: projectId } : {}) })}><Icon n="plus" size={18} />Termin</button>
       </div>
 
       <div className="mc-body">
@@ -125,7 +132,7 @@ export default function Calendar() {
               </button>
             ))}
           </div>
-          <button type="button" className="ib txt" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => openNew('event', { event_date: sel })}><Icon n="plus" size={18} />Termin an diesem Tag</button>
+          <button type="button" className="ib txt" style={{ minHeight: 44, alignSelf: 'flex-start' }} onClick={() => openNew('event', { event_date: sel, ...(projectId ? { project_id: projectId } : {}) })}><Icon n="plus" size={18} />Termin an diesem Tag</button>
         </aside>
       </div>
     </div>
