@@ -1,6 +1,6 @@
 // Sicherung und Wiederherstellung: eine ZIP-Datei mit manifest.json, data.json und files/<id>.
 // Zugänge und Passwörter sind bewusst NICHT enthalten.
-import archiver from 'archiver';
+import { createZip } from './zip.js';
 import yauzl from 'yauzl';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -62,20 +62,13 @@ export async function writeBackup(out, uploadDir) {
   };
   const exportData = { ...data, attachments: data.attachments.map(({ ...a }) => ({ ...a, has_file: present.has(a.id) })) };
 
-  const archive = archiver('zip', { zlib: { level: 6 } });
-  const done = new Promise((resolve, reject) => {
-    out.on('close', resolve);
-    out.on('error', reject);
-    archive.on('error', reject);
-  });
-  archive.pipe(out);
-  archive.append(JSON.stringify(manifest, null, 2), { name: 'manifest.json' });
-  archive.append(JSON.stringify(exportData), { name: 'data.json' });
+  const zip = createZip(out);
+  zip.add('manifest.json', JSON.stringify(manifest, null, 2));
+  zip.add('data.json', JSON.stringify(exportData));
   for (const a of data.attachments) {
-    if (present.has(a.id)) archive.file(path.join(uploadDir, a.stored_name), { name: `files/${a.id}` });
+    if (present.has(a.id)) zip.addFile(`files/${a.id}`, path.join(uploadDir, a.stored_name));
   }
-  await archive.finalize();
-  await done;
+  await zip.finish();
   return manifest;
 }
 

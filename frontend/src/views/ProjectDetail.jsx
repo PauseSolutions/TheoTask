@@ -4,7 +4,7 @@ import { useApp, Chip, Empty, SectionTitle } from '../ctx.jsx';
 import { Icon } from '../icons.jsx';
 import { SnoozeButton, PRESETS } from '../dates.jsx';
 import Entry from '../Entry.jsx';
-import { ProjectIconButton, periodText } from './Projects.jsx';
+import { ProjectIconButton, periodText } from './projects/parts.jsx';
 import { notePlain } from '../richtext.js';
 import { splitEvents, eventSpan, projectSpan } from '../calendar.js';
 import { fmtShort, PALETTE, WARN, GREY, TEAL, remaining, fmt, today, ago, fileLabel, HIDDEN_TITLE } from '../util.js';

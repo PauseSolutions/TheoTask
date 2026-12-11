@@ -2,32 +2,18 @@ import { useState } from 'react';
 import { useApp, personColor } from '../ctx.jsx';
 import WhoAmI from '../WhoAmI.jsx';
 import Entry from '../Entry.jsx';
-import { taskPeople, isHidden, HIDDEN_TITLE } from '../util.js';
-import { eventDays } from '../calendar.js';
+import { taskPeople } from '../util.js';
 import { Icon } from '../icons.jsx';
-import { WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, annKey } from '../util.js';
+import { WARN, GREY, BLUE, TEAL, PALETTE, today, diff, annKey } from '../util.js';
 
 const UNDATED_MAX = 5;
-const DAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const dayInfo = (iso) => { const d = new Date(iso + 'T12:00:00'); return { wd: DAY[d.getDay()], dn: d.getDate(), mon: d.toLocaleDateString('de-DE', { month: 'short' }) }; };
-
-// Einträge auf Heute sind dieselben wie überall (Entry), in Gruppenkarten ohne eigenen Rahmen
-
-function Tile({ icon, tone, count, label, short, sub, on, hot, onClick }) {
-  return (
-    <button type="button" className={`tile ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
-      <span className="tile-ic" style={{ background: tone[0], color: tone[1] }}><Icon n={icon} size={22} /></span>
-      <span className="tile-n" style={{ color: hot && count > 0 ? '#8A4200' : '#1C1F23' }}>{count}</span>
-      <span className="tile-l"><span className="l-full">{label}</span><span className="l-short">{short || label}</span></span>
-      <span className="tile-s">{sub}</span>
-    </button>
-  );
-}
+import Onboarding from './today/Onboarding.jsx';
+import WeekPanel from './today/WeekPanel.jsx';
+import { Tile, Sun } from './today/parts.jsx';
 
 export default function Today() {
-  const { cards, people, user, me, setView, openNew, openCard, openFollowUp, discreet, setTaskFilter } = useApp();
+  const { cards, people, user, me, setView, openFollowUp, setTaskFilter } = useApp();
   const [tab, setTab] = useState(null);
-  const [day, setDay] = useState(0);
   const t = today();
   const h = new Date().getHours();
   const hello = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
@@ -69,50 +55,7 @@ export default function Today() {
 
   const render = (c, flat = false) => <Entry key={c.id} c={c} flat={flat} />;
 
-  // Wochenübersicht: Wiedervorlagen und Bekanntmachungen der nächsten sieben Tage
-  const week = Array.from({ length: 7 }, (_, n) => {
-    const iso = addDays(t, n);
-    const items = [
-      ...cards.filter((c) => c.kind === 'event' && eventDays(c).includes(iso)).map((c) => ({ c, icon: 'calendar', text: c.title })),
-      ...tasks.filter((c) => c.due_date === iso).map((c) => ({ c, icon: 'clock', text: isHidden(c, discreet) ? HIDDEN_TITLE : c.title })),
-      ...annOpen.filter((c) => c.announce_date === iso).map((c) => ({ c, icon: 'megaphone', text: c.title })),
-    ];
-    return { iso, n, items, ...dayInfo(iso) };
-  });
-  const overdue = tasks.filter((c) => c.due_date && c.due_date < t);
-  const sel = week[day];
-
-  if (cards.length === 0) {
-    const steps = [
-      ['people', 'Personen anlegen', 'Die Ältesten und DAG, damit du sie mit @ oder einem Tipp auf Karten wählen kannst.', 'Personen', () => setView('personen')],
-      ['briefcase', 'Projekte anlegen', 'Optional: Bereiche wie Ältestenschaft oder Dienstkomitee, mit oder ohne Enddatum.', 'Projekte', () => setView('projekte')],
-      ['tasks', 'Erste Aufgabe erfassen', 'Ein Satz genügt, zum Beispiel „Kontenprüfung @Uwe nächste Woche“.', 'Aufgabe erfassen', () => openNew('task')],
-    ];
-    return (
-      <>
-        <section className="hero">
-          <Sun />
-          <div style={{ position: 'relative', maxWidth: 560 }}>
-            <h2 style={{ fontSize: 30, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 }}>{hello}{name ? `, ${name}` : ''}. Willkommen.</h2>
-            <p style={{ marginTop: 10, fontSize: 16, lineHeight: 1.55, opacity: 0.92 }}>Hier ist noch alles leer. In drei Schritten bist du startklar.</p>
-          </div>
-        </section>
-        <div className="row" style={{ gap: 16, alignItems: 'stretch' }}>
-          {steps.map(([ic, title, text, cta, go], i) => (
-            <section key={title} className="card col" style={{ flex: '1 1 260px', padding: 22, gap: 12 }}>
-              <div className="row" style={{ gap: 12, flexWrap: 'nowrap' }}>
-                <span className="tile-ic" style={{ background: PALETTE[i][0], color: PALETTE[i][1] }}><Icon n={ic} size={22} /></span>
-                <span className="muted small" style={{ fontWeight: 700, letterSpacing: '.06em' }}>SCHRITT {i + 1}</span>
-              </div>
-              <h3 style={{ fontSize: 18, fontWeight: 700 }}>{title}</h3>
-              <p className="muted" style={{ fontSize: 15, lineHeight: 1.55 }}>{text}</p>
-              <button className="ib go txt" style={{ minHeight: 44, alignSelf: 'flex-start', marginTop: 'auto' }} onClick={go}>{cta}<Icon n="arrowRight" size={18} /></button>
-            </section>
-          ))}
-        </div>
-      </>
-    );
-  }
+  if (cards.length === 0) return <Onboarding hello={hello} name={name} />;
 
   return (
     <>
@@ -181,50 +124,8 @@ export default function Today() {
           </section>
         </div>
 
-        <aside className="card col" style={{ flex: '1 1 300px', minWidth: 0, padding: '18px 16px 14px', gap: 10 }} aria-label="Diese Woche">
-          <div className="row" style={{ justifyContent: 'space-between' }}><h2 style={{ fontSize: 17, fontWeight: 700 }}>Diese Woche</h2><span className="muted small">Termine, Wiedervorlagen, Ansagen</span></div>
-          {overdue.length > 0 && (
-            <button type="button" className="wkrow" style={{ background: WARN[0], color: WARN[1] }} onClick={() => { setTab(mineNow.length ? 'mine' : 'follow'); }}>
-              <span className="wkdate" style={{ background: '#fff', color: WARN[1] }}><Icon n="clock" size={18} /></span>
-              <span style={{ fontWeight: 700 }}>{overdue.length} überfällig</span>
-            </button>
-          )}
-          <div className="col wkweek" style={{ gap: 6 }}>
-            {week.map((d) => (
-              <button key={d.iso} type="button" className={`wkrow ${day === d.n ? 'on' : ''}`} aria-pressed={day === d.n} onClick={() => setDay(d.n)}>
-                <span className="wkdate" style={d.n === 0 ? { background: '#0E6B73', color: '#fff' } : undefined}><span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1 }}>{d.wd}</span><span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.1 }}>{d.dn}</span></span>
-                <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-                  {d.items.length === 0
-                    ? <span className="muted" style={{ fontSize: 14 }}>{d.n === 0 ? 'Heute frei' : 'Nichts geplant'}</span>
-                    : <span style={{ fontSize: 14, fontWeight: 600, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.items[0].text}</span>}
-                  {d.items.length > 1 && <span className="muted small">+ {d.items.length - 1} weitere</span>}
-                </span>
-                {d.items.length > 0 && <span className="chip" style={{ background: d.n === 0 ? '#FFF1E0' : '#E1F0F1', color: d.n === 0 ? '#8A4200' : '#0B5258', minHeight: 24, padding: '0 9px' }}>{d.items.length}</span>}
-              </button>
-            ))}
-          </div>
-          {sel.items.length > 0 && (
-            <div className="col" style={{ gap: 4, borderTop: '1px solid #EEECE6', paddingTop: 10 }}>
-              <div className="lbl" style={{ margin: '2px 4px 4px' }}>{sel.n === 0 ? 'Heute' : fmt(sel.iso)}</div>
-              {sel.items.map((it, i) => (
-                <button key={i} type="button" className="prow" style={{ justifyContent: 'flex-start', gap: 10 }} onClick={() => openCard(it.c.id)}>
-                  <Icon n={it.icon} size={16} style={{ color: '#0B5258' }} /><span style={{ fontSize: 14, lineHeight: 1.35, textAlign: 'left' }}>{it.text}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </aside>
+        <WeekPanel cards={cards} tasks={tasks} annOpen={annOpen} overdue={tasks.filter((c) => c.due_date && c.due_date < t)} onOverdue={() => setTab(mineNow.length ? 'mine' : 'follow')} />
       </div>
     </>
-  );
-}
-
-// Sonne im Bogen des Hirtenstabs, wie im Logo
-function Sun() {
-  return (
-    <svg viewBox="0 0 120 120" width="260" height="260" aria-hidden="true" style={{ position: 'absolute', right: -20, top: -34, opacity: 0.18, pointerEvents: 'none' }}>
-      <circle cx="68" cy="47" r="11" fill="#F5B544" />
-      <path d="M44 98V52C44 32 55 22 69 22C85 22 95 33 95 46C95 57 89 64 81 66" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

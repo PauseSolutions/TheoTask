@@ -3,12 +3,13 @@ import { api } from './api.js';
 import { useApp, Chip } from './ctx.jsx';
 import { Icon, IconButton } from './icons.jsx';
 import CardFields, { Label } from './CardFields.jsx';
-import EmlPreview from './EmlPreview.jsx';
-import { useFileDrop, Thumb } from './files.jsx';
+import { useFileDrop } from './files.jsx';
 import CloseX from './CloseX.jsx';
 import StepsEditor from './StepsEditor.jsx';
 import RichNote from './RichNote.jsx';
-import { today, dayLabel, fmtSize, stamp } from './util.js';
+import Attachments from './card/Attachments.jsx';
+import { Comments, History } from './card/Comments.jsx';
+import { today, dayLabel } from './util.js';
 
 const TYPE = { task: ['tasks', 'Aufgabe'], ann: ['megaphone', 'Bekanntmachung'], agenda: ['meeting', 'Punkt für die Ältestenbesprechung'], article: ['book', 'Artikel'], info: ['folder', 'Info'], event: ['calendar', 'Termin'] };
 const FINISH = { task: 'Erledigt', ann: 'Angesagt', agenda: 'Besprochen' };
@@ -18,8 +19,6 @@ export default function CardModal({ id, onClose }) {
   const [c, setC] = useState(null);
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
-  const [comment, setComment] = useState('');
-  const [preview, setPreview] = useState(null);
   const [delAsk, setDelAsk] = useState(false);
   const [err, setErr] = useState('');
 
@@ -67,14 +66,6 @@ export default function CardModal({ id, onClose }) {
     setErr('');
     try { await api.del(`/api/cards/${id}`); onClose(); await reload(); } catch (e) { setErr(e.message); }
   };
-  const addFiles = (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (files.length) run(() => api.upload(`/api/cards/${id}/attachments`, files));
-  };
-  const isImg = (a) => a.mime.startsWith('image/');
-  const images = c.attachments.filter(isImg);
-  const stepImg = (d) => { const i = images.findIndex((x) => x.id === preview?.id); if (i < 0) return; setPreview(images[(i + d + images.length) % images.length]); };
   const [icon, typeName] = TYPE[c.kind];
 
   return (
@@ -132,92 +123,11 @@ export default function CardModal({ id, onClose }) {
               </div>
             )}
 
-            <div>
-              <Label icon="paperclip">Anhänge</Label>
-              {images.length > 0 && (
-                <div className="gallery" role="list" aria-label="Bilder">
-                  {images.map((a) => (
-                    <div key={a.id} className={`gal-item ${preview?.id === a.id ? 'on' : ''}`} role="listitem">
-                      <Thumb file={a} size={96} radius={12} onClick={() => setPreview(preview?.id === a.id ? null : a)} />
-                      <button type="button" className="gal-x" aria-label={`${a.filename} entfernen`} title="Entfernen" onClick={() => run(async () => { if (preview?.id === a.id) setPreview(null); await api.del(`/api/attachments/${a.id}`); })}><Icon n="x" size={14} /></button>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {preview && (
-                <div style={{ background: '#FAF9F6', border: '1px solid #E3E1DA', borderRadius: 12, padding: 14, marginBottom: 12 }}>
-                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12, flexWrap: 'nowrap' }}>
-                    <div style={{ fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{preview.filename}</div>
-                    <div className="acts">
-                      {isImg(preview) && images.length > 1 && (
-                        <>
-                          <IconButton icon="chevL" label="Vorheriges Bild" onClick={() => stepImg(-1)} />
-                          <span className="muted small" style={{ fontWeight: 700 }} aria-live="polite">{images.findIndex((i) => i.id === preview.id) + 1} / {images.length}</span>
-                          <IconButton icon="chevR" label="Nächstes Bild" onClick={() => stepImg(1)} />
-                        </>
-                      )}
-                      <IconButton icon="download" label="Herunterladen" href={`/api/attachments/${preview.id}`} /><IconButton icon="x" label="Vorschau schließen" onClick={() => setPreview(null)} />
-                    </div>
-                  </div>
-                  {isImg(preview)
-                    ? <img src={`/api/attachments/${preview.id}?inline=1`} alt={preview.filename} style={{ display: 'block', maxWidth: '100%', maxHeight: 420, margin: '0 auto', borderRadius: 8 }} />
-                    : /\.eml$/i.test(preview.filename) ? <EmlPreview id={preview.id} />
-                    : <p className="muted" style={{ fontSize: 14, lineHeight: 1.5 }}>Für diesen Dateityp gibt es keine Vorschau. Lade die Datei herunter.</p>}
-                </div>
-              )}
-              {c.attachments.length === 0 && <p className="muted" style={{ fontSize: 15, marginBottom: 10 }}>Noch keine Dateien angehängt.</p>}
-              {c.attachments.filter((a) => !isImg(a)).map((a) => (
-                <div key={a.id} className="row" style={{ justifyContent: 'space-between', gap: 10, padding: '8px 0', borderTop: '1px solid #EEECE6', flexWrap: 'nowrap' }}>
-                  <button className="t" onClick={() => setPreview(a)} style={{ minWidth: 0, flex: 1, fontWeight: 500, display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <span style={{ flex: 'none', width: 44, height: 36, borderRadius: 8, background: '#ECEBE6', color: '#3D434B', fontSize: 12, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {(a.filename.includes('.') ? a.filename.split('.').pop() : 'Datei').slice(0, 4).toUpperCase()}
-                    </span>
-                    <span style={{ minWidth: 0 }}>
-                      <span style={{ display: 'block', fontSize: 15, fontWeight: 600, overflowWrap: 'anywhere' }}>{a.filename}</span>
-                      <span className="muted small" style={{ display: 'block', fontWeight: 400 }}>{fmtSize(a.size)}</span>
-                    </span>
-                  </button>
-                  <div className="acts">
-                    <IconButton icon="search" label="Öffnen" onClick={() => setPreview(a)} />
-                    <IconButton icon="trash" label="Entfernen" tone="danger" onClick={() => run(async () => { if (preview?.id === a.id) setPreview(null); await api.del(`/api/attachments/${a.id}`); })} />
-                  </div>
-                </div>
-              ))}
-              <label className="ib txt" style={{ minHeight: 44, marginTop: 10, cursor: 'pointer' }}>
-                <Icon n="upload" size={18} />Datei anhängen
-                <input type="file" multiple onChange={addFiles} style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }} />
-              </label>
-              <p className="muted small" style={{ marginTop: 8, lineHeight: 1.5 }}>Bis 25 MB pro Datei. Die Dateien liegen nur auf deinem Server.</p>
-            </div>
+            <Attachments c={c} id={id} run={run} />
 
-            <div>
-              <Label icon="edit">Kommentare</Label>
-              <form className="row" style={{ gap: 10, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); const t = comment.trim(); if (t) run(async () => { await api.post(`/api/cards/${id}/comments`, { text: t }); setComment(''); }); }}>
-                <input className="inp" aria-label="Kommentar" placeholder="Kommentar schreiben …" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={5000} />
-                <button className="ib go" type="submit" aria-label="Kommentar senden" title="Senden (Enter)" style={{ width: 48, height: 48 }}><Icon n="arrowRight" size={20} /></button>
-              </form>
-              {c.kind !== 'task' && c.comments.filter((x) => x.kind === 'comment').map((x) => (
-                <div key={x.id} style={{ display: 'flex', gap: 14, padding: '10px 0', borderTop: '1px solid #EEECE6', marginTop: 10, alignItems: 'flex-start' }}>
-                  <span className="muted small" style={{ flex: '0 0 64px', fontWeight: 600 }}>{stamp(x.created_at)}</span>
-                  <span style={{ fontSize: 15, lineHeight: 1.45, flex: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{x.text}</span>
-                  <IconButton icon="trash" label="Kommentar löschen" tone="flat" onClick={() => run(() => api.del(`/api/comments/${x.id}`))} size={18} />
-                </div>
-              ))}
-            </div>
+            <Comments c={c} id={id} run={run} />
 
-            {c.kind === 'task' && (
-              <div>
-                <Label icon="clock">Verlauf</Label>
-                {c.comments.map((x) => (
-                  <div key={x.id} style={{ display: 'flex', gap: 14, padding: '8px 0', borderTop: '1px solid #EEECE6', alignItems: 'flex-start' }}>
-                    <span className="muted small" style={{ flex: '0 0 64px', fontWeight: 600 }}>{stamp(x.created_at)}</span>
-                    {x.kind === 'comment' && <span style={{ flex: 'none', color: '#0B5258', marginTop: 1 }} title="Kommentar"><Icon n="chat" size={16} /></span>}
-                    <span style={{ fontSize: 15, lineHeight: 1.4, flex: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontWeight: x.kind === 'comment' ? 600 : 400 }}>{x.text}</span>
-                    <IconButton icon="trash" label={x.kind === 'comment' ? 'Kommentar löschen' : 'Eintrag löschen'} tone="flat" onClick={() => run(() => api.del(`/api/comments/${x.id}`))} size={18} />
-                  </div>
-                ))}
-              </div>
-            )}
+            {c.kind === 'task' && <History c={c} run={run} />}
           </div>
 
           <div style={{ flex: '1 1 270px', minWidth: 0 }}>

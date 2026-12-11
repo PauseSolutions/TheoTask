@@ -58,3 +58,6 @@ export async function migrate() {
     [JSON.stringify({ name: existing ? 'Spandau-Ost' : 'Musterstadt-Nord' })]
   );
 }
+
+// Name der Versammlung (Anmeldeseite, Kopfzeile)
+export const getCongregation = async () => (await q("SELECT value FROM settings WHERE key='congregation'"))[0]?.value?.name || 'Musterstadt-Nord';

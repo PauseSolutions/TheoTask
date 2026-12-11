@@ -11,13 +11,12 @@
     "test:layout": "node --test --test-reporter=tap --test-timeout=120000 layout/*.test.js"
   },
   "dependencies": {
-    "archiver": "^7.0.1",
-    "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "mailparser": "^3.15.2",
     "multer": "^2.5.0",
     "pg": "^8.13.1",
-    "yauzl": "^3.4.0"
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
   },
   "license": "UNLICENSED"
 }

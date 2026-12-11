@@ -14,9 +14,10 @@ describe('Anmeldung', () => {
   test('Ohne Anmeldung ist nichts erreichbar', async () => {
     for (const url of ['/api/bootstrap', '/api/cards', '/api/backup/export']) assert.equal((await client(app.base).get(url)).status, 401, url);
   });
-  test('Jede einzelne Schnittstelle verlangt die Anmeldung (Liste aus dem Quelltext, damit keine neue vergessen wird)', async () => {
+  test('Jede einzelne Schnittstelle verlangt die Anmeldung (Liste aus dem Quelltext von src/routes, damit keine neue vergessen wird)', async () => {
     const fs = await import('node:fs');
-    const src = fs.readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+    const dir = new URL('../src/routes/', import.meta.url);
+    const src = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(new URL(f, dir), 'utf8')).join('\n');
     const routes = [...src.matchAll(/app\.(get|post|put|patch|delete)\('(\/api[^']*)'/g)].map((m) => [m[1], m[2].replace(/:id/g, '1').replace(/:name/g, 'x.zip')]);
     assert.ok(routes.length > 40, `zu wenige Schnittstellen erkannt: ${routes.length}`);
     const open = new Set(['get /api/auth/status', 'post /api/auth/login', 'post /api/auth/logout']);
@@ -335,11 +336,43 @@ describe('Sicherung', () => {
 });
 
 describe('Excel-Export', () => {
-  test('Aufgabenliste lässt sich als Excel-Datei laden', async () => {
-    const r = await api.get('/api/export/tasks.xlsx');
+  // Liest die Einträge einer ZIP-Datei aus dem Speicher
+  const unzip = async (buf) => {
+    const yauzl = (await import('yauzl')).default;
+    return new Promise((resolve, reject) => yauzl.fromBuffer(buf, { lazyEntries: true }, (err, zf) => {
+      if (err) return reject(err);
+      const out = {};
+      zf.on('entry', (e) => zf.openReadStream(e, (er, st) => {
+        if (er) return reject(er);
+        const chunks = [];
+        st.on('data', (c) => chunks.push(c)); st.on('end', () => { out[e.fileName] = Buffer.concat(chunks).toString('utf8'); zf.readEntry(); });
+      }));
+      zf.on('end', () => resolve(out));
+      zf.readEntry();
+    }));
+  };
+  test('Aufgabenliste lässt sich als Excel-Datei laden, mit Inhalt, Datum und Sonderzeichen', async () => {
+    const who = await newPerson('Excel-Person', 'Ältester');
+    await newTask({ title: 'Kosten <Saal> & "Heizung" prüfen', due_date: '2026-12-24', person_ids: [who.id] });
+    const r = await api.get('/api/export/tasks.xlsx?split=1');
     assert.equal(r.status, 200);
     assert.match(r.headers.get('content-type'), /spreadsheetml/);
     assert.equal(r.buf.subarray(0, 2).toString(), 'PK');
+    const f = await unzip(r.buf);
+    for (const need of ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml', 'xl/worksheets/sheet1.xml']) assert.ok(f[need], `${need} fehlt`);
+    assert.match(f['xl/workbook.xml'], /name="Alle"/);
+    assert.match(f['xl/workbook.xml'], /name="Excel-Person"/, 'Blatt je Person fehlt');
+    assert.ok(f['xl/worksheets/sheet1.xml'].includes('Kosten &lt;Saal&gt; &amp; &quot;Heizung&quot; prüfen'), 'Titel nicht richtig maskiert');
+    assert.ok(f['xl/worksheets/sheet1.xml'].includes('<v>46380</v>'), 'Datum 24.12.2026 muss die Excel-Zahl 46380 sein');
+    assert.ok(f['xl/worksheets/sheet1.xml'].includes('state="frozen"'), 'Kopfzeile nicht fixiert');
+  });
+  test('Filter nach Person: nur deren Aufgaben', async () => {
+    const who = await newPerson('Nur-Diese', 'DAG');
+    await newTask({ title: 'Gehört Nur-Diese', person_ids: [who.id] });
+    await newTask({ title: 'Gehört niemandem sonst' });
+    const f = await unzip((await api.get(`/api/export/tasks.xlsx?person=${who.id}`)).buf);
+    assert.ok(f['xl/worksheets/sheet1.xml'].includes('Gehört Nur-Diese'));
+    assert.ok(!f['xl/worksheets/sheet1.xml'].includes('Gehört niemandem sonst'));
   });
 });
 
