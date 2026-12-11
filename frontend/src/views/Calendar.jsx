@@ -19,8 +19,11 @@ const dayLong = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE',
 
 // Großer Monatskalender: Termine (ganztägig, auch mehrere Tage), Aufgaben (Wiedervorlage) und Bekanntmachungen (Ansage am).
 // Ein Tipp auf einen Tag zeigt rechts bzw. darunter alles an diesem Tag und legt dort einen Termin an.
-export default function Calendar({ projectId = null }) {
+export default function Calendar() {
   const app = useApp();
+  // Mit Projektnummer in der Adresse (/#/kalender/7): Kalender nur mit diesem Projekt
+  const projectId = app.view === 'kalender' && app.viewParam ? app.viewParam : null;
+  const project = projectId ? app.projects.find((x) => x.id === projectId) : null;
   const { people, openCard, openNew, discreet, setView } = app;
   // Auf der Projektseite: nur das, was zu diesem Projekt gehört (Zeitraum, Termine, Aufgaben), keine Bekanntmachungen
   const cards = useMemo(() => (projectId ? app.cards.filter((c) => c.project_id === projectId) : app.cards), [app.cards, projectId]);
@@ -73,6 +76,14 @@ export default function Calendar({ projectId = null }) {
 
   return (
     <div className="mc-wrap">
+      {projectId && (
+        <div className="mc-filter" role="status">
+          <Icon n={project?.icon || 'briefcase'} size={18} />
+          <span>Nur Projekt <b>{project ? project.name : '(nicht mehr vorhanden)'}</b></span>
+          {project && <button type="button" className="link" onClick={() => setView('projekt', projectId)}>Zum Projekt</button>}
+          <button type="button" className="link" onClick={() => setView('kalender')}>Alle anzeigen</button>
+        </div>
+      )}
       <div className="mc-head">
         <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
           <IconButton icon="chevL" label="Vorheriger Monat" onClick={() => go(-1)} />

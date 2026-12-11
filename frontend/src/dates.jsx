@@ -128,10 +128,12 @@ export function Popover({ trigger, children, align = 'right', up = false, wide =
 }
 
 // Wiedervorlage in zwei Tipps: Uhr-Symbol, dann Zeitpunkt
-export function SnoozeButton({ value, onPick, mark, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock', removeLabel = 'Wiedervorlage entfernen' }) {
+export function SnoozeButton({ text, align, value, onPick, mark, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock', removeLabel = 'Wiedervorlage entfernen' }) {
   const [cal, setCal] = useState(false);
   return (
-    <Popover trigger={({ toggle, open }) => <IconButton icon={icon} label={label} onClick={() => { setCal(false); toggle(); }} pressed={open} />}>
+    <Popover align={align} trigger={({ toggle, open }) => (text
+      ? <button type="button" className={`ib txt ${open ? 'on' : ''}`} style={{ minHeight: 44 }} aria-label={label} aria-expanded={open} onClick={() => { setCal(false); toggle(); }}><Icon n={icon} size={18} />{text}</button>
+      : <IconButton icon={icon} label={label} onClick={() => { setCal(false); toggle(); }} pressed={open} />)}>
       {({ close }) => (
         <div className="col" style={{ gap: 2 }}>
           <div className="lbl" style={{ margin: '4px 8px 6px' }}>{label}</div>

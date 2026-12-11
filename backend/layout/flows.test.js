@@ -252,26 +252,77 @@ describe('Projektzeitraum', () => {
       const r = await page.evaluate(() => [...document.querySelectorAll('.gcard')].map((c) => { const b = c.getBoundingClientRect(); return [...c.querySelectorAll('button,.ib')].some((x) => { const q = x.getBoundingClientRect(); return q.width && (q.left < b.left - 1 || q.right > b.right + 1); }); }));
       assert.ok(r.length && r.every((x) => !x), `Knopf ragt aus der Projektkarte (${w}px)`);
     }
+    // Auswahl „Ende“ und „Beginn“ auf der Karte darf nicht unter der Seitenleiste oder aus dem Bild ragen
     await page.setViewportSize({ width: 1280, height: 900 });
+    for (const label of ['Beginn', 'Ende']) {
+      await page.locator(`.gcard .pcard-dates button[aria-label="${label}"]`).first().click();
+      const r = await page.evaluate(() => { const pop = document.querySelector('.pop').getBoundingClientRect(); const main = document.querySelector('.main').getBoundingClientRect(); return { l: pop.left - main.left, r: innerWidth - pop.right }; });
+      assert.ok(r.l >= 0 && r.r >= 0, `Auswahl „${label}“ ragt heraus: ${JSON.stringify(r)}`);
+      await page.keyboard.press('Escape');
+    }
   });
 });
 
-describe('Kalender auf der Projektseite', () => {
-  test('Zeigt nur Termine und Zeitraum dieses Projekts, keine fremden Termine und keine Bekanntmachungen', async () => {
+describe('Projekt-Kalender und lange Terminlisten', () => {
+  test('Der Knopf „Kalender“ öffnet den großen Kalender nur mit diesem Projekt; „Alle anzeigen“ hebt den Filter auf', async () => {
     const mine = (await api.post('/api/projects', { name: 'Eigenes Kalender-Projekt', start_date: addDays(0), end_date: addDays(1) })).json;
     await api.post('/api/cards', { kind: 'event', title: 'Eigener Projekttermin', event_date: addDays(0), project_id: mine.id });
     await api.post('/api/cards', { kind: 'event', title: 'Fremder Termin ohne Projekt', event_date: addDays(0) });
     await api.post('/api/cards', { kind: 'ann', title: 'Fremde Ansage', announce_date: addDays(0) });
-    await goto(`projekt/${mine.id}`, '.pd-cal .mc-grid');
-    const pills = await page.locator('.pd-cal .mc-pill').allInnerTexts();
+    await goto(`projekt/${mine.id}`, '.pd');
+    assert.equal(await page.locator('.pd .mc-grid').count(), 0, 'Kalender steht noch eingebettet auf der Projektseite');
+    await page.locator('.pd-add button:has-text("Kalender")').click();
+    await page.waitForSelector('.mc-grid');
+    assert.match(await page.evaluate(() => location.hash), new RegExp(`#/kalender/${mine.id}`));
+    assert.ok(await page.locator('.mc-filter:has-text("Eigenes Kalender-Projekt")').count(), 'Filterhinweis fehlt');
+    const pills = await page.locator('.mc-pill').allInnerTexts();
     assert.ok(pills.some((t) => t.includes('Eigener Projekttermin')), `Projekttermin fehlt: ${pills}`);
     assert.ok(pills.some((t) => t.includes('Eigenes Kalender-Projekt')), 'Zeitraum fehlt');
     assert.ok(!pills.some((t) => /Fremd/.test(t)), `Fremdes im Projektkalender: ${pills}`);
-    assert.equal(await page.locator('.pd-cal .mc-type:has-text("Ansagen")').count(), 0);
-    await page.locator('.pd-cal .mc-day button:has-text("Termin an diesem Tag")').click();
+    assert.equal(await page.locator('.mc-type:has-text("Ansagen")').count(), 0);
+    await page.locator('.mc-day button:has-text("Termin an diesem Tag")').click();
     await page.waitForSelector('.dialog');
     assert.ok(await page.locator('.dialog :text("Eigenes Kalender-Projekt")').count(), 'Neuer Termin ist nicht dem Projekt zugeordnet');
     await page.keyboard.press('Escape');
+    const before = await page.locator('.mc-grid .mc-cell[data-date="'+addDays(0)+'"]').getAttribute('data-date') && await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-pill, .mc-cell[data-date="${addDays(0)}"] .mc-more`).count();
+    await page.locator('.mc-filter button:has-text("Alle anzeigen")').click();
+    await page.waitForFunction(() => !document.querySelector('.mc-filter'));
+    const after = await page.locator(`.mc-cell[data-date="${addDays(0)}"] .mc-pill, .mc-cell[data-date="${addDays(0)}"] .mc-more`).count();
+    assert.ok(after > before, `Ohne Filter steht nicht mehr im Kalender (${before} -> ${after})`);
+  });
+  test('Die Projektseite zeigt höchstens 5 Termine, der Link führt zur Liste mit allen', async () => {
+    const pr = (await api.post('/api/projects', { name: 'Viele Termine' })).json;
+    for (let i = 1; i <= 8; i++) await api.post('/api/cards', { kind: 'event', title: `Termin Nr. ${i}`, event_date: addDays(i), project_id: pr.id });
+    await api.post('/api/cards', { kind: 'event', title: 'Vergangener Termin', event_date: addDays(-5), project_id: pr.id });
+    await goto(`projekt/${pr.id}`, '.pd');
+    assert.equal(await page.locator('section[aria-label="Termine"] .pev').count(), 5, 'Mehr als 5 Termine auf der Projektseite');
+    await page.locator('section[aria-label="Termine"] button:has-text("Alle Termine anzeigen · 9")').click();
+    await page.waitForSelector('.pe-list');
+    assert.match(await page.evaluate(() => location.hash), new RegExp(`#/projekttermine/${pr.id}`));
+    assert.equal(await page.locator('section[aria-label="Kommende Termine"] .pev').count(), 8);
+    assert.equal(await page.locator('section[aria-label="Vergangene Termine"] .pev').count(), 1);
+    await page.reload(); await page.waitForSelector('.pe-list');
+    assert.equal(await page.locator('.pe-list .pev').count(), 9, 'Liste nach Neuladen leer');
+    await page.locator('.pd-back').click();
+    await page.waitForSelector('.pd-stats');
+  });
+});
+
+describe('Heute: Aufgaben ohne Datum', () => {
+  test('Heute zeigt offene Aufgaben ohne Datum (höchstens 5), „Alle ansehen“ öffnet Aufgaben mit dem Schalter „Ohne Termin“', async () => {
+    for (let i = 1; i <= 7; i++) await api.post('/api/cards', { kind: 'task', title: `Ohne-Datum-Test ${i}` });
+    await api.post('/api/cards', { kind: 'task', title: 'Mit-Datum-Test', due_date: addDays(3) });
+    await goto('heute', '.today-undated');
+    const sec = page.locator('section[aria-label="Aufgaben ohne Datum"]');
+    assert.match(await sec.locator('.today-undated-h').innerText(), /ohne datum · \d+/i);
+    assert.equal(await sec.locator('article').count(), 5, 'Mehr oder weniger als 5 Aufgaben ohne Datum');
+    assert.equal(await sec.locator(':text("Mit-Datum-Test")').count(), 0, 'Aufgabe mit Datum steht bei „Ohne Datum“');
+    await sec.locator('button:has-text("ohne Datum anzeigen")').click();
+    await page.waitForSelector('button[role=switch]:has-text("Ohne Termin")');
+    assert.equal(await page.locator('button[role=switch]:has-text("Ohne Termin")').getAttribute('aria-checked'), 'true');
+    assert.ok(await page.locator('main :text("Ohne-Datum-Test 7"), .main :text("Ohne-Datum-Test 7")').count(), 'Aufgabe fehlt in der Liste');
+    assert.equal(await page.locator('.main :text("Mit-Datum-Test")').count(), 0);
+    await page.evaluate(() => localStorage.clear());
   });
 });
 

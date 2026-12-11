@@ -8,6 +8,7 @@ import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, annPresets } from '../dates.jsx';
 import { STATUS, WARN, GREY, BLUE, TEAL, PALETTE, today, addDays, diff, fmt, dayLabel, annKey, fileLabel } from '../util.js';
 
+const UNDATED_MAX = 5;
 const DAY = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const dayInfo = (iso) => { const d = new Date(iso + 'T12:00:00'); return { wd: DAY[d.getDay()], dn: d.getDate(), mon: d.toLocaleDateString('de-DE', { month: 'short' }) }; };
 
@@ -25,7 +26,7 @@ function Tile({ icon, tone, count, label, short, sub, on, hot, onClick }) {
 }
 
 export default function Today() {
-  const { cards, people, projects, user, me, setView, openNew, openCard, openFollowUp, discreet } = useApp();
+  const { cards, people, projects, user, me, setView, openNew, openCard, openFollowUp, discreet, setTaskFilter } = useApp();
   const [tab, setTab] = useState(null);
   const [day, setDay] = useState(0);
   const t = today();
@@ -45,6 +46,8 @@ export default function Today() {
   const waiting = tasks.filter((c) => c.status === 'gefragt' && !isMine(c));
   const annOpen = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
   const annSoon = annOpen.filter((c) => diff(annKey(c)) <= 3);
+  // Offene Aufgaben ohne Datum: nirgends fällig, aber noch zu erledigen. Älteste zuerst, damit nichts liegen bleibt.
+  const undated = tasks.filter((c) => !c.due_date).sort((a, b) => a.id - b.id);
   const doneToday = cards.filter((c) => c.archived && c.done_on === t).length;
   const need = mineNow.length + follow.length + annSoon.length;
 
@@ -167,6 +170,17 @@ export default function Today() {
             )}
             {active.items.length > 0 && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setView(active.k === 'ann' ? 'ann' : 'aufgaben')}>Alle ansehen</button>}
           </div>
+
+          <section className="col today-undated" style={{ gap: 10 }} aria-label="Aufgaben ohne Datum">
+            <div className="row" style={{ justifyContent: 'space-between', gap: 8 }}>
+              <h2 className="today-undated-h"><Icon n="list" size={18} />Ohne Datum · {undated.length}</h2>
+              {undated.length > 0 && <button type="button" className="link" onClick={() => { setTaskFilter({ noDate: true }); setView('aufgaben'); }}>Alle ansehen</button>}
+            </div>
+            <p className="muted small" style={{ marginTop: -4 }}>Offene Aufgaben ohne Wiedervorlage. Sie sind noch nicht erledigt, nur nirgends fällig.</p>
+            {undated.length === 0 && <div className="card pd-empty"><span>Keine Aufgabe ohne Datum. Alles hat einen Termin.</span></div>}
+            {undated.slice(0, UNDATED_MAX).map((c) => render(c))}
+            {undated.length > UNDATED_MAX && <button type="button" className="ib txt" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() => { setTaskFilter({ noDate: true }); setView('aufgaben'); }}>Alle {undated.length} ohne Datum anzeigen<Icon n="arrowRight" size={18} /></button>}
+          </section>
         </div>
 
         <aside className="card col" style={{ flex: '1 1 300px', minWidth: 0, padding: '18px 16px 14px', gap: 10 }} aria-label="Diese Woche">

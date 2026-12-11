@@ -13,7 +13,7 @@ export default function Tasks() {
   // Standard: nur die eigenen Aufgaben. Die Wahl wird pro Zugang im Browser gemerkt.
   // Mehrere Personen sind möglich: Namen antippen schaltet sie ein oder aus, "Alle" leert die Auswahl.
   const key = `theotask.taskPersons.${user.id}`;
-  const [picked, setPicked] = useState(() => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } });
+  const [picked, setPicked] = useState(() => { if (taskFilter?.noDate) return []; try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } });
   const valid = (ids) => ids.filter((id) => people.some((p) => p.id === id && !p.archived));
   const persons = Array.isArray(picked) ? valid(picked) : (me ? [me.id] : []); // Standard: nur die eigenen
   const setPersons = (ids) => { setPicked(ids); try { localStorage.setItem(key, JSON.stringify(ids)); } catch { /* egal */ } };
@@ -21,7 +21,7 @@ export default function Tasks() {
   const [project, setProject] = useState(taskFilter?.project ?? null);
   // "Ohne Termin" zeigt alle Aufgaben ohne Wiedervorlage (die Inbox). Auch das wird gemerkt.
   const dkey = `theotask.taskNoDate.${user.id}`;
-  const [noDate, setNoDateS] = useState(() => localStorage.getItem(dkey) === '1');
+  const [noDate, setNoDateS] = useState(() => taskFilter?.noDate === true || localStorage.getItem(dkey) === '1');
   const setNoDate = (v) => { setNoDateS(v); try { localStorage.setItem(dkey, v ? '1' : '0'); } catch { /* egal */ } };
   const [search, setSearch] = useState('');
   useEffect(() => { if (taskFilter) setTaskFilter(null); }, [taskFilter, setTaskFilter]);

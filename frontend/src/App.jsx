@@ -20,6 +20,7 @@ import People from './views/People.jsx';
 import Projects from './views/Projects.jsx';
 import ProjectDetail from './views/ProjectDetail.jsx';
 import Calendar from './views/Calendar.jsx';
+import ProjectEvents from './views/ProjectEvents.jsx';
 import Template from './views/Template.jsx';
 import Account from './views/Account.jsx';
 import Backup from './views/Backup.jsx';
@@ -36,6 +37,7 @@ const HEADS = {
   personen: ['Personen', 'Älteste, DAG und andere anlegen. Archivierte Personen verschwinden aus der Auswahl, bleiben aber auf alten Karten stehen.'],
   projekte: ['Projekte', 'Alles zu einem Vorhaben an einem Ort: Aufgaben, Notizen und Termine.'],
   projekt: ['Projekt', 'Alle Aufgaben, Notizen und Termine dieses Projekts.'],
+  projekttermine: ['Termine', 'Alle Termine eines Projekts als Liste.'],
   kalender: ['Kalender', 'Projekte, Termine, Aufgaben und Bekanntmachungen im Monat.'],
   vorlage: ['Einstellungen', 'Wann ist Zusammenkunft, und wie der Text für die Rundmail gebaut wird.'],
   sicherung: ['Sicherung', 'Alle Daten und Anhänge sichern oder wiederherstellen, damit nichts verloren geht.'],
@@ -52,7 +54,7 @@ const NAV = [
 ];
 const TYPE_FOR_VIEW = { ann: 'ann', agenda: 'agenda', themen: 'article', infos: 'info', kalender: 'event' };
 // Suche gibt es nur auf Seiten mit Karten, nicht in der Verwaltung
-const SEARCH_VIEWS = ['heute', 'aufgaben', 'projekte', 'projekt', 'kalender', 'ann', 'agenda', 'themen', 'infos', 'archiv'];
+const SEARCH_VIEWS = ['heute', 'aufgaben', 'projekte', 'projekt', 'projekttermine', 'kalender', 'ann', 'agenda', 'themen', 'infos', 'archiv'];
 
 export default function App() {
   const [auth, setAuth] = useState({ loading: true, hasUsers: true, user: null });
@@ -77,7 +79,7 @@ export default function App() {
   const [openId, setOpenId] = useState(null);
   const [newType, setNewType] = useState(null); // { type, preset }
   // Was „Neu erfassen“ auf der aktuellen Seite anlegt: im Kalender einen Termin, in einem Projekt eine Aufgabe dieses Projekts
-  const newOfViewState = () => ({ type: TYPE_FOR_VIEW[view] || 'task', preset: view === 'projekt' && viewParam ? { project_id: viewParam } : null });
+  const newOfViewState = () => ({ type: view === 'projekttermine' ? 'event' : (TYPE_FOR_VIEW[view] || 'task'), preset: (view === 'projekt' || view === 'projekttermine' || view === 'kalender') && viewParam ? { project_id: viewParam } : null });
   const [searching, setSearching] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [toastItem, setToastItem] = useState(null);
@@ -192,10 +194,10 @@ export default function App() {
     openCard: setOpenId, openNew: (t, preset) => setNewType({ type: t || 'task', preset: preset || null }), openSearch: () => setSearching(true), logout,
   };
 
-  const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, projekt: ProjectDetail, kalender: Calendar, vorlage: Template, sicherung: Backup, konto: Account }[view];
+  const V = { heute: Today, aufgaben: Tasks, ann: Announcements, agenda: Agenda, themen: Articles, infos: Infos, archiv: Archive, personen: People, projekte: Projects, projekt: ProjectDetail, projekttermine: ProjectEvents, kalender: Calendar, vorlage: Template, sicherung: Backup, konto: Account }[view];
   // Auf der Seite eines Projekts steht der Projektname als Titel
   const [title, sub] = view === 'projekt' ? [HEADS.projekt[0], HEADS.projekt[1]] : HEADS[view];
-  const navOn = (k) => view === k || (k === 'projekte' && view === 'projekt');
+  const navOn = (k) => view === k || (k === 'projekte' && (view === 'projekt' || view === 'projekttermine'));
   const newOfView = () => setNewType(newOfViewState());
   const canSearch = SEARCH_VIEWS.includes(view);
 

@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { useApp, Chip, Empty } from '../ctx.jsx';
 import { Icon, IconButton } from '../icons.jsx';
 import { SnoozeButton, PRESETS, Popover } from '../dates.jsx';
+import { fmtShort } from '../util.js';
 
 const ICONS = ['briefcase', 'list', 'book', 'key', 'shield', 'wallet', 'folder', 'mail', 'people', 'tag', 'lock', 'calendar', 'megaphone', 'file', 'image', 'link'];
 import { PALETTE, WARN, GREY, TEAL, remaining, fmt } from '../util.js';
@@ -57,11 +58,13 @@ function ProjectCard({ p, index, stats, extra, onChange, onArchive, onDelete, on
         <div className="muted small">{total === 0 ? 'Noch keine Aufgaben' : `${stats.open} offen · ${stats.done} erledigt`}{extra.notes > 0 && ` · ${extra.notes} ${extra.notes === 1 ? 'Notiz' : 'Notizen'}`}{extra.events > 0 && ` · ${extra.events} ${extra.events === 1 ? 'Termin' : 'Termine'}`}</div>
       </div>
 
+      <div className="pcard-dates">
+        <SnoozeButton text={p.start_date ? `Beginn ${fmtShort(p.start_date)}` : 'Beginn setzen'} align="left" value={p.start_date} presets={PRESETS.start} label="Beginn" icon="flag" removeLabel="Beginn entfernen" onPick={(d) => onChange({ start_date: d })} />
+        <SnoozeButton text={p.end_date ? `Ende ${fmtShort(p.end_date)}` : 'Ende setzen'} align="left" value={p.end_date} presets={PRESETS.end} label="Ende" icon="calendar" removeLabel="Ende entfernen" onPick={(d) => onChange({ end_date: d })} />
+      </div>
       <button type="button" className="ib go txt pcard-open" onClick={onOpen}>Projekt öffnen<Icon n="arrowRight" size={18} /></button>
       <div className="pcard-acts">
         <IconButton icon="tasks" label={`Aufgaben anzeigen (${stats.open})`} onClick={onTasks} />
-        <SnoozeButton value={p.start_date} presets={PRESETS.start} label="Beginn" icon="flag" removeLabel="Beginn entfernen" onPick={(d) => onChange({ start_date: d })} />
-        <SnoozeButton value={p.end_date} presets={PRESETS.end} label="Ende" icon="calendar" removeLabel="Ende entfernen" onPick={(d) => onChange({ end_date: d })} />
         <IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={onArchive} />
         <IconButton icon="trash" label="Projekt löschen" tone="danger" pressed={ask} onClick={() => setAsk(!ask)} />
       </div>
@@ -124,8 +127,8 @@ export default function Projects() {
         <Icon n="briefcase" size={22} style={{ color: '#0B5258' }} />
         <input aria-label="Neues Projekt" placeholder="Neues Projekt, zum Beispiel Dienstkomitee, dann Enter" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
         {(start || end) && <Chip c={TEAL}><Icon n="calendar" size={14} />{periodText({ start_date: start, end_date: end })}</Chip>}
-        <SnoozeButton value={start} presets={PRESETS.start} label="Beginn (optional)" icon="flag" removeLabel="Beginn entfernen" onPick={(d) => { setStart(d); if (d && end && end < d) setEnd(null); }} />
-        <SnoozeButton value={end} presets={PRESETS.end} label="Ende (optional)" icon="calendar" removeLabel="Ende entfernen" onPick={(d) => setEnd(start && d && d < start ? start : d)} />
+        <SnoozeButton text="Beginn" value={start} presets={PRESETS.start} label="Beginn (optional)" icon="flag" removeLabel="Beginn entfernen" onPick={(d) => { setStart(d); if (d && end && end < d) setEnd(null); }} />
+        <SnoozeButton text="Ende" value={end} presets={PRESETS.end} label="Ende (optional)" icon="calendar" removeLabel="Ende entfernen" onPick={(d) => setEnd(start && d && d < start ? start : d)} />
         <button className="ib go txt" type="submit" style={{ minHeight: 48, padding: '0 20px' }} disabled={!name.trim()}><Icon n="check" size={20} />Anlegen</button>
       </form>
       <p className="muted small" style={{ marginTop: -10, lineHeight: 1.5 }}>Beginn und Ende sind freiwillig und stehen im Kalender. Ohne Ende läuft ein Projekt dauerhaft, mit Ende siehst du die Restzeit in Monaten und Tagen. Beides kannst du jederzeit ändern.</p>

@@ -568,3 +568,9 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 /* Projekt anlegen am Handy: Name in voller Breite, darunter Beginn, Ende und Anlegen */
 @media (max-width:560px){.addbar.addbar-wrap{flex-wrap:wrap;padding:10px 12px}.addbar.addbar-wrap input{flex:1 1 calc(100% - 40px);min-width:0}.addbar.addbar-wrap>.ib.go{margin-left:auto}}
 .pd-cal{display:flex;flex-direction:column;gap:10px;min-width:0}
+.mc-filter{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid #6B4FA0;background:#EFEAF8;color:#4B3380;border-radius:14px;font-size:15px}
+.mc-filter .link{margin-left:4px}
+.pe-list{max-width:760px}
+.pcard-dates{display:flex;gap:8px;flex-wrap:wrap}.pcard-dates .popwrap{flex:1 1 140px}.pcard-dates .ib{width:100%;justify-content:flex-start}
+.today-undated-h{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5A616B;display:inline-flex;align-items:center;gap:8px;margin:0}
+.today-undated{margin-top:6px}
