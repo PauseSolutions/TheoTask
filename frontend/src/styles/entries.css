@@ -1,0 +1,93 @@
+/* Einträge (Aufgabe, Ansage, Agenda), untere Leiste am Handy, Schritte, vertrauliche Aufgaben */
+/* ===== Einheitlicher Eintrag (Aufgabe, Bekanntmachung, Agenda-Punkt) ===== */
+.entry-wrap{position:relative;border-radius:18px;transition:height .22s ease,opacity .22s ease,margin .22s ease}
+.entry-wrap.leaving{opacity:0;overflow:hidden}
+.entry-wrap.flat{border-radius:0}
+.entry-swipe{position:absolute;inset:0;display:flex;align-items:center;gap:8px;padding-left:20px;background:#0E6B73;color:#fff;font-weight:700;font-size:15px;border-radius:18px}
+.entry{position:relative;display:flex;align-items:flex-start;gap:14px;padding:14px 14px 14px 18px;background:#fff;border:1px solid #E3E1DA;border-radius:18px;cursor:pointer;touch-action:pan-y;transition:box-shadow .18s,transform .18s,border-color .18s,background .18s;outline:none}
+.entry::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--k,#0E6B73)}
+.entry:hover{box-shadow:0 8px 24px rgba(28,31,35,.09);border-color:#D6D3C8}
+.entry:focus-visible{box-shadow:0 0 0 3px #9CCDD1;border-color:#0E6B73}
+.entry:active{background:#FBFAF7}
+.entry.dragging{transition:none}
+.entry.hot{border-color:#EBC08E;background:linear-gradient(90deg,#FFF8EE 0,#fff 120px)}
+.entry.done{background:#FAF9F6}.entry.done .entry-title{color:#5A616B;text-decoration:line-through;text-decoration-color:#B8BCC2}.entry.done::before{background:#B8BCC2}.entry.done .entry-tile{opacity:.55}
+.entry.flat{border:0;border-radius:0;border-top:1px solid #EEECE6;box-shadow:none}
+.entry.flat:hover{box-shadow:none;background:#FBFAF7}
+.entry-wrap.flat:first-child .entry.flat{border-top:0}
+.entry-tile{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:12px}
+.entry-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.entry-title{font-size:16px;font-weight:650;line-height:1.35;text-align:left;color:#1C1F23}
+.entry-note{font-size:14px;line-height:1.45;color:#5A616B;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.entry-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.entry-acts{flex:none;display:flex;align-items:center;gap:6px}
+.entry-acts .ib.ok{border-color:#0E6B73;color:#0E6B73}
+.entry-acts .ib.ok:hover{background:#0E6B73;color:#fff}
+@media (max-width:560px){
+  .entry{padding:12px 10px 12px 16px;gap:10px}
+  .entry-tile{width:34px!important;height:34px!important;border-radius:10px}
+  .entry-title{font-size:15.5px}
+}
+@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.main>*{animation:viewin .22s ease backwards}
+@media (prefers-reduced-motion:reduce){.main>*{animation:none}.entry,.entry-wrap{transition:none}}
+
+/* ===== Untere Leiste auf dem Handy (wie in einer App): Heute, Aufgaben, Neu, Ansagen, Mehr ===== */
+.tabbar{display:none}
+@media (max-width:900px){
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:18;align-items:flex-end;justify-content:space-around;background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid #E3E1DA;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar button{position:relative;flex:1;min-width:0;min-height:52px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#5A616B;font-size:11px;font-weight:700;cursor:pointer;border-radius:12px}
+  .tabbar button.on{color:#0E6B73}
+  .tabbar button b{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#0E6B73;color:#fff;font-size:11px;line-height:18px;text-align:center}
+  .tabbar .tab-plus{flex:none;width:58px;height:58px;min-height:58px;margin:-22px 6px 0;border-radius:50%;background:#0E6B73;color:#fff;box-shadow:0 8px 20px rgba(14,107,115,.45);border:4px solid #F4F3EF}
+  .tabbar .tab-plus:active{transform:scale(.94)}
+  .main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+
+.gcard.kind-article::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:#455A12}
+.gcard:hover{transform:translateY(-1px)}
+
+/* ===== Schritte (Teilaufgaben) ===== */
+.steps{display:flex;flex-direction:column;gap:12px}
+.steps-head{display:flex;align-items:center;gap:12px}
+.steps-bar{flex:1;height:6px;border-radius:3px;background:#E3E1DA;overflow:hidden}.steps-bar span{display:block;height:100%;background:#0E6B73;border-radius:3px;transition:width .3s}
+.steps-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.step{display:flex;gap:12px;align-items:flex-start;padding:10px 10px 10px 12px;border:1px solid #E3E1DA;border-radius:14px;background:#fff}
+.step.cur{border-color:#0E6B73;box-shadow:0 0 0 3px rgba(14,107,115,.12);background:#fff}
+.step.wait{background:#FAF9F6;border-style:dashed}.step.wait .step-title{color:#9AA0A8}.step.wait .chip,.step.wait .step-who{opacity:.55}
+.step.done .step-title{text-decoration:line-through;color:#5A616B}
+.step-dot{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid #CFCCC1;background:#fff;color:#3D434B;font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.step.cur .step-dot{border-color:#0E6B73;color:#0E6B73}
+.step.cur .step-dot:hover{background:#0E6B73;color:#fff}
+.step.done .step-dot{background:#0E6B73;border-color:#0E6B73;color:#fff}
+.step.wait .step-dot{cursor:not-allowed;color:#8A9099}
+.step-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.step-title{font-size:16px;font-weight:650;width:100%;min-height:36px;padding:6px 6px;border-radius:8px;outline:none;overflow-wrap:anywhere;line-height:1.35;cursor:text}
+.step-title:focus{background:#fff;box-shadow:0 0 0 2px #9CCDD1}
+.step-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.step-badge{background:#0E6B73;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;letter-spacing:.02em}
+.step-who{display:inline-flex;align-items:center;gap:5px;border:1px dashed #B8BCC2;background:none;border-radius:999px;padding:0 10px;min-height:32px;font-size:13px;font-weight:600;color:#3D434B;cursor:pointer}
+.step-who:hover,.step-who.on{border-color:#0E6B73;color:#0E6B73}
+.step-acts{flex:none;display:flex;align-items:center}
+.step-add{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px dashed #CFCCC1;border-radius:14px;background:#FAF9F6}
+.steps-all{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600;color:#0B5258;background:#E1F0F1;border-radius:12px;padding:10px 12px}
+.entry-step{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:999px;background:#0E6B73;color:#fff;padding:3px 11px 3px 9px;font-size:13px;font-weight:700}
+.entry-step i{font-style:normal;font-weight:600;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.entry-trail{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:14px;line-height:1.5}
+.entry-trail-i{display:inline-flex;align-items:center}
+.entry-trail .sep{margin:0 7px;color:#C5C9CE;font-weight:700}
+.entry-trail .st{display:inline-flex;align-items:center;gap:4px;color:#9AA0A8}
+.entry-trail .st.done{text-decoration:line-through;text-decoration-color:#C5C9CE}
+.entry-trail .st.cur{color:#1C1F23;font-weight:700}
+
+@media (hover:none){.rt-view{padding-top:42px}}
+
+.entry-push{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:2px}
+.entry-push .tab{min-height:36px;padding:0 12px;font-size:14px}
+
+/* Vertrauliche Aufgabe: Titel klein und grau, nur Frist und Person bleiben kräftig */
+.entry.secret .entry-title{font-size:14px;font-weight:500;color:#8A9098;display:inline-flex;align-items:center;gap:5px}
+.entry.secret .entry-tile{opacity:.45}
+.entry.secret .entry-body{gap:4px}

@@ -28,3 +28,10 @@ Diese Regeln gelten für jede Sitzung und jeden, der an diesem Repository arbeit
 - Screenshots nur mit erfundenen Namen und der Versammlung „Musterstadt-Nord“.
 - Lizenz: alle Rechte vorbehalten, niemand darf den Code nutzen. Das Repository ist nur kurz für Installation und Update öffentlich.
 - Login ist Pflicht, die App startet leer, ohne Demodaten und ohne Standard-Zugang.
+
+## Aufbau und Regeln für neuen Code
+
+- Aufbau und Ordner stehen im README (Abschnitt „Aufbau“).
+- Neue Schnittstellen kommen in eine passende Datei unter `backend/src/routes/` (nicht in `index.js`). Jede Schnittstelle muss die Anmeldung verlangen, das prüft ein Test automatisch.
+- Neue Seiten: eine Datei pro Seite unter `frontend/src/views/`; wird sie länger als etwa 150 Zeilen, Teile in einen Unterordner auslagern.
+- Neue Gestaltung in die passende Datei unter `frontend/src/styles/` (Reihenfolge der Importe in `main.jsx` nicht ändern, sonst ändert sich, was gewinnt).

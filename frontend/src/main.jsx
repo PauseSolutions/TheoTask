@@ -7,7 +7,14 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
-import './styles.css';
+import './styles/base.css';
+import './styles/controls.css';
+import './styles/today.css';
+import './styles/layout.css';
+import './styles/entries.css';
+import './styles/forms.css';
+import './styles/calendar.css';
+import './styles/projects.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(

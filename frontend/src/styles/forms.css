@@ -1,0 +1,134 @@
+/* Handy-Feinheiten, Personenauswahl, Aufgaben-Filter, Bild-Anhänge, Heute am Handy, Verschieben-Tasten */
+/* Handy: Aufklappfenster als Blatt am unteren Rand, nie aus dem Bild; Verschieben-Tasten ordentlich in einem Raster nebeneinander */
+@media (max-width:900px){
+  .pop:not(.usermenu .pop){position:fixed;left:8px;right:8px;top:auto !important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 90px - env(safe-area-inset-top));overflow-y:auto;transform:none !important;z-index:70;box-shadow:0 -8px 40px rgba(0,0,0,.28)}
+  .entry-foot{padding-left:0}
+  .entry-push{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+  .entry-push > span:first-child{grid-column:1/-1}
+  .entry-push .tab{width:100%;min-height:44px;padding:0 4px;justify-content:center;white-space:normal;line-height:1.15;text-align:center;font-size:14px}
+  .entry-push .popwrap{display:flex}
+  .entry-push .popwrap > .ib{width:100%;min-height:44px}
+}
+
+.entry{flex-wrap:wrap}.entry-body{flex:1 1 0}
+.entry-foot{flex:0 0 100%;min-width:0;padding-left:54px}
+@media (max-width:900px){.entry-foot{padding-left:0}}
+
+/* Handy: Auswahl-Knöpfe (Personen, Projekte, Zeiträume, Filter) immer in EINER Zeile, seitlich wischen */
+@media (max-width:900px){
+  .row:has(> .tab):not(.pop .row),.qchips{flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;padding-bottom:2px}
+  .row:has(> .tab):not(.pop .row)::-webkit-scrollbar,.qchips::-webkit-scrollbar{display:none}
+  .row:has(> .tab):not(.pop .row) > .tab,.qchips > .qchip{flex:none;white-space:nowrap}
+  .dialog:not(.sm) .row:has(> .tab):not(.pop .row),.dialog:not(.sm) .qchips{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+  .entry-push .tab{white-space:normal}
+}
+
+.searchbox.big{min-height:56px;padding:0 16px;flex:none;width:100%;border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.searchbox.big input{font-size:17px;min-height:52px;-webkit-appearance:none;appearance:none}
+.searchbox.big input::-webkit-search-cancel-button{display:none}
+.searchclear{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;border-radius:50%;background:#ECEBE6;color:#3D434B;cursor:pointer;flex:none}
+
+/* Personenauswahl als Aufklappliste: Feld mit gewählten Chips, Liste nach Ä, DAG, VK geordnet */
+.pop.wide{width:min(380px,92vw)}
+.pp-field{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 12px;background:#fff;border:1px solid #CFCCC1;border-radius:14px;cursor:pointer;text-align:left;font:inherit}
+.pp-field.on,.pp-field:focus-visible{border-color:#0E6B73;box-shadow:0 0 0 3px #CDE6E8;outline:0}
+.pp-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+.pp-ph{display:inline-flex;align-items:center;gap:8px;color:#5A616B;font-size:16px}
+.pl{display:flex;flex-direction:column;gap:6px;max-height:min(52vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.pl-head{display:flex;align-items:center;gap:8px;padding:8px 8px 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5A616B}
+.pl-badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:20px;padding:0 6px;border-radius:999px;font-size:11px;letter-spacing:0}
+.pl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:4px 10px;border:0;border-radius:12px;background:transparent;cursor:pointer;text-align:left;font:inherit;color:#1C1F23}
+.pl-row:hover{background:#F5F4F0}.pl-row.on{background:#E6F2F3}
+.pl-av{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#ECEBE6;font-weight:700;font-size:14px;color:#3D434B;flex:none}
+.pl-row.on .pl-av{background:#0E6B73;color:#fff}
+.pl-name{flex:1;min-width:0;font-size:16px;font-weight:600}
+.pl-check{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:2px solid #CFCCC1;flex:none;color:#fff}
+.pl-row.on .pl-check{background:#0E6B73;border-color:#0E6B73}
+.popwrap.block{display:flex;width:100%}
+.popwrap.block .pop.left{left:0}
+
+/* Aufgaben-Filter: Personen als Schalter-Knöpfe, Projekte als Symbole, Ohne-Termin-Schalter in der Suchzeile */
+.tfilter{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tf-people{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto;min-width:0}
+.pchip{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px 0 6px;border-radius:999px;border:1px solid #D9D6CC;background:#fff;color:#3D434B;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pchip:hover{border-color:#9AA0A8}
+.pav{width:26px;height:26px;border-radius:50%;background:#ECEBE6;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#3D434B}
+.pchip small{font-size:12px;font-weight:700;color:#8A9098}
+.pchip.on{background:#0E6B73;border-color:#0E6B73;color:#fff}.pchip.on .pav{background:#fff;color:#0E6B73}.pchip.on small{color:#CDE6E8}
+.pdot{width:8px;height:8px;border-radius:50%;background:#E08A2E;box-shadow:0 0 0 2px #fff}.pchip.on .pdot{box-shadow:0 0 0 2px #0E6B73}
+.tf-proj{display:flex;align-items:center;gap:8px;padding-left:10px;margin-left:4px;border-left:1px solid #D9D6CC}
+.pjb{position:relative;width:38px;height:38px;border-radius:11px;border:1px solid #D9D6CC;background:#fff;color:#3D434B;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pjb em{position:absolute;right:-6px;top:-7px;font-style:normal;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:999px;background:#ECEBE6;color:#3D434B;display:flex;align-items:center;justify-content:center;border:1px solid #fff}
+.pjb.on{box-shadow:0 0 0 1px currentColor}.pjname{font-size:13px;font-weight:700;color:#3D434B;white-space:nowrap}
+.otsw{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#3D434B;cursor:pointer;white-space:nowrap;padding:6px 4px}
+.otsw b{background:#FBE7D4;color:#8A4200;border-radius:999px;padding:0 8px;font-size:12px;min-width:20px;text-align:center;line-height:20px}
+.otsw i{width:38px;height:22px;border-radius:999px;background:#CFCCC1;position:relative;display:inline-block;flex:none}
+.otsw i::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s}
+.otsw.on i{background:#E08A2E}.otsw.on i::after{left:18px}
+@media (max-width:900px){
+  .tfilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.tfilter::-webkit-scrollbar{display:none}
+  .tf-people{flex-wrap:nowrap;flex:none}.tf-proj{flex:none}
+  .otsw span{display:none}
+}
+
+/* Bild-Anhänge: Galerie in der Karte (seitlich wischen), kleine Vorschauen in den Listen */
+.gallery{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+.gal-item{position:relative;flex:none;scroll-snap-align:start}
+.gal-item.on .thumb{box-shadow:0 0 0 3px #0E6B73}
+.gal-x{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:1px solid #CFCCC1;background:#fff;color:#3D434B;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.entry-thumbs{display:flex;align-items:center;gap:6px;margin-top:2px}
+@media (max-width:900px){.gal-x{width:32px;height:32px}}
+
+/* Schmalere Personen-Knöpfe: nur der Name, die Zahl als kleine Blase darüber; immer eine Zeile, seitlich wischen */
+.tfilter{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-top:9px;margin-top:-9px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tfilter::-webkit-scrollbar{display:none}
+.tf-people{flex-wrap:nowrap;flex:none}.tf-proj{flex:none}
+.pchip{position:relative;height:36px;padding:0 14px}
+.pchip .pav,.pchip .pdot{display:none}
+.pchip small{position:absolute;right:-4px;top:-8px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ECEBE6;color:#3D434B;border:1.5px solid #F4F3EF;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
+.pchip.on small{background:#fff;color:#0B5258;border-color:#0E6B73}
+.pchip small.due{background:#E08A2E;color:#fff;border-color:#F4F3EF}.pchip.on small.due{border-color:#0E6B73}
+
+/* Handy: der Stand-Knopf („Offen“) war mit 28 px zu klein zum Treffen */
+@media (max-width:900px){.sbtn{min-height:36px;padding:0 14px}}
+
+/* Heute am Handy: die vier Kacheln immer als 2 x 2, Wörter nicht mitten im Wort trennen */
+@media (min-width:901px){.tile-l{hyphens:auto;overflow-wrap:anywhere}}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Heute am Handy: ruhiger und kompakter =====
+   Kleiner Kopf, vier schmale Kacheln in einer Reihe (Zahl über kurzem Namen), die Woche als Streifen mit sieben Tagen */
+.l-short{display:none}
+@media (max-width:900px){
+  .hero{padding:18px 20px;border-radius:20px}
+  .hero svg{width:150px !important;height:150px !important;right:-24px !important;top:-30px !important}
+  .hero h2{font-size:24px !important;margin-top:2px !important}
+  .hero p{margin-top:6px !important;font-size:15px !important}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .tile{align-items:center;text-align:center;padding:10px 4px 9px;border-radius:16px;gap:0}
+  .tile-ic,.tile-s{display:none}
+  .tile-n{font-size:26px}
+  .tile-l{font-size:12px;margin-top:3px;line-height:1.15}
+  .l-full{display:none}.l-short{display:inline}
+  .wkweek{display:grid !important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px !important}
+  .wkweek .wkrow{flex-direction:column;gap:4px;padding:6px 2px;min-height:0;align-items:center;position:relative}
+  .wkweek .wkrow .wkdate{width:100%;height:auto;min-height:40px;background:transparent}
+  .wkweek .wkrow > span:nth-child(2){display:none}
+  .wkweek .wkrow > .chip{position:absolute;right:2px;top:-9px;min-height:18px !important;min-width:18px;padding:0 5px !important;font-size:11px;border:2px solid #fff;justify-content:center}
+  aside[aria-label="Diese Woche"] .muted.small{display:none}
+}
+@media (max-width:900px){
+  /* Titel und Untertitel stehen schon in der Kopfleiste, auf dem Handy nicht doppelt */
+  .main > header{display:none}
+}
+
+/* Verschieben-Tasten und "Termin setzen" am Handy: immer eine Zeile, mit dem Finger seitlich wischen */
+@media (max-width:900px){
+  .entry-push,.entry-foot > .row{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;gap:8px;width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:2px}
+  .entry-push::-webkit-scrollbar,.entry-foot > .row::-webkit-scrollbar{display:none}
+  .entry-push > *,.entry-foot > .row > *{flex:none}
+  .entry-push > span:first-child{grid-column:auto}
+  .entry-push .tab,.entry-foot .tab{width:auto;white-space:nowrap;padding:0 16px;min-height:44px}
+  .entry-push .popwrap{display:inline-flex}
+  .entry-push .popwrap > .ib{width:auto;min-width:48px}
+}

@@ -71,14 +71,37 @@ Empfohlen zusätzlich: den Container nie direkt ins Internet stellen und die Sic
 ## Aufbau
 
 ```
-backend/   Express-API, Anmeldung, Excel-Export, CLI für Zugänge (src/schema.sql = Datenbank)
-frontend/  React-Oberfläche (Vite)
+backend/
+  src/index.js        Einstiegspunkt: baut den Server aus den Teilen zusammen (56 Zeilen)
+  src/config.js       Einstellungen aus der Umgebung (PORT, HOST, UPLOAD_DIR, BACKUP_DIR ...)
+  src/middleware.js   Schutz: erlaubte Adressen, Sicherheits-Header, CSRF-Prüfung, Prüfung der Ids
+  src/auth.js         Passwörter, Sitzungen, Sperre bei Fehlversuchen
+  src/routes/         die Schnittstellen, je Thema eine Datei:
+                      auth, bootstrap, people, projects, rubrics, cards (mit Kommentaren), attachments,
+                      settings, subtasks, export (Excel), backup
+  src/cardsLib.js     gemeinsame Abfragen für Karten (CARD_SELECT, Verknüpfungen, Verlauf)
+  src/validate.js     Prüfung aller Eingaben (Kartenarten, Felder, Datum, Termine)
+  src/backup.js       Sicherung als ZIP: Erzeugen, Einspielen, automatische Tagessicherung
+  src/xlsx.js, zip.js Excel-Datei und ZIP ohne große Pakete (nur yazl)
+  src/schema.sql      Datenbank (wird beim Start angepasst, ohne Daten zu verlieren)
+  test/               Tests mit echtem Server und Wegwerf-Datenbank
+  layout/             Browser-Tests (Playwright): alle Seiten in sechs Breiten, Bedienabläufe
+frontend/
+  src/App.jsx         Grundgerüst: Anmeldung, Daten laden, Fenster, Tastenkürzel
+  src/nav.js          Seiten, Überschriften, Menüzahlen, was „Neu erfassen“ anlegt
+  src/shell/          Seitenmenü, obere und untere Leiste, Seitenkopf, Meldungen
+  src/views/          die Seiten (Heute, Aufgaben, Projekte, Kalender, Infos ...); große Seiten haben
+                      einen Unterordner mit ihren Teilen (today/, infos/, projects/)
+  src/card/           Teile des Karten-Fensters (Anhänge, Kommentare, Verlauf)
+  src/styles/         Gestaltung, nach Bereichen getrennt (base, controls, layout, entries, ...)
+  test/               Tests der reinen Logik (Datum, Kalender)
 deploy/    systemd, Installer für den LXC-Container, Proxmox-Skripte, Anleitung (PROXMOX.md)
-scripts/   Lokale Entwicklungs-Datenbank
+scripts/   check.sh (alle Prüfungen), deploy-mac.sh, lokale Entwicklungs-Datenbank
 ```
 
-Alle Kartenarten (Aufgabe, Bekanntmachung, Agendapunkt, Artikel, Info) liegen in einer Tabelle `cards`,
-verknüpft mit Personen (`card_people`), Anhängen, Kommentaren und automatischem Verlauf.
+Alle Kartenarten (Aufgabe, Bekanntmachung, Agendapunkt, Artikel, Info, Termin) liegen in einer Tabelle `cards`,
+verknüpft mit Personen (`card_people`), Anhängen, Kommentaren und automatischem Verlauf. Projekte haben optional
+Beginn und Ende und können Aufgaben, Notizen (Infos), Artikel und Termine bündeln.
 
 ## Lizenz
 
@@ -86,4 +109,4 @@ Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Der Code ist nur einsehbar, n
 
 ## Tests
 
-Vor jedem Deploy muss `scripts/check.sh` grün sein (Syntax, Backend- und Frontend-Tests, Build). Die Backend-Tests starten einen echten Server mit einer Wegwerf-Datenbank und prüfen unter anderem Anmeldung, Sperre, CSRF-Schutz, Aufgaben, Schritte, Anhänge und die Sicherung. Voraussetzung ist ein erreichbarer PostgreSQL-Server, in dem der Datenbank-Benutzer Datenbanken anlegen darf. Auf dem Mac deployt man mit `scripts/deploy-mac.sh <Commit-Hash>`. Die Regeln stehen in `CLAUDE.md`.
+Vor jedem Deploy muss `scripts/check.sh` grün sein (Code-Prüfung mit ESLint, Backend- und Frontend-Tests, Build, Browser-Test). Die Backend-Tests starten einen echten Server mit einer Wegwerf-Datenbank und prüfen unter anderem Anmeldung, Sperre, CSRF-Schutz, Aufgaben, Schritte, Anhänge und die Sicherung. Voraussetzung ist ein erreichbarer PostgreSQL-Server, in dem der Datenbank-Benutzer Datenbanken anlegen darf. Auf dem Mac deployt man mit `scripts/deploy-mac.sh <Commit-Hash>`. Die Regeln stehen in `CLAUDE.md`.

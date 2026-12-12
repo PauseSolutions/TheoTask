@@ -1,0 +1,53 @@
+/* Kalender */
+/* ===== Kalender ===== */
+.mc-wrap{display:flex;flex-direction:column;gap:16px;min-width:0}
+.mc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mc-title{font-size:26px;font-weight:800;letter-spacing:-0.03em;margin:0 6px 0 4px;text-transform:capitalize;min-width:0}
+.mc-types{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.mc-type{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid #D9D6CC;border-radius:999px;background:#fff;color:#3D434B;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.mc-type:not(.on){color:#8A9098;background:#F4F3EF}.mc-type:not(.on) .mc-dot{opacity:.35}
+.mc-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.mc-body{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.mc{background:#fff;border:1px solid #E3E1DA;border-radius:20px;overflow:hidden;min-width:0}
+.mc-wds{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#FAF9F6;border-bottom:1px solid #E3E1DA}
+.mc-wds div{padding:10px 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5A616B;text-align:left}
+.mc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mc-cell{min-height:118px;padding:6px 6px 8px;border-right:1px solid #EEECE6;border-bottom:1px solid #EEECE6;display:flex;flex-direction:column;gap:4px;cursor:pointer;min-width:0;background:#fff}
+.mc-cell:nth-child(7n){border-right:0}
+.mc-cell.we{background:#FCFBF8}.mc-cell.other{background:#F7F6F2}.mc-cell.other .mc-num{color:#9AA0A8}
+.mc-cell:hover{background:#F1F8F8}
+.mc-cell.sel{box-shadow:inset 0 0 0 2px #0E6B73;background:#F1F8F8}
+.mc-top{display:flex;align-items:center;justify-content:space-between}
+.mc-num{width:30px;height:30px;border-radius:50%;border:0;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#1C1F23;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.mc-cell.today .mc-num{background:#0E6B73;color:#fff}
+.mc-pills{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mc-pill{display:block;width:100%;text-align:left;border:0;border-left:3px solid;border-radius:6px;padding:3px 6px;font:inherit;font-size:12.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mc-pill.k-project{background:#EFEAF8;color:#4B3380;border-color:#6B4FA0}
+.mc-pill.k-event{background:#FBE6EE;color:#7C2142;border-color:#A3365C}
+.mc-pill.k-ann{background:#E8EFFC;color:#173C7A;border-color:#1F4E9E}
+.mc-pill.k-task{background:#E1F0F1;color:#0B5258;border-color:#0E6B73}
+.mc-pill:hover{filter:brightness(.96)}
+.mc-more{border:0;background:transparent;font:inherit;font-size:12px;font-weight:700;color:#0B5258;text-align:left;padding:1px 6px;cursor:pointer}
+.mc-dots{display:none}
+.mc-day{position:sticky;top:16px;padding:18px 16px;gap:12px;display:flex;flex-direction:column;min-width:0}
+.mc-day-title{font-size:18px;font-weight:700;line-height:1.25;margin:0;text-transform:none}
+.mc-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border:1px solid transparent;border-radius:14px;background:transparent;text-align:left;font:inherit;cursor:pointer}
+.mc-row:hover{background:#F4F3EF}
+.mc-ic{flex:none;width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center}
+.mc-rt{display:flex;flex-direction:column;min-width:0;gap:1px}.mc-rt b{font-size:15px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+@media (max-width:1100px){.mc-body{grid-template-columns:minmax(0,1fr)}.mc-day{position:static}}
+@media (max-width:900px){
+  .mc-wrap{gap:12px}
+  .mc-title{font-size:21px;flex:1}
+  .mc-types{margin-left:0;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.mc-types::-webkit-scrollbar{display:none}
+  .mc-type{flex:none}
+  .mc-new{display:none}
+  .mc{border-radius:16px}
+  .mc-wds div{padding:8px 0;text-align:center;font-size:11px}
+  .mc-cell{min-height:58px;padding:4px 2px 6px;align-items:center;gap:2px}
+  .mc-pills{display:none}
+  .mc-top{justify-content:center}
+  .mc-num{width:32px;height:32px}
+  .mc-dots{display:flex;align-items:center;gap:3px;min-height:10px}
+  .mc-dots .mc-dot{width:7px;height:7px}.mc-dots b{font-size:10px;color:#5A616B;line-height:1}
+}
