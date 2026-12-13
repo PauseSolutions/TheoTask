@@ -19,7 +19,8 @@ export DEBIAN_FRONTEND=noninteractive
 echo "==> Pakete"
 apt-get update -qq
 apt-get install -y -qq ca-certificates curl gnupg openssl rsync postgresql unattended-upgrades >/dev/null
-if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
+# Der Server läuft als TypeScript direkt in Node: dafür braucht es mindestens 22.18
+if ! command -v node >/dev/null || ! node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)'; then
   echo "==> Node.js 22 (offizielles NodeSource-Repository)"
   install -d -m 0755 /etc/apt/keyrings
   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
