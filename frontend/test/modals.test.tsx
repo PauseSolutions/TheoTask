@@ -115,11 +115,52 @@ describe('Neu erfassen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ungültiges Feld: title');
     expect(close).not.toHaveBeenCalled();
   });
-  test('Esc schließt', async () => {
+  test('Esc schließt, wenn nichts eingegeben ist', async () => {
     const close = vi.fn();
     renderApp(<NewModal initial="task" onClose={close} />);
     await user().type(screen.getByLabelText('Titel'), '{Escape}');
     expect(close).toHaveBeenCalled();
+  });
+  test('Schließen mit Eingabe fragt nach: nichts geht still verloren', async () => {
+    const close = vi.fn();
+    renderApp(<NewModal initial="task" onClose={close} />);
+    await user().type(screen.getByLabelText('Titel'), 'Saal putzen');
+    await user().click(screen.getByRole('button', { name: 'Dialog schließen' }));
+    expect(close).not.toHaveBeenCalled();
+    const ask = screen.getByRole('alertdialog', { name: 'Noch nicht gespeichert' });
+    expect(ask).toHaveTextContent('„Saal putzen“ ist noch nicht angelegt');
+    // Weiter bearbeiten: Frage weg, Eingabe bleibt
+    await user().click(within(ask).getByRole('button', { name: 'Weiter bearbeiten' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByLabelText('Titel')).toHaveValue('Saal putzen');
+    // Esc in der Frage = weiter bearbeiten
+    await user().click(screen.getByRole('button', { name: 'Schließen (Esc)' }));
+    await user().keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(close).not.toHaveBeenCalled();
+    // Verwerfen schließt
+    await user().click(screen.getByRole('button', { name: 'Schließen (Esc)' }));
+    await user().click(screen.getByRole('button', { name: 'Verwerfen' }));
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+  test('Schließen mit Eingabe: „Speichern“ legt die Karte an', async () => {
+    m.post.mockResolvedValue({ id: 77 });
+    const close = vi.fn();
+    renderApp(<NewModal initial="task" onClose={close} />);
+    await user().type(screen.getByLabelText('Titel'), 'Saal putzen');
+    await user().click(screen.getByRole('button', { name: 'Schließen (Esc)' }));
+    await user().click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Speichern' }));
+    await waitFor(() => expect(m.post).toHaveBeenCalledWith('/api/cards', expect.objectContaining({ kind: 'task', title: 'Saal putzen' })));
+    await waitFor(() => expect(close).toHaveBeenCalled());
+  });
+  test('Nur Beschreibung ohne Titel: Rückfrage ohne Speichern-Knopf', async () => {
+    const close = vi.fn();
+    renderApp(<NewModal initial="task" onClose={close} />);
+    await user().upload(document.querySelector('input[type=file]') as HTMLInputElement, new File(['x'], 'plan.pdf', { type: 'application/pdf' }));
+    await user().click(screen.getByRole('button', { name: 'Schließen (Esc)' }));
+    const ask = screen.getByRole('alertdialog');
+    expect(within(ask).queryByRole('button', { name: 'Speichern' })).toBeNull();
+    expect(within(ask).getByRole('button', { name: 'Verwerfen' })).toBeInTheDocument();
   });
 });
 

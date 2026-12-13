@@ -10,6 +10,7 @@ import { Icon, IconButton } from './icons.tsx';
 import CardFields, { Label, type FieldValues } from './CardFields.tsx';
 import { FileTile, useFileDrop } from './files.tsx';
 import { parseQuick } from './quick.ts';
+import { notePlain } from './richtext.ts';
 import { fmt, rel, diff, fmtSize, TEAL, BLUE, GREY, nextMeetings, today, errMsg } from './util.ts';
 
 const TYPES: [CardKind, string, string][] = [['task', 'Aufgabe', 'tasks'], ['event', 'Termin', 'calendar'], ['ann', 'Bekanntmachung', 'megaphone'], ['agenda', 'Agenda', 'meeting'], ['article', 'Artikel', 'book'], ['info', 'Info', 'folder']];
@@ -32,6 +33,8 @@ export default function NewModal({ initial, preset = null, onClose }: { initial:
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
+  // Schließen mit Eingaben fragt nach, damit nichts still verloren geht (auf dem Handy liegt das Kreuz dicht am Titel)
+  const [asking, setAsking] = useState(false);
 
   const parsed = useMemo(() => parseQuick(text, people, projects), [text, people, projects]);
   const plain = type === 'article' || type === 'info' || type === 'event';
@@ -48,6 +51,9 @@ export default function NewModal({ initial, preset = null, onClose }: { initial:
   const link = v.url.trim();
   const title = type === 'article' ? (text.trim() || link) : plain ? text.trim() : parsed.title;
   const change = (part: Partial<FieldValues>) => { setV((o) => ({ ...o, ...part })); setTouched((o) => ({ ...o, ...Object.fromEntries(Object.keys(part).map((k) => [k, true])) })); };
+
+  const dirty = !!(text.trim() || notePlain(note).trim() || files.length || steps.length || v.url.trim());
+  const tryClose = () => { if (dirty && !busy) setAsking(true); else onClose(); };
 
   async function save() {
     if (!title) return;
@@ -79,15 +85,15 @@ export default function NewModal({ initial, preset = null, onClose }: { initial:
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
-    if (e.key === 'Escape') onClose();
+    if (e.key === 'Escape') tryClose();
   };
   const [dropProps, dropping] = useFileDrop((f) => setFiles((o) => [...o, ...f]));
   const addFiles = (e: ChangeEvent<HTMLInputElement>) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) setFiles((o) => [...o, ...f]); };
 
   return (
-    <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <CloseX onClick={onClose} />
-      <div className={`dialog ${dropping ? 'dropping' : ''}`} role="dialog" aria-label="Neu erfassen" {...dropProps} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+    <div className="overlay" style={{ zIndex: 30 }} onMouseDown={(e) => { if (e.target === e.currentTarget) tryClose(); }}>
+      <CloseX onClick={tryClose} />
+      <div className={`dialog ${dropping ? 'dropping' : ''}`} role="dialog" aria-label="Neu erfassen" {...dropProps} onKeyDown={(e) => e.key === 'Escape' && tryClose()}>
         <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14, gap: 8 }}>
           <div className="seg types" role="tablist" aria-label="Art der Karte" style={{ maxWidth: 'calc(100% - 52px)' }}>
             {TYPES.map(([k, l, ic]) => (
@@ -96,7 +102,7 @@ export default function NewModal({ initial, preset = null, onClose }: { initial:
               </button>
             ))}
           </div>
-          <IconButton icon="x" label="Schließen (Esc)" onClick={onClose} tone="flat" />
+          <IconButton icon="x" label="Schließen (Esc)" onClick={tryClose} tone="flat" />
         </div>
 
         <input ref={ref} className="inp" style={{ fontSize: 22, fontWeight: 700, minHeight: 56 }} aria-label="Titel" maxLength={500} value={text} onChange={(e) => { const s = e.target.value; if (type === 'article' && /^https?:\/\/\S+$/.test(s.trim()) && !v.url) { setV((o) => ({ ...o, url: s.trim() })); setText(''); } else setText(s); }} onKeyDown={onKey}
@@ -165,6 +171,19 @@ export default function NewModal({ initial, preset = null, onClose }: { initial:
           <button type="button" className="ib go txt" style={{ minHeight: 48, padding: '0 24px', fontSize: 15 }} disabled={busy || !title} onClick={save}><Icon n="check" size={20} />Speichern</button>
         </div>
       </div>
+      {asking && (
+        <div className="overlay" style={{ zIndex: 40 }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAsking(false); } }}>
+          <div className="dialog sm" role="alertdialog" aria-label="Noch nicht gespeichert" style={{ marginTop: '20vh' }}>
+            <h2 style={{ margin: '0 0 8px', fontSize: 22 }}>Noch nicht gespeichert</h2>
+            <p className="muted" style={{ margin: '0 0 20px', lineHeight: 1.5 }}>{title ? `„${title}“ ist noch nicht angelegt.` : 'Deine Eingaben sind noch nicht angelegt.'}</p>
+            <div className="col" style={{ gap: 10 }}>
+              {title && <button type="button" className="ib go txt" style={{ minHeight: 52, justifyContent: 'center' }} autoFocus disabled={busy} onClick={() => { setAsking(false); save(); }}><Icon n="check" size={20} />Speichern</button>}
+              <button type="button" className="ib txt" style={{ minHeight: 52, justifyContent: 'center' }} autoFocus={!title} onClick={() => setAsking(false)}>Weiter bearbeiten</button>
+              <button type="button" className="ib txt" style={{ minHeight: 52, justifyContent: 'center', color: '#B3261E' }} onClick={onClose}><Icon n="x" size={18} />Verwerfen</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

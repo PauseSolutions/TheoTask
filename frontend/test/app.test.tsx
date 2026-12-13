@@ -42,8 +42,9 @@ describe('Start', () => {
     serve();
     render(<App />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Heute' })).toBeInTheDocument();
-    expect(await screen.findByText(/Guten (Morgen|Tag|Abend), Felix/)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Meine Aufgabe' })).toBeInTheDocument();
+    // Die Seite baut nach dem Laden der Daten noch einmal auf: auf den Endstand warten, nicht auf ein Zwischenelement
+    await waitFor(() => expect(screen.getByText(/Guten (Morgen|Tag|Abend), Felix/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Meine Aufgabe' })).toBeInTheDocument());
     expect(document.title).toBe('Musterstadt-Nord · Cockpit');
   });
   test('Nicht angemeldet: Anmeldeseite mit Namen der Versammlung, keine Daten geladen', async () => {
