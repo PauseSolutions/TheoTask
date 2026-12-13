@@ -59,7 +59,7 @@ grep -q '^BACKUP_DIR=' "$ENVF" || echo "BACKUP_DIR=$DATA/backups" >> "$ENVF"
 install -d -m 0700 -o theotask -g theotask "$DATA/backups"
 
 echo "==> Programm kopieren und bauen"
-rsync -a --delete --exclude node_modules --exclude dist --exclude .git --exclude .pgdata --exclude uploads "$SRC/backend" "$SRC/frontend" "$APP/"
+rsync -a --delete --exclude node_modules --exclude dist --exclude .git --exclude .pgdata --exclude uploads "$SRC/backend" "$SRC/frontend" "$SRC/shared" "$SRC/tsconfig.base.json" "$APP/"
 ( cd "$APP/backend" && npm ci --omit=dev --no-audit --no-fund --silent )
 ( cd "$APP/frontend" && npm ci --no-audit --no-fund --silent && npm run build --silent )
 chown -R root:root "$APP"; chmod -R go-w,go+rX "$APP"   # der Dienst läuft als Benutzer theotask und muss lesen dürfen
