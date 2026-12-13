@@ -34,7 +34,7 @@ scripts/dev-db.sh start                          # PostgreSQL lokal, nur 127.0.0
 cd backend  && npm install
 cd ../frontend && npm install && npm run build   # oder: npm run dev (Port 5173, Proxy auf 3000)
 cd ../backend
-THEOTASK_PASSWORD='ein-langes-passwort' node src/cli.js create-user dein-name
+THEOTASK_PASSWORD='ein-langes-passwort' node src/cli.ts create-user dein-name
 COOKIE_SECURE=0 npm start                        # http://127.0.0.1:3000
 ```
 
@@ -70,9 +70,11 @@ Empfohlen zusätzlich: den Container nie direkt ins Internet stellen und die Sic
 
 ## Aufbau
 
+Alles ist TypeScript (strenger Modus). Der Server läuft direkt mit Node (ab 22.18, ohne Build-Schritt, nur `src/…ts`), die Oberfläche baut Vite. Gemeinsame Typen für beides liegen in `shared/types.ts`. Prüfen: `npm run typecheck` (Typen) und `npm run lint` im Hauptordner, alles zusammen `scripts/check.sh`.
+
 ```
 backend/
-  src/index.js        Einstiegspunkt: baut den Server aus den Teilen zusammen (56 Zeilen)
+  src/index.ts        Einstiegspunkt: baut den Server aus den Teilen zusammen (56 Zeilen)
   src/config.js       Einstellungen aus der Umgebung (PORT, HOST, UPLOAD_DIR, BACKUP_DIR ...)
   src/middleware.js   Schutz: erlaubte Adressen, Sicherheits-Header, CSRF-Prüfung, Prüfung der Ids
   src/auth.js         Passwörter, Sitzungen, Sperre bei Fehlversuchen
@@ -82,13 +84,13 @@ backend/
   src/cardsLib.js     gemeinsame Abfragen für Karten (CARD_SELECT, Verknüpfungen, Verlauf)
   src/validate.js     Prüfung aller Eingaben (Kartenarten, Felder, Datum, Termine)
   src/backup.js       Sicherung als ZIP: Erzeugen, Einspielen, automatische Tagessicherung
-  src/xlsx.js, zip.js Excel-Datei und ZIP ohne große Pakete (nur yazl)
+  src/xlsx.ts, zip.ts Excel-Datei und ZIP ohne große Pakete (nur yazl)
   src/schema.sql      Datenbank (wird beim Start angepasst, ohne Daten zu verlieren)
   test/               Tests mit echtem Server und Wegwerf-Datenbank
   layout/             Browser-Tests (Playwright): alle Seiten in sechs Breiten, Bedienabläufe
 frontend/
-  src/App.jsx         Grundgerüst: Anmeldung, Daten laden, Fenster, Tastenkürzel
-  src/nav.js          Seiten, Überschriften, Menüzahlen, was „Neu erfassen“ anlegt
+  src/App.tsx         Grundgerüst: Anmeldung, Daten laden, Fenster, Tastenkürzel
+  src/nav.ts          Seiten, Überschriften, Menüzahlen, was „Neu erfassen“ anlegt
   src/shell/          Seitenmenü, obere und untere Leiste, Seitenkopf, Meldungen
   src/views/          die Seiten (Heute, Aufgaben, Projekte, Kalender, Infos ...); große Seiten haben
                       einen Unterordner mit ihren Teilen (today/, infos/, projects/)

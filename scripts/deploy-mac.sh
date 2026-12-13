@@ -33,7 +33,7 @@ echo "==> Server neu starten"
 PID="$(lsof -tiTCP:"$PORT" -sTCP:LISTEN || true)"
 [ -n "$PID" ] && kill "$PID" && sleep 1
 cd backend
-COOKIE_SECURE="${COOKIE_SECURE:-0}" HOST="${HOST:-0.0.0.0}" PORT="$PORT" nohup node src/index.js > /tmp/theotask-mac.log 2>&1 &
+COOKIE_SECURE="${COOKIE_SECURE:-0}" HOST="${HOST:-0.0.0.0}" PORT="$PORT" nohup node src/index.ts > /tmp/theotask-mac.log 2>&1 &
 sleep 3
 if curl -fsS -m 5 "http://127.0.0.1:$PORT/api/auth/status" >/dev/null; then
   echo "Server läuft auf Port $PORT, Stand: $(git -C "$ROOT" log --oneline -1)"

@@ -3,13 +3,18 @@
   "private": true,
   "type": "module",
   "description": "Nur Werkzeuge für die Entwicklung (Code-Prüfung). Die App selbst liegt in backend/ und frontend/.",
-  "scripts": { "lint": "eslint backend/src backend/test backend/layout frontend/src frontend/test" },
+  "scripts": {
+    "lint": "eslint backend/src backend/test backend/layout frontend/src frontend/test shared",
+    "typecheck": "tsc -p backend && tsc -p frontend"
+  },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "eslint": "^9.39.0",
     "eslint-plugin-react": "^7.37.0",
     "eslint-plugin-react-hooks": "^5.2.0",
-    "globals": "^15.0.0"
+    "globals": "^15.0.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.75.0"
   },
   "license": "UNLICENSED"
 }

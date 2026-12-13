@@ -35,3 +35,10 @@ Diese Regeln gelten für jede Sitzung und jeden, der an diesem Repository arbeit
 - Neue Schnittstellen kommen in eine passende Datei unter `backend/src/routes/` (nicht in `index.js`). Jede Schnittstelle muss die Anmeldung verlangen, das prüft ein Test automatisch.
 - Neue Seiten: eine Datei pro Seite unter `frontend/src/views/`; wird sie länger als etwa 150 Zeilen, Teile in einen Unterordner auslagern.
 - Neue Gestaltung in die passende Datei unter `frontend/src/styles/` (Reihenfolge der Importe in `main.jsx` nicht ändern, sonst ändert sich, was gewinnt).
+
+## TypeScript
+
+- Alles ist TypeScript im strengen Modus (`npm run typecheck` muss ohne Fehler laufen, ist Teil von `check.sh`). Kein `any` ohne Grund, keine Ausnahmen mit `@ts-ignore`. Antworten der Schnittstelle bekommen beim Aufruf einen Typ: `api.get<Card[]>(...)`.
+- Gemeinsame Typen (Karte, Person, Projekt, ...) stehen in `shared/types.ts`, Server und Oberfläche benutzen dieselben.
+- Der Server läuft ohne Build direkt mit Node (ab 22.18). Darum nur „löschbare“ TypeScript-Syntax: keine `enum`, keine `namespace`, keine Parameter-Eigenschaften im Konstruktor. Relative Importe enden auf `.ts` bzw. `.tsx`, Typen werden mit `import type` geholt.
+- Rückfallpunkt vor der Umstellung auf TypeScript: Commit `ec17273` (Stand vom 12.12.2026, auf `main` bis zum Abschluss der Umstellung).

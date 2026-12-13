@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "user": "node src/cli.js",
-    "test": "node --test --test-reporter=tap test/*.test.js",
-    "test:layout": "node --test --test-reporter=tap --test-timeout=120000 layout/*.test.js"
+    "start": "node src/index.ts",
+    "dev": "node --watch src/index.ts",
+    "user": "node src/cli.ts",
+    "test": "node --test --test-reporter=tap test/*.test.ts",
+    "test:layout": "node --test --test-reporter=tap --test-timeout=120000 layout/*.test.ts"
   },
   "dependencies": {
     "express": "^4.21.2",
@@ -18,5 +18,18 @@
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/mailparser": "^3.9.0",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
+    "playwright-core": "^1.63.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
 }

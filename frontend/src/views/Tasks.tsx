@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react';
+import type { Card } from '../../../shared/types.ts';
+import { useApp, Chip, Tabs, SectionTitle, Empty, ListSearch } from '../ctx.tsx';
+import { Icon } from '../icons.tsx';
+import { PRESETS } from '../dates.tsx';
+import Entry from '../Entry.tsx';
+import { taskPeople } from '../util.ts';
+import WhoAmI from '../WhoAmI.tsx';
+import TaskFilter, { NoDateSwitch } from '../TaskFilter.tsx';
+import { STATUS, WARN, TEAL, diff, fmt, remaining, cardMatches } from '../util.ts';
+
+export default function Tasks() {
+  const { cards, people, projects, openNew, openFollowUp, actions, taskFilter, setTaskFilter, me, user, discreet } = useApp();
+  // Standard: nur die eigenen Aufgaben. Die Wahl wird pro Zugang im Browser gemerkt.
+  // Mehrere Personen sind möglich: Namen antippen schaltet sie ein oder aus, "Alle" leert die Auswahl.
+  const key = `theotask.taskPersons.${user.id}`;
+  const [picked, setPicked] = useState<number[] | null>(() => { if (taskFilter?.noDate) return []; try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } });
+  const valid = (ids: number[]) => ids.filter((id) => people.some((p) => p.id === id && !p.archived));
+  const persons = Array.isArray(picked) ? valid(picked) : (me ? [me.id] : []); // Standard: nur die eigenen
+  const setPersons = (ids: number[]) => { setPicked(ids); try { localStorage.setItem(key, JSON.stringify(ids)); } catch { /* egal */ } };
+  const togglePerson = (id: number) => setPersons(persons.includes(id) ? persons.filter((x) => x !== id) : [...persons, id]);
+  const [project, setProject] = useState<number | null>(taskFilter?.project ?? null);
+  // "Ohne Termin" zeigt alle Aufgaben ohne Wiedervorlage (die Inbox). Auch das wird gemerkt.
+  const dkey = `theotask.taskNoDate.${user.id}`;
+  const [noDate, setNoDateS] = useState(() => taskFilter?.noDate === true || localStorage.getItem(dkey) === '1');
+  const setNoDate = (v: boolean) => { setNoDateS(v); try { localStorage.setItem(dkey, v ? '1' : '0'); } catch { /* egal */ } };
+  const [search, setSearch] = useState('');
+  useEffect(() => { if (taskFilter) setTaskFilter(null); }, [taskFilter, setTaskFilter]);
+  const [exp, setExp] = useState(false);
+  const [expPerson, setExpPerson] = useState<number | null>(null);
+  const [split, setSplit] = useState(false);
+  const [showDone, setShowDone] = useState(false);
+
+  const all = cards.filter((c) => c.kind === 'task' && !c.archived);
+  // "Meine" enthält auch Aufgaben, die noch niemandem gehören, damit nichts unsichtbar wird
+  // Mehrere gewählte Personen heißen UND: nur Aufgaben, an denen alle beteiligt sind (Aufgabe oder irgendein Schritt).
+  // Bei einer einzelnen Person zählt, wer gerade dran ist; "Meine" enthält auch Aufgaben ohne Zuständige.
+  const involved = (c: Card) => [...new Set([...(c.person_ids || []), ...(c.subtasks || []).flatMap((s) => s.person_ids || [])])];
+  const inPerson = (c: Card) => {
+    if (persons.length === 0) return true;
+    if (persons.length === 1) { const ids = taskPeople(c); return ids.includes(persons[0] ?? 0) || (persons[0] === me?.id && ids.length === 0); }
+    const ids = involved(c); return persons.every((id) => ids.includes(id));
+  };
+  const doneAll = cards.filter((c) => c.kind === 'task' && c.archived);
+  const doneList = doneAll
+    .filter((c) => inPerson(c) && (!project || c.project_id === project) && cardMatches(c, search, people, discreet))
+    .sort((a, b) => (b.done_on || '').localeCompare(a.done_on || '') || b.id - a.id);
+  const activePeople = people.filter((p) => !p.archived);
+  const others = persons.filter((id) => id !== me?.id);
+  const filtered = all.filter((c) => inPerson(c) && (!project || c.project_id === project) && (!noDate || !c.due_date) && cardMatches(c, search, people, discreet));
+  const undated = all.filter((c) => !c.due_date && inPerson(c) && (!project || c.project_id === project)).length;
+  const sorted = [...filtered].sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+  const groups = [
+    ['Überfällig und heute', sorted.filter((c) => c.due_date && diff(c.due_date) <= 0)],
+    ['Diese Woche', sorted.filter((c) => c.due_date && diff(c.due_date) > 0 && diff(c.due_date) <= 7)],
+    ['Später', sorted.filter((c) => c.due_date && diff(c.due_date) > 7)],
+    ['Ohne Wiedervorlage', sorted.filter((c) => !c.due_date)],
+  ].filter(([, l]) => l.length) as [string, Card[]][];
+  const pName = (id: number) => projects.find((p) => p.id === id)?.name;
+
+
+  const exportList = all.filter((c) => !expPerson || c.person_ids.includes(expPerson)).sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+  const q = new URLSearchParams();
+  if (expPerson) q.set('person', String(expPerson));
+  if (split && !expPerson) q.set('split', '1');
+
+  return (
+    <>
+      <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+        <button className={`ib txt ${showDone ? 'on' : ''}`} aria-pressed={showDone} onClick={() => setShowDone(!showDone)}><Icon n="check" size={18} />{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen · ${doneAll.length}`}</button>
+        <button className={`ib txt ${exp ? 'on' : ''}`} aria-expanded={exp} onClick={() => setExp(!exp)}><Icon n="download" size={18} />{exp ? 'Export schließen' : 'Excel-Export'}</button></div>
+      {exp && (
+        <section className="card col" style={{ padding: '18px 20px', gap: 14, borderColor: '#0E6B73' }}>
+          <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Aufgabenliste für Mitälteste</h2><p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Offene Aufgaben als Excel-Datei. Wähle, für wen die Liste gedacht ist.</p></div>
+          <div className="row" style={{ gap: 6 }}>
+            <Tabs items={[{ key: 'all', label: 'Alle', on: !expPerson, count: all.length, onClick: () => setExpPerson(null) },
+              ...activePeople.map((p) => ({ key: p.id, label: p.name, on: expPerson === p.id, count: all.filter((c) => c.person_ids.includes(p.id)).length, onClick: () => setExpPerson(p.id) }))]} />
+          </div>
+          {!expPerson && <label className="row" style={{ gap: 8, fontSize: 14 }}><input type="checkbox" checked={split} onChange={(e) => setSplit(e.target.checked)} style={{ width: 20, height: 20, accentColor: '#0E6B73' }} />Zusätzlich ein Tabellenblatt je Person</label>}
+          <div style={{ overflowX: 'auto', border: '1px solid #E3E1DA', borderRadius: 10 }}>
+            <table className="xl"><thead><tr><th>Projekt</th><th>Aufgabe</th><th>Zuständig</th><th>Stand</th><th>Wiedervorlage</th></tr></thead>
+              <tbody>{exportList.map((c, i) => (
+                <tr key={c.id} style={{ background: i % 2 ? '#FAF9F6' : '#fff' }}><td>{c.project_id ? pName(c.project_id) : ''}</td><td style={{ fontWeight: 600 }}>{c.title}</td>
+                  <td>{c.person_ids.map((id) => people.find((p) => p.id === id)?.name).filter(Boolean).join(', ')}</td><td>{STATUS[c.status][0]}</td><td>{fmt(c.due_date)}</td></tr>))}
+                {exportList.length === 0 && <tr><td colSpan={5} className="muted">Keine offenen Aufgaben.</td></tr>}</tbody></table>
+          </div>
+          <div><a className="ib go txt" style={{ minHeight: 44 }} href={`/api/export/tasks.xlsx?${q}`}><Icon n="download" size={18} />Excel herunterladen</a></div>
+        </section>
+      )}
+
+      <ListSearch value={search} onChange={setSearch} placeholder="Aufgaben durchsuchen" right={all.length > 0 ? <NoDateSwitch on={noDate} count={undated} onChange={setNoDate} /> : null} />
+      {!me && people.some((p) => !p.archived) && <WhoAmI />}
+      {all.length === 0 && <Empty>Noch keine Aufgaben. <button className="link" onClick={() => openNew('task')}>Erste Aufgabe erfassen</button></Empty>}
+      {all.length > 0 && (
+        <>
+          <TaskFilter tasks={all} persons={persons} onToggle={togglePerson} project={project} onProject={setProject} />
+          {(others.length > 0 || persons.length > 1) && (
+            <div className="row" style={{ gap: 10, justifyContent: 'space-between' }}>
+              <span className="muted small">{persons.length > 1 ? 'Nur Aufgaben, an denen alle Gewählten beteiligt sind.' : ''}</span>
+              {others.length > 0 && (
+                <button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px' }} onClick={() => openFollowUp(others[0], others)}>
+                  <Icon n="chat" size={18} />Nachfragen bei {others.map((id) => people.find((p) => p.id === id)?.name).join(', ')}</button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {project && (() => {
+        const p = projects.find((x) => x.id === project);
+        const r = p && remaining(p.end_date);
+        return r ? <div className="row" style={{ gap: 8 }}><Chip c={r.warn ? WARN : TEAL}>{p.name}: endet {fmt(p.end_date)}, {r.text}</Chip></div> : null;
+      })()}
+      {groups.map(([label, list]) => (
+        <section key={label} className="col" style={{ gap: 10 }}>
+          <SectionTitle>{label} · {list.length}</SectionTitle>
+          {list.map((c) => (
+            <Entry key={c.id} c={c} footer={!c.due_date && (
+              <div className="row" style={{ gap: 6 }} role="group" aria-label="Termin setzen">
+                <span className="muted small" style={{ fontWeight: 700, marginRight: 2 }}>Termin setzen</span>
+                {PRESETS.follow.map(([label, get]) => (
+                  <button key={label} type="button" className="tab" onClick={() => actions.snooze(c, get())}>{label}</button>
+                ))}
+              </div>
+            )} />
+          ))}
+        </section>
+      ))}
+      {all.length > 0 && groups.length === 0 && <Empty>{search.trim() ? `Nichts gefunden für „${search.trim()}“.` : persons.length ? (persons.length > 1 ? 'Keine offene Aufgabe, an der alle Gewählten beteiligt sind.' : 'Für diese Auswahl gibt es keine offenen Aufgaben.') : 'Keine offenen Aufgaben.'}{persons.length > 0 && <> <button className="link" onClick={() => setPersons([])}>Alle anzeigen</button></>}</Empty>}
+      {showDone && (
+        <section className="col" style={{ gap: 10 }}>
+          <SectionTitle>Erledigt · {doneList.length}</SectionTitle>
+          {doneList.length === 0 && <Empty>Noch nichts erledigt{persons.length || project ? ' mit diesem Filter' : ''}.</Empty>}
+          {doneList.map((c) => <Entry key={c.id} c={c} plain />)}
+        </section>
+      )}
+    </>
+  );
+}

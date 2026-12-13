@@ -75,7 +75,7 @@ cat > /usr/local/bin/theotask-user <<'EOF'
 # Zugänge verwalten: theotask-user create-user <name> | reset-password <name> | delete-user <name> | list-users
 set -a; . /etc/theotask.env; set +a
 cd /opt/theotask/backend
-exec runuser -u theotask --preserve-environment -- node src/cli.js "$@"
+exec runuser -u theotask --preserve-environment -- node src/cli.ts "$@"
 EOF
 cat > /usr/local/bin/theotask-backup <<'EOF'
 #!/usr/bin/env bash

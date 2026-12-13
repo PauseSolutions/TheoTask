@@ -58,10 +58,10 @@ say "Zugang"
 cd backend
 if [ -z "$(psql "$DATABASE_URL" -tAc 'SELECT 1 FROM users LIMIT 1' 2>/dev/null || true)" ]; then
   read -r -p "Benutzername für deinen Zugang (kleinbuchstaben, z. B. lennart): " U
-  node src/cli.js create-user "$U"
+  node src/cli.ts create-user "$U"
 else
-  echo "Es gibt schon einen Zugang. Weitere: node backend/src/cli.js create-user <name>"
+  echo "Es gibt schon einen Zugang. Weitere: node backend/src/cli.ts create-user <name>"
 fi
 
 say "Server startet auf http://127.0.0.1:$PORT  (beenden mit Strg+C)"
-COOKIE_SECURE=0 PORT="$PORT" HOST=127.0.0.1 exec node src/index.js
+COOKIE_SECURE=0 PORT="$PORT" HOST=127.0.0.1 exec node src/index.ts

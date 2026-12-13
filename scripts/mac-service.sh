@@ -27,7 +27,7 @@ case "${1:-status}" in
 <plist version="1.0">
 <dict>
   <key>Label</key><string>$LABEL</string>
-  <key>ProgramArguments</key><array><string>$NODE</string><string>src/index.js</string></array>
+  <key>ProgramArguments</key><array><string>$NODE</string><string>src/index.ts</string></array>
   <key>WorkingDirectory</key><string>$ROOT/backend</string>
   <key>EnvironmentVariables</key>
   <dict>

@@ -9,7 +9,7 @@ User=theotask
 Group=theotask
 WorkingDirectory=/opt/theotask/backend
 EnvironmentFile=/etc/theotask.env
-ExecStart=/usr/bin/node src/index.js
+ExecStart=/usr/bin/node src/index.ts
 Restart=on-failure
 RestartSec=3
 
