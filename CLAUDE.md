@@ -15,7 +15,8 @@ Diese Regeln gelten für jede Sitzung und jeden, der an diesem Repository arbeit
 ## 2. Neue Funktion oder Fehler: Test dazu
 - Jede neue Funktion und jeder behobene Fehler bekommt einen Test, der ohne die Änderung fehlschlägt.
 - Backend: `backend/test/*.test.js` (`unit.test.js` ohne Server, `api.test.js` gegen einen echten Server).
-- Frontend (reine Logik): `frontend/test/*.test.js`.
+- Frontend (Vitest + Testing Library, jsdom): `frontend/test/*.test.{ts,tsx}` – reine Logik, Komponenten und die ganze App mit gespielter Schnittstelle. Abdeckung: `cd frontend && npm run test:coverage`.
+- Backend in-process (ohne Server): `backend/test/unit.test.ts`, `backend/test/modules.test.ts` (Prüfungen, Anmeldung/Sperre, Sicherungsformat, Excel, ZIP).
 - Aussehen (Überlauf, Breiten, Fenster): `backend/layout/layout.test.js`. Jede neue Seite oder jedes neue Bedienteil, das umbrechen oder überlaufen könnte, bekommt dort Daten oder eine Prüfung dazu.
 - Ausführen: `cd backend && npm test`, `cd frontend && npm test`, alles zusammen: `scripts/check.sh`.
 - Voraussetzung: erreichbarer PostgreSQL-Server (`DATABASE_URL`, Standard `postgres://theotask@127.0.0.1:5432/theotask`), dessen Benutzer Datenbanken anlegen darf.

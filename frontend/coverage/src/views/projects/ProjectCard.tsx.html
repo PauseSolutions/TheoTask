@@ -1,0 +1,282 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/views/projects/ProjectCard.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../prettify.css" />
+    <link rel="stylesheet" href="../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../../index.html">All files</a> / <a href="index.html">src/views/projects</a> ProjectCard.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">78.94% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>15/19</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">84.31% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>43/51</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">71.42% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>5/7</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">83.33% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>10/12</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line medium'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { Project } from '../../../../shared/types.ts';
+import { useState } from 'react';
+import { Chip } from '../../ctx.tsx';
+import { Icon, IconButton } from '../../icons.tsx';
+import { SnoozeButton, PRESETS } from '../../dates.tsx';
+import { fmtShort, PALETTE, WARN, GREY, TEAL, remaining } from '../../util.ts';
+&nbsp;
+import { ProjectIconButton, periodText } from './parts.tsx';
+&nbsp;
+export default function ProjectCard({ p, index, stats, extra, onChange, onArchive, onDelete, onTasks, onOpen }: {
+  p: Project; index: number; stats: { open: number; done: number }; extra: { notes: number; events: number };
+  onChange: (part: Record&lt;string, unknown&gt;) =&gt; void; onArchive: () =&gt; void; onDelete: () =&gt; void; onTasks: () =&gt; void; onOpen: () =&gt; void;
+}) {
+  const [ask, setAsk] = useState(false);
+  const tone = PALETTE[index % 5] ?? <span class="branch-1 cbranch-no" title="branch not covered" >GREY;</span>
+  const r = remaining(p.end_date);
+  const total = stats.open + stats.done;
+  const pct = total ? Math.round((stats.done / total) * 100) : 0;
+&nbsp;
+  return (
+    &lt;article className="gcard" style={{ padding: '16px 16px 12px', gap: 12, overflow: 'visible', opacity: p.archived ? 0.8 : 1, background: p.archived ? '#FAF9F6' : '#fff' }}&gt;
+      &lt;div className="row" style={{ gap: 12, flexWrap: 'nowrap' }}&gt;
+        &lt;ProjectIconButton p={p} tone={tone} onChange={onChange} /&gt;
+        &lt;input className="ghost" aria-label={`Name von ${p.name}`} defaultValue={p.name} key={p.name} maxLength={80}
+          onKeyDown={(e) =&gt; { if (e.key === 'Enter') e.currentTarget.blur(); <span class="missing-if-branch" title="if path not taken" >I</span>if (e.key === 'Escape') { <span class="cstat-no" title="statement not covered" >e.currentTarget.value = p.name; <span class="cstat-no" title="statement not covered" >e</span>.currentTarget.blur(); }</span> }}
+          onBlur={(e) =&gt; { const v = e.target.value.trim(); if (v &amp;&amp; v !== p.name) onChange({ name: v }); else e.target.value = p.name; }} /&gt;
+      &lt;/div&gt;
+&nbsp;
+      &lt;div className="row" style={{ gap: 8 }}&gt;
+        {r ? &lt;Chip c={r.warn ? WARN : <span class="branch-1 cbranch-no" title="branch not covered" >TEAL}&gt;&lt;</span>Icon n="calendar" size={14} /&gt;{r.text}&lt;/Chip&gt; : &lt;Chip c={GREY}&gt;&lt;Icon n="repeat" size={14} /&gt;Läuft dauerhaft&lt;/Chip&gt;}
+        {(p.start_date || p.end_date) &amp;&amp; &lt;span className="muted small"&gt;{periodText(p)}&lt;/span&gt;}
+        {p.archived &amp;&amp; &lt;Chip c={GREY}&gt;&lt;Icon n="archive" size={14} /&gt;Archiviert&lt;/Chip&gt;}
+      &lt;/div&gt;
+&nbsp;
+      &lt;div className="col" style={{ gap: 6 }}&gt;
+        &lt;div style={{ height: 8, borderRadius: 999, background: '#ECEBE6', overflow: 'hidden' }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Anteil erledigt"&gt;
+          &lt;div style={{ width: `${pct}%`, height: '100%', background: '#0E6B73', borderRadius: 999, transition: 'width .3s' }} /&gt;
+        &lt;/div&gt;
+        &lt;div className="muted small"&gt;{total === 0 ? 'Noch keine Aufgaben' : `${stats.open} offen · ${stats.done} erledigt`}{extra.notes &gt; 0 &amp;&amp; ` · ${extra.notes} ${extra.notes === 1 ? <span class="branch-0 cbranch-no" title="branch not covered" >'Notiz' </span>: 'Notizen'}`}{extra.events &gt; 0 &amp;&amp; ` · ${extra.events} ${extra.events === 1 ? 'Termin' : <span class="branch-1 cbranch-no" title="branch not covered" >'Termine'}`}&lt;/div&gt;</span>
+      &lt;/div&gt;
+&nbsp;
+      &lt;div className="pcard-dates"&gt;
+        &lt;SnoozeButton text={p.start_date ? `Beginn ${fmtShort(p.start_date)}` : 'Beginn setzen'} align="left" value={p.start_date} presets={PRESETS.start} label="Beginn" icon="flag" removeLabel="Beginn entfernen" onPick={(d) =&gt; onChange({ start_date: d })} /&gt;
+        &lt;SnoozeButton text={p.end_date ? `Ende ${fmtShort(p.end_date)}` : 'Ende setzen'} align="left" value={p.end_date} presets={PRESETS.end} label="Ende" icon="calendar" removeLabel="Ende entfernen" <span class="fstat-no" title="function not covered" >onPick={(d</span>) =&gt; <span class="cstat-no" title="statement not covered" >onChange({ end_date: d })} /&gt;</span>
+      &lt;/div&gt;
+      &lt;button type="button" className="ib go txt pcard-open" onClick={onOpen}&gt;Projekt öffnen&lt;Icon n="arrowRight" size={18} /&gt;&lt;/button&gt;
+      &lt;div className="pcard-acts"&gt;
+        &lt;IconButton icon="tasks" label={`Aufgaben anzeigen (${stats.open})`} onClick={onTasks} /&gt;
+        &lt;IconButton icon={p.archived ? 'undo' : 'archive'} label={p.archived ? 'Wiederherstellen' : 'Archivieren'} onClick={onArchive} /&gt;
+        &lt;IconButton icon="trash" label="Projekt löschen" tone="danger" pressed={ask} onClick={() =&gt; setAsk(!ask)} /&gt;
+      &lt;/div&gt;
+&nbsp;
+      {ask &amp;&amp; (
+        &lt;div className="warnbox"&gt;
+          &lt;p style={{ marginBottom: 10 }}&gt;„{p.name}“ endgültig löschen? {total &gt; 0 ? `Die ${total} ${total === 1 ? <span class="branch-0 cbranch-no" title="branch not covered" >'Aufgabe bleibt' </span>: 'Aufgaben bleiben'} erhalten und ${total === 1 ? <span class="branch-0 cbranch-no" title="branch not covered" >'steht' </span>: 'stehen'} danach ohne Projekt.` : <span class="branch-1 cbranch-no" title="branch not covered" >'Keine Aufgabe ist betroffen.'} </span>Archivieren ist meistens besser.&lt;/p&gt;
+          &lt;div className="row" style={{ gap: 8 }}&gt;&lt;button className="btn" onClick={onDelete}&gt;Ja, löschen&lt;/button&gt;&lt;button className="btn" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setAsk(false)}&gt;A</span>bbrechen&lt;/button&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      )}
+    &lt;/article&gt;
+  );
+}
+&nbsp;
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../sorter.js"></script>
+        <script src="../../../block-navigation.js"></script>
+    </body>
+</html>
+    

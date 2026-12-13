@@ -1,0 +1,573 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/views/ProjectDetail.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/views</a> ProjectDetail.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">81.25% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>65/80</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">75% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>63/84</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">72.5% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>29/40</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">86.53% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>45/52</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">64x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">117x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">88x</span>
+<span class="cline-any cline-yes">88x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">88x</span>
+<span class="cline-any cline-yes">88x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">18x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">40x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-yes">48x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useState } from 'react';
+import type { Card, CardKind } from '../../../shared/types.ts';
+import { api } from '../api.ts';
+import { useApp, Chip, Empty, SectionTitle } from '../ctx.tsx';
+import { Icon } from '../icons.tsx';
+import { SnoozeButton, PRESETS } from '../dates.tsx';
+import Entry from '../Entry.tsx';
+import { ProjectIconButton, periodText } from './projects/parts.tsx';
+import { notePlain } from '../richtext.ts';
+import { splitEvents, eventSpan, projectSpan } from '../calendar.ts';
+import { fmtShort, PALETTE, WARN, GREY, TEAL, remaining, fmt, today, ago, fileLabel, HIDDEN_TITLE, errMsg } from '../util.ts';
+&nbsp;
+const shortDate = (iso: string) =&gt; new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+const dayBlock = (iso: string): [string, number] =&gt; { const d = new Date(`${iso}T12:00:00`); return [d.toLocaleDateString('de-DE', { month: 'short' }).replace('.', ''), d.getDate()]; };
+&nbsp;
+// Ein Projekt komplett im Blick: alle Aufgaben, Notizen (Kontaktdaten, Absprachen, Dokumente) und Termine an einem Ort.
+// Notizen sind Infos mit Verweis auf das Projekt und stehen auch unter Infos.
+export default function ProjectDetail() {
+  const { projects, cards, viewParam, setView, openCard, openNew, reload, toast, discreet } = useApp();
+  const [showDone, setShowDone] = useState(false);
+  const [rename, setRename] = useState(false);
+  const p = projects.find((x) =&gt; x.id === viewParam);
+&nbsp;
+  if (!p) {
+    return (
+      &lt;&gt;
+        &lt;Empty&gt;Dieses Projekt gibt es nicht (mehr).&lt;/Empty&gt;
+        &lt;div&gt;&lt;button className="link" onClick={() =&gt; setView('projekte')}&gt;Zurück zu den Projekten&lt;/button&gt;&lt;/div&gt;
+      &lt;/&gt;
+    );
+  }
+&nbsp;
+  const index = Math.max(0, projects.findIndex((x) =&gt; x.id === p.id));
+  const tone = PALETTE[index % 5];
+  const mine = cards.filter((c) =&gt; c.project_id === p.id);
+  const t = today();
+  const <span class="fstat-no" title="function not covered" >byDue = (a</span>: Card, <span class="cstat-no" title="statement not covered" >b: Card) =&gt; (a.due_date || '9999').localeCompare(b.due_date || '9999') || a.id - b.id;</span>
+  const open = mine.filter((c) =&gt; c.kind === 'task' &amp;&amp; !c.archived).sort(byDue);
+  const done = mine.filter((c) =&gt; c.kind === 'task' &amp;&amp; c.archived).<span class="fstat-no" title="function not covered" >sort((a</span>, <span class="cstat-no" title="statement not covered" >b) =&gt; (b.done_on || '').localeCompare(a.done_on || ''))</span>;
+  const overdue = open.filter((c) =&gt; c.due_date &amp;&amp; c.due_date &lt; t).length;
+  const notes = mine.filter((c) =&gt; c.kind === 'info').<span class="fstat-no" title="function not covered" >sort((a</span>, b) =&gt; <span class="cstat-no" title="statement not covered" >String(b.updated_at).localeCompare(String(a.updated_at)))</span>;
+  const { upcoming, past } = splitEvents(mine.filter((c) =&gt; c.kind === 'event'));
+  const next = upcoming[0] &amp;&amp; eventSpan(upcoming[0]);
+  const r = remaining(p.end_date);
+  const span = projectSpan(p);
+  const patch = async (part: Record&lt;string, unknown&gt;) =&gt; { try { await api.patch(`/api/projects/${p.id}`, part); await reload(); } catch (e) { <span class="cstat-no" title="statement not covered" >toast({ text: errMsg(e) }); }</span> };
+&nbsp;
+  const add = (type: CardKind) =&gt; openNew(type, { project_id: p.id });
+&nbsp;
+  return (
+    &lt;div className="pd"&gt;
+      &lt;button type="button" className="link pd-back" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setView('projekte')}&gt;&lt;</span>Icon n="chevL" size={16} /&gt;Alle Projekte&lt;/button&gt;
+&nbsp;
+      &lt;section className="card pd-head"&gt;
+        &lt;div className="row" style={{ gap: 14, flexWrap: 'nowrap', alignItems: 'center', minWidth: 0 }}&gt;
+          &lt;ProjectIconButton p={p} tone={tone} onChange={patch} size={52} /&gt;
+          &lt;div style={{ minWidth: 0, flex: 1 }}&gt;
+            {rename ? (
+              &lt;input className="ghost pd-name" aria-label="Name des Projekts" defaultValue={p.name} maxLength={80} autoFocus
+                onKeyDown={(e) =&gt; { if (e.key === 'Enter') e.currentTarget.blur(); <span class="missing-if-branch" title="if path not taken" >I</span>if (e.key === 'Escape') { <span class="cstat-no" title="statement not covered" >e.currentTarget.value = p.name; <span class="cstat-no" title="statement not covered" >e</span>.currentTarget.blur(); }</span> }}
+                onBlur={(e) =&gt; { const v = e.target.value.trim(); setRename(false); <span class="missing-if-branch" title="else path not taken" >E</span>if (v &amp;&amp; v !== p.name) patch({ name: v }); }} /&gt;
+            ) : (
+              &lt;h2 className="pd-name pd-title"&gt;{p.name}&lt;button type="button" className="pd-edit" aria-label="Projekt umbenennen" title="Umbenennen" onClick={() =&gt; setRename(true)}&gt;&lt;Icon n="edit" size={16} /&gt;&lt;/button&gt;&lt;/h2&gt;
+            )}
+            &lt;div className="row" style={{ gap: 8, marginTop: 4 }}&gt;
+              {r ? &lt;Chip c={r.warn ? WARN : <span class="branch-1 cbranch-no" title="branch not covered" >TEAL}&gt;&lt;</span>Icon n="calendar" size={14} /&gt;{r.text}&lt;/Chip&gt; : &lt;Chip c={GREY}&gt;&lt;Icon n="repeat" size={14} /&gt;Läuft dauerhaft&lt;/Chip&gt;}
+              {(p.start_date || p.end_date) &amp;&amp; &lt;span className="muted small"&gt;{periodText(p)}&lt;/span&gt;}
+              {p.archived &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;Chip c={GREY}&gt;&lt;Icon n="archive" size={14} /&gt;Archiviert&lt;/Chip&gt;}</span>
+              &lt;SnoozeButton text={p.start_date ? `Beginn ${fmtShort(p.start_date)}` : 'Beginn setzen'} value={p.start_date} presets={PRESETS.start} label="Beginn" icon="flag" removeLabel="Beginn entfernen" <span class="fstat-no" title="function not covered" >onPick={(d</span>) =&gt; <span class="cstat-no" title="statement not covered" >patch({ start_date: d })} /&gt;</span>
+              &lt;SnoozeButton text={p.end_date ? `Ende ${fmtShort(p.end_date)}` : 'Ende setzen'} value={p.end_date} presets={PRESETS.end} label="Ende" icon="calendar" removeLabel="Ende entfernen" <span class="fstat-no" title="function not covered" >onPick={(d</span>) =&gt; <span class="cstat-no" title="statement not covered" >patch({ end_date: d })} /&gt;</span>
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div className="pd-add" role="group" aria-label="Zum Projekt hinzufügen"&gt;
+          &lt;button type="button" className="ib go txt" onClick={() =&gt; add('task')}&gt;&lt;Icon n="tasks" size={18} /&gt;Aufgabe&lt;/button&gt;
+          &lt;button type="button" className="ib txt" onClick={() =&gt; add('info')}&gt;&lt;Icon n="folder" size={18} /&gt;Notiz&lt;/button&gt;
+          &lt;button type="button" className="ib txt" onClick={() =&gt; add('event')}&gt;&lt;Icon n="calendar" size={18} /&gt;Termin&lt;/button&gt;
+          &lt;button type="button" className="ib txt" onClick={() =&gt; setView('kalender', p.id)} title="Kalender nur mit diesem Projekt"&gt;&lt;Icon n="calendar" size={18} /&gt;Kalender&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+&nbsp;
+      &lt;div className="pd-stats" role="group" aria-label="Überblick"&gt;
+        &lt;div className="pd-stat"&gt;&lt;b&gt;{open.length}&lt;/b&gt;&lt;span&gt;Offen&lt;/span&gt;&lt;/div&gt;
+        &lt;div className={`pd-stat ${overdue ? 'warn' : ''}`}&gt;&lt;b&gt;{overdue}&lt;/b&gt;&lt;span&gt;Überfällig&lt;/span&gt;&lt;/div&gt;
+        &lt;div className="pd-stat"&gt;&lt;b&gt;{notes.length}&lt;/b&gt;&lt;span&gt;Notizen&lt;/span&gt;&lt;/div&gt;
+        &lt;div className="pd-stat"&gt;&lt;b className="sm"&gt;{next ? &lt;&gt;&lt;span className="d-full"&gt;{fmt(next.start).replace(',', '')}&lt;/span&gt;&lt;span className="d-short" title={fmt(next.start)}&gt;{shortDate(next.start)}&lt;/span&gt;&lt;/&gt; : '–'}&lt;/b&gt;&lt;span&gt;Nächster Termin&lt;/span&gt;&lt;/div&gt;
+      &lt;/div&gt;
+&nbsp;
+      &lt;div className="pd-cols"&gt;
+        &lt;section className="col pd-tasks" style={{ gap: 10 }} aria-label="Aufgaben"&gt;
+          &lt;div className="row" style={{ justifyContent: 'space-between', gap: 8 }}&gt;
+            &lt;SectionTitle&gt;Aufgaben · {open.length}&lt;/SectionTitle&gt;
+            {done.length &gt; 0 &amp;&amp; &lt;button type="button" className="link" onClick={() =&gt; setShowDone(!showDone)}&gt;{showDone ? 'Erledigte ausblenden' : `Erledigte anzeigen · ${done.length}`}&lt;/button&gt;}
+          &lt;/div&gt;
+          {open.length === 0 &amp;&amp; (
+            &lt;div className="card pd-empty"&gt;&lt;span&gt;Keine offenen Aufgaben in diesem Projekt.&lt;/span&gt;&lt;button type="button" className="link" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >add('task')}&gt;A</span>ufgabe hinzufügen&lt;/button&gt;&lt;/div&gt;
+          )}
+          {open.map((c) =&gt; &lt;Entry key={c.id} c={c} hideProject /&gt;)}
+          {showDone &amp;&amp; done.map((c) =&gt; &lt;Entry key={c.id} c={c} plain hideProject /&gt;)}
+        &lt;/section&gt;
+&nbsp;
+        &lt;div className="col pd-side" style={{ gap: 22 }}&gt;
+          &lt;section className="col" style={{ gap: 10 }} aria-label="Notizen"&gt;
+            &lt;div className="row" style={{ justifyContent: 'space-between', gap: 8 }}&gt;
+              &lt;SectionTitle&gt;Notizen · {notes.length}&lt;/SectionTitle&gt;
+              &lt;button type="button" className="link" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >add('info')}&gt;N</span>otiz hinzufügen&lt;/button&gt;
+            &lt;/div&gt;
+            {notes.length === 0 &amp;&amp; &lt;div className="card pd-empty"&gt;&lt;span&gt;Hier legst du Kontaktdaten, Absprachen und Dokumente zu diesem Projekt ab. Sie stehen auch unter Infos.&lt;/span&gt;&lt;button type="button" className="link" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >add('info')}&gt;E</span>rste Notiz anlegen&lt;/button&gt;&lt;/div&gt;}
+            {notes.map((n) =&gt; {
+              const hide = discreet &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >n.confidential;</span>
+              return (
+                &lt;button key={n.id} type="button" className="pnote" onClick={() =&gt; openCard(n.id)}&gt;
+                  &lt;span className="pnote-t"&gt;{n.confidential &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;Icon n="lock" size={14} /&gt;}{hide ? <span class="branch-0 cbranch-no" title="branch not covered" >H</span>IDDEN_TITLE : n</span>.title}&lt;/span&gt;
+                  {!hide &amp;&amp; n.note &amp;&amp; &lt;span className="pnote-b"&gt;{notePlain(n.note)}&lt;/span&gt;}
+                  &lt;span className="pnote-m muted small"&gt;{n.attachment_count &gt; 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;&gt;&lt;Icon n="paperclip" size={13} /&gt;{fileLabel(n.attachment_count)} · &lt;/&gt;}{ago(n</span>.updated_at)}&lt;/span&gt;
+                &lt;/button&gt;
+              );
+            })}
+          &lt;/section&gt;
+&nbsp;
+          &lt;section className="col" style={{ gap: 10 }} aria-label="Termine"&gt;
+            &lt;div className="row" style={{ justifyContent: 'space-between', gap: 8 }}&gt;
+              &lt;SectionTitle&gt;Termine · {upcoming.length}&lt;/SectionTitle&gt;
+              &lt;button type="button" className="link" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >add('event')}&gt;T</span>ermin hinzufügen&lt;/button&gt;
+            &lt;/div&gt;
+            {span &amp;&amp; (
+              &lt;div className="pev pev-proj" aria-label="Zeitraum des Projekts"&gt;
+                &lt;span className="pev-d"&gt;&lt;small&gt;{dayBlock(span.start)[0]}&lt;/small&gt;&lt;b&gt;{dayBlock(span.start)[1]}&lt;/b&gt;&lt;/span&gt;
+                &lt;span className="pev-t"&gt;&lt;b&gt;Zeitraum des Projekts&lt;/b&gt;&lt;span className="muted small"&gt;{periodText(p)}&lt;/span&gt;&lt;/span&gt;
+              &lt;/div&gt;
+            )}
+            {upcoming.length === 0 &amp;&amp; &lt;div className="card pd-empty"&gt;&lt;span&gt;Keine kommenden Termine.&lt;/span&gt;&lt;/div&gt;}
+            {upcoming.slice(0, MAX_EVENTS).map((c) =&gt; &lt;EventRow key={c.id} c={c} <span class="fstat-no" title="function not covered" >onOpen={()</span> =&gt; <span class="cstat-no" title="statement not covered" >openCard(c.id)} /&gt;</span>)}
+            {(upcoming.length &gt; MAX_EVENTS || past.length &gt; 0) &amp;&amp; (
+              &lt;button type="button" className="ib txt" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() =&gt; setView('projekttermine', p.id)}&gt;
+                {upcoming.length &gt; MAX_EVENTS ? `Alle Termine anzeigen · ${upcoming.length + past.length}` : <span class="branch-1 cbranch-no" title="branch not covered" >`Vergangene Termine anzeigen · ${past.length}`}&lt;</span>Icon n="arrowRight" size={18} /&gt;
+              &lt;/button&gt;
+            )}
+          &lt;/section&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+&nbsp;
+export const MAX_EVENTS = 5;
+&nbsp;
+export function EventRow({ c, past = false, onOpen }: { c: Card; past?: boolean; onOpen: () =&gt; void }) {
+  const s = eventSpan(c);
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (!s) <span class="cstat-no" title="statement not covered" >return null;</span>
+  const [mon, day] = dayBlock(s.start);
+  const range = s.end &gt; s.start ? <span class="branch-0 cbranch-no" title="branch not covered" >`${fmt(s.start)} bis ${fmt(s.end)}` </span>: fmt(s.start);
+  return (
+    &lt;button type="button" className={`pev ${past ? 'past' : ''}`} onClick={onOpen}&gt;
+      &lt;span className="pev-d"&gt;&lt;small&gt;{mon}&lt;/small&gt;&lt;b&gt;{day}&lt;/b&gt;&lt;/span&gt;
+      &lt;span className="pev-t"&gt;&lt;b&gt;{c.title}&lt;/b&gt;&lt;span className="muted small"&gt;{range}&lt;/span&gt;&lt;/span&gt;
+    &lt;/button&gt;
+  );
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    

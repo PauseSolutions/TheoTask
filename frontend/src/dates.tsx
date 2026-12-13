@@ -129,7 +129,10 @@ export function Popover({ trigger, children, align = 'right', up = false, wide =
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(popRef.current);
-    return () => ro?.disconnect();
+    // Baut die Seite hinter dem offenen Fenster noch einmal um (Knopf rutscht), neu rechnen
+    if (ro) { ro.observe(document.body); if (ref.current) ro.observe(ref.current); }
+    window.addEventListener('resize', measure);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', measure); };
   }, [open, up]);
   useEffect(() => {
     if (!open) return undefined;

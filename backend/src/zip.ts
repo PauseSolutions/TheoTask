@@ -10,6 +10,7 @@ export function createZip(out: Writable) {
     out.on('finish', () => resolve());
     out.on('error', reject);
     zip.outputStream.on('error', reject);
+    zip.on('error', reject); // z. B. Datei für addFile fehlt
   });
   zip.outputStream.pipe(out);
   return {

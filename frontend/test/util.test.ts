@@ -1,5 +1,5 @@
 // Tests für die reine Logik im Frontend (keine Oberfläche, kein Browser)
-import { test, describe } from 'node:test';
+import { test, describe } from 'vitest';
 import assert from 'node:assert/strict';
 import { card, person, step } from './factory.ts';
 import { today, addDays, diff, endOfWeek, isHidden, cardMatches, taskPeople, stepInfo, annKey, meetingOfWeek } from '../src/util.ts';

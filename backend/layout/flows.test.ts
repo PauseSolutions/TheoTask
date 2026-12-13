@@ -353,6 +353,8 @@ describe('Datumsfenster sind überall heil', () => {
   // Der Kalender im Auswahlfenster darf nicht verzerrt sein: Pfeile klein, Monatsname in einer Zeile, Fenster im Bild
   const calOk = async (where: string, w: number) => {
     await page.waitForSelector('.cal .cal-head', { timeout: 5000 }).catch(async () => { throw new Error(`${where} (${w}px): kein Kalender im Auswahlfenster. Sichtbar (${await page.locator(".pop").count()} Fenster): ${(await page.locator(".pop").last().innerText().catch(() => "–")).replace(/\n/g, " / ").slice(0, 300)}`); });
+    // Nach dem Aufklappen des Kalenders rechnet das Fenster seine Lage neu (nächstes Bild): kurz warten, dann das Endergebnis prüfen
+    await page.waitForFunction(() => { const b = (document.querySelector('.pop') || document.querySelector('.datef') || document.querySelector('.cal'))!.getBoundingClientRect(); return b.top + scrollY >= -1; }, null, { timeout: 1500 }).catch(() => {});
     const r = await page.evaluate(() => {
       const head = document.querySelector('.cal .cal-head')!;
       const btns = [...head.querySelectorAll('button')].map((b) => b.getBoundingClientRect().width);

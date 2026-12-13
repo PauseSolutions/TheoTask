@@ -1,0 +1,285 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/views/today/WeekPanel.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../../prettify.css" />
+    <link rel="stylesheet" href="../../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../../index.html">All files</a> / <a href="index.html">src/views/today</a> WeekPanel.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">89.47% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>17/19</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">88.46% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>23/26</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">83.33% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>10/12</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>14/14</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-yes">147x</span>
+<span class="cline-any cline-yes">147x</span>
+<span class="cline-any cline-yes">679x</span>
+<span class="cline-any cline-yes">497x</span>
+<span class="cline-any cline-yes">140x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">147x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">147x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { Card } from '../../../../shared/types.ts';
+import { useState } from 'react';
+import { useApp } from '../../ctx.tsx';
+import { isHidden, HIDDEN_TITLE } from '../../util.ts';
+import { eventDays } from '../../calendar.ts';
+import { Icon } from '../../icons.tsx';
+import { WARN, today, addDays, fmt } from '../../util.ts';
+import { dayInfo } from './parts.tsx';
+&nbsp;
+// Diese Woche: Termine, Wiedervorlagen und Ansagen der nächsten sieben Tage, ein Tag lässt sich antippen
+export default function WeekPanel({ cards, tasks, annOpen, overdue, onOverdue }: { cards: Card[]; tasks: Card[]; annOpen: Card[]; overdue: Card[]; onOverdue: () =&gt; void }) {
+  const { openCard, discreet } = useApp();
+  const [day, setDay] = useState(0);
+  const t = today();
+  // Wochenübersicht
+  const week = Array.from({ length: 7 }, (_, n) =&gt; {
+    const iso = addDays(t, n);
+    const items = [
+      ...cards.filter((c) =&gt; c.kind === 'event' &amp;&amp; eventDays(c).includes(iso)).map((c) =&gt; ({ c, icon: 'calendar', text: c.title })),
+      ...tasks.filter((c) =&gt; c.due_date === iso).map((c) =&gt; ({ c, icon: 'clock', text: isHidden(c, discreet) ? <span class="branch-0 cbranch-no" title="branch not covered" >HIDDEN_TITLE : c</span>.title })),
+      ...annOpen.filter((c) =&gt; c.announce_date === iso).map((c) =&gt; ({ c, icon: 'megaphone', text: c.title })),
+    ];
+    return { iso, n, items, ...dayInfo(iso) };
+  });
+  const sel = week[day];
+&nbsp;
+  return (
+        &lt;aside className="card col" style={{ flex: '1 1 300px', minWidth: 0, padding: '18px 16px 14px', gap: 10 }} aria-label="Diese Woche"&gt;
+          &lt;div className="row" style={{ justifyContent: 'space-between' }}&gt;&lt;h2 style={{ fontSize: 17, fontWeight: 700 }}&gt;Diese Woche&lt;/h2&gt;&lt;span className="muted small"&gt;Termine, Wiedervorlagen, Ansagen&lt;/span&gt;&lt;/div&gt;
+          {overdue.length &gt; 0 &amp;&amp; (
+            &lt;button type="button" className="wkrow" style={{ background: WARN[0], color: WARN[1] }} onClick={onOverdue}&gt;
+              &lt;span className="wkdate" style={{ background: '#fff', color: WARN[1] }}&gt;&lt;Icon n="clock" size={18} /&gt;&lt;/span&gt;
+              &lt;span style={{ fontWeight: 700 }}&gt;{overdue.length} überfällig&lt;/span&gt;
+            &lt;/button&gt;
+          )}
+          &lt;div className="col wkweek" style={{ gap: 6 }}&gt;
+            {week.map((d) =&gt; (
+              &lt;button key={d.iso} type="button" className={`wkrow ${day === d.n ? 'on' : ''}`} aria-pressed={day === d.n} <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setDay(d.n)}&gt;</span>
+                &lt;span className="wkdate" style={d.n === 0 ? { background: '#0E6B73', color: '#fff' } : undefined}&gt;&lt;span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1 }}&gt;{d.wd}&lt;/span&gt;&lt;span style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.1 }}&gt;{d.dn}&lt;/span&gt;&lt;/span&gt;
+                &lt;span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}&gt;
+                  {d.items.length === 0
+                    ? &lt;span className="muted" style={{ fontSize: 14 }}&gt;{d.n === 0 ? 'Heute frei' : 'Nichts geplant'}&lt;/span&gt;
+                    : &lt;span style={{ fontSize: 14, fontWeight: 600, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}&gt;{d.items[0].text}&lt;/span&gt;}
+                  {d.items.length &gt; 1 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;span className="muted small"&gt;+ {d.items.length - 1} weitere&lt;/span&gt;}</span>
+                &lt;/span&gt;
+                {d.items.length &gt; 0 &amp;&amp; &lt;span className="chip" style={{ background: d.n === 0 ? '#FFF1E0' : '#E1F0F1', color: d.n === 0 ? '#8A4200' : '#0B5258', minHeight: 24, padding: '0 9px' }}&gt;{d.items.length}&lt;/span&gt;}
+              &lt;/button&gt;
+            ))}
+          &lt;/div&gt;
+          {sel.items.length &gt; 0 &amp;&amp; (
+            &lt;div className="col" style={{ gap: 4, borderTop: '1px solid #EEECE6', paddingTop: 10 }}&gt;
+              &lt;div className="lbl" style={{ margin: '2px 4px 4px' }}&gt;{sel.n === 0 ? 'Heute' : <span class="branch-1 cbranch-no" title="branch not covered" >fmt(sel.iso)}&lt;/div&gt;</span>
+              {sel.items.map((it, i) =&gt; (
+                &lt;button key={i} type="button" className="prow" style={{ justifyContent: 'flex-start', gap: 10 }} <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >openCard(it.c.id)}&gt;</span>
+                  &lt;Icon n={it.icon} size={16} style={{ color: '#0B5258' }} /&gt;&lt;span style={{ fontSize: 14, lineHeight: 1.35, textAlign: 'left' }}&gt;{it.text}&lt;/span&gt;
+                &lt;/button&gt;
+              ))}
+            &lt;/div&gt;
+          )}
+        &lt;/aside&gt;
+  );
+}
+&nbsp;
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../../sorter.js"></script>
+        <script src="../../../block-navigation.js"></script>
+    </body>
+</html>
+    

@@ -1,0 +1,495 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/views/Today.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/views</a> Today.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">87.32% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>62/71</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">68.96% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>60/87</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">77.77% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>28/36</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">93.02% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>40/43</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">97x</span>
+<span class="cline-any cline-yes">38x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">98x</span>
+<span class="cline-any cline-yes">71x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">46x</span>
+<span class="cline-any cline-yes">71x</span>
+<span class="cline-any cline-yes">97x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">71x</span>
+<span class="cline-any cline-yes">97x</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">59x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">59x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">30x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">84x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">38x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">71x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useState } from 'react';
+import type { Card } from '../../../shared/types.ts';
+import { useApp, personColor } from '../ctx.tsx';
+import WhoAmI from '../WhoAmI.tsx';
+import Entry from '../Entry.tsx';
+import { taskPeople } from '../util.ts';
+import { Icon } from '../icons.tsx';
+import { WARN, GREY, BLUE, TEAL, PALETTE, today, diff, annKey, type Tone } from '../util.ts';
+&nbsp;
+const UNDATED_MAX = 5;
+import Onboarding from './today/Onboarding.tsx';
+import WeekPanel from './today/WeekPanel.tsx';
+import { Tile, Sun } from './today/parts.tsx';
+&nbsp;
+export default function Today() {
+  const { cards, people, user, me, setView, openFollowUp, setTaskFilter } = useApp();
+  const [tab, setTab] = useState&lt;'mine' | 'follow' | 'ann' | 'wait' | null&gt;(null);
+  const t = today();
+  const h = new Date().getHours();
+  const hello = h &lt; 11 ? 'Guten Morgen' : <span class="branch-1 cbranch-no" title="branch not covered" >h &lt; 18 ? 'Guten Tag' : 'Guten Abend';</span>
+  const name = (user?.username || <span class="branch-1 cbranch-no" title="branch not covered" >'')</span>.replace(/^./, (c) =&gt; c.toUpperCase());
+&nbsp;
+  const tasks = cards.filter((c) =&gt; c.kind === 'task' &amp;&amp; !c.archived);
+  const byDue = (a: Card, b: Card) =&gt; (a.due_date ?? <span class="branch-1 cbranch-no" title="branch not covered" >'')</span>.localeCompare(b.due_date ?? <span class="branch-1 cbranch-no" title="branch not covered" >'')</span>;
+  // Meine Aufgaben: erledige ich selbst. Nachfassen: gehören anderen, bei denen ich nachhake.
+  // Wer gerade dran ist (bei Aufgaben mit Schritten der aktuelle Schritt), bestimmt: meins oder nachfassen
+  const isMine = (c: Card) =&gt; { const ids = taskPeople(c); return ids.length === 0 || (me &amp;&amp; ids.includes(me.id)); };
+  const dueNow = tasks.filter((c) =&gt; c.due_date &amp;&amp; c.due_date &lt;= t).sort(byDue);
+  const mineNow = dueNow.filter(isMine);
+  const follow = dueNow.filter((c) =&gt; !isMine(c));
+  const waiting = tasks.filter((c) =&gt; c.status === 'gefragt' &amp;&amp; !isMine(c));
+  const annOpen = cards.filter((c) =&gt; c.kind === 'ann' &amp;&amp; !c.archived).<span class="fstat-no" title="function not covered" >sort((a</span>, b) =&gt; <span class="cstat-no" title="statement not covered" >annKey(a).localeCompare(annKey(b)))</span>;
+  const annSoon = annOpen.filter((c) =&gt; diff(annKey(c)) &lt;= 3);
+  // Offene Aufgaben ohne Datum: nirgends fällig, aber noch zu erledigen. Älteste zuerst, damit nichts liegen bleibt.
+  const undated = tasks.filter((c) =&gt; !c.due_date).sort((a, b) =&gt; a.id - b.id);
+  const doneToday = cards.filter((c) =&gt; c.archived &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >c.done_on === t)</span>.length;
+  const need = mineNow.length + follow.length + annSoon.length;
+&nbsp;
+  type TabKey = 'mine' | 'follow' | 'ann' | 'wait';
+  const tabs: { k: TabKey; icon: string; tone: Tone; label: string; short: string; sub: string; items: Card[]; hot?: boolean }[] = [
+    { k: 'mine', icon: 'tasks', tone: mineNow.length ? WARN : TEAL, label: 'Für mich', short: 'Für mich', sub: 'was du selbst erledigst', items: mineNow, hot: true },
+    { k: 'follow', icon: 'clock', tone: follow.length ? WARN : TEAL, label: 'Nachfassen', short: 'Nachfassen', sub: 'bei anderen nachhaken', items: follow, hot: true },
+    { k: 'ann', icon: 'megaphone', tone: BLUE, label: 'Bekanntmachungen', short: 'Ansagen', sub: 'in den nächsten Tagen', items: annSoon },
+    { k: 'wait', icon: 'repeat', tone: PALETTE[4] ?? <span class="branch-1 cbranch-no" title="branch not covered" >GREY, l</span>abel: 'Wartet auf Antwort', short: 'Wartet', sub: 'nachgefragt', items: waiting },
+  ];
+  const active = tabs.find((x) =&gt; x.k === (tab || (tabs.find((x2) =&gt; x2.items.length) || tabs[0])?.k)) ?? <span class="branch-1 cbranch-no" title="branch not covered" >tabs[0]!;</span>
+&nbsp;
+  // Aufgaben je Beteiligtem (ohne mich); eine Aufgabe mit zwei Beteiligten steht bei beiden
+  const groupByPerson = (list: Card[]) =&gt; {
+    const m = new Map&lt;number, Card[]&gt;();
+    for (const c of list) {
+      const ids = taskPeople(c).filter((id) =&gt; id !== me?.id);
+      for (const id of (ids.length ? ids : <span class="branch-1 cbranch-no" title="branch not covered" >[0])) m</span>.set(id, [...(m.get(id) || []), c]);
+    }
+    return [...m.entries()].<span class="fstat-no" title="function not covered" >sort((a</span>, <span class="cstat-no" title="statement not covered" >b) =&gt; (people.<span class="fstat-no" title="function not covered" >find((p</span>) =&gt; <span class="cstat-no" title="statement not covered" >p.id === a[0])</span>?.name || '~').localeCompare(people.<span class="fstat-no" title="function not covered" >find((p</span>) =&gt; <span class="cstat-no" title="statement not covered" >p.id === b[0])</span>?.name || '~', 'de'))</span>;
+  };
+&nbsp;
+  const render = (c: Card, flat = false) =&gt; &lt;Entry key={c.id} c={c} flat={flat} /&gt;;
+&nbsp;
+  if (cards.length === 0) return &lt;Onboarding hello={hello} name={name} /&gt;;
+&nbsp;
+  return (
+    &lt;&gt;
+      &lt;section className="hero"&gt;
+        &lt;Sun /&gt;
+        &lt;div className="row" style={{ position: 'relative', justifyContent: 'space-between', gap: 20, alignItems: 'flex-end' }}&gt;
+          &lt;div style={{ flex: '1 1 320px', minWidth: 0 }}&gt;
+            &lt;div style={{ fontSize: 14, fontWeight: 600, opacity: 0.85 }}&gt;{new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}&lt;/div&gt;
+            &lt;h2 style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, marginTop: 4 }}&gt;{hello}{name ? `, ${name}` : <span class="branch-1 cbranch-no" title="branch not covered" >''}&lt;/h2&gt;</span>
+            &lt;p style={{ marginTop: 10, fontSize: 17, lineHeight: 1.5, opacity: 0.95 }}&gt;
+              {need === 0 ? 'Heute ist nichts dringend. Gut so.' : need === 1 ? <span class="branch-0 cbranch-no" title="branch not covered" >'Eine Sache braucht heute dich.' </span>: `${need} Dinge brauchen heute dich.`}
+              {doneToday &gt; 0 &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;span style={{ opacity: 0.85 }}&gt; {doneToday} schon erledigt.&lt;/span&gt;}</span>
+            &lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+&nbsp;
+      {!me &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >people.<span class="fstat-no" title="function not covered" >some((p</span>) =&gt; <span class="cstat-no" title="statement not covered" >!p.archived)</span> </span>&amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >&lt;WhoAmI /&gt;}</span>
+&nbsp;
+      &lt;div className="row" style={{ alignItems: 'flex-start', gap: 20 }}&gt;
+        &lt;div className="col" style={{ flex: '2 1 520px', minWidth: 0, gap: 16 }}&gt;
+          &lt;div className="tiles"&gt;
+            {tabs.map((x) =&gt; (
+              &lt;Tile key={x.k} icon={x.icon} tone={x.tone} count={x.items.length} label={x.label} short={x.short} sub={x.sub} hot={x.hot} on={active.k === x.k} onClick={() =&gt; setTab(x.k)} /&gt;
+            ))}
+          &lt;/div&gt;
+          &lt;div className="col" style={{ gap: 12 }}&gt;
+            {(active.k === 'follow' || active.k === 'wait')
+              ? groupByPerson(active.items).map(([pid, list]) =&gt; {
+                const pn = people.find((p) =&gt; p.id === pid);
+                const col = pid ? personColor(people, pid) : <span class="branch-1 cbranch-no" title="branch not covered" >GREY;</span>
+                return (
+                  &lt;section key={pid} className="grp"&gt;
+                    &lt;div className="grp-head"&gt;
+                      &lt;div className="grp-name"&gt;
+                        &lt;span className="grp-av" style={{ background: col[0], color: col[1] }} aria-hidden="true"&gt;{(pn?.name || <span class="branch-1 cbranch-no" title="branch not covered" >'?')</span>[0]}&lt;/span&gt;
+                        &lt;span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}&gt;{pn?.name || <span class="branch-1 cbranch-no" title="branch not covered" >'Niemand zugewiesen'}&lt;/span&gt;</span>
+                        &lt;span className="muted small" style={{ fontWeight: 600 }}&gt;{list.length === 1 ? '1 Aufgabe' : <span class="branch-1 cbranch-no" title="branch not covered" >`${list.length} Aufgaben`}&lt;/span&gt;</span>
+                      &lt;/div&gt;
+                      {pid &gt; 0 &amp;&amp; &lt;button type="button" className="ib txt" style={{ minHeight: 40, padding: '0 14px', flex: 'none' }} onClick={() =&gt; openFollowUp(pid)}&gt;&lt;Icon n="chat" size={18} /&gt;Nachfragen&lt;/button&gt;}
+                    &lt;/div&gt;
+                    &lt;div className="grp-body"&gt;{list.map((c) =&gt; render(c, true))}&lt;/div&gt;
+                  &lt;/section&gt;
+                );
+              })
+              : active.items.map((c) =&gt; render(c))}
+            {active.items.length === 0 &amp;&amp; (
+              &lt;div className="card col" style={{ padding: '36px 20px', alignItems: 'center', textAlign: 'center', gap: 10 }}&gt;
+                &lt;span style={{ width: 56, height: 56, borderRadius: '50%', background: '#E1F0F1', color: '#0B5258', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}&gt;&lt;Icon n="check" size={28} /&gt;&lt;/span&gt;
+                &lt;div style={{ fontSize: 17, fontWeight: 700 }}&gt;Hier ist nichts offen&lt;/div&gt;
+                &lt;div className="muted" style={{ fontSize: 15 }}&gt;{active.label}: alles im grünen Bereich.&lt;/div&gt;
+              &lt;/div&gt;
+            )}
+            {active.items.length &gt; 0 &amp;&amp; &lt;button className="link" style={{ alignSelf: 'flex-start' }} <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setView(active.k === 'ann' ? 'ann' : 'aufgaben')}&gt;A</span>lle ansehen&lt;/button&gt;}
+          &lt;/div&gt;
+&nbsp;
+          &lt;section className="col today-undated" style={{ gap: 10 }} aria-label="Aufgaben ohne Datum"&gt;
+            &lt;div className="row" style={{ justifyContent: 'space-between', gap: 8 }}&gt;
+              &lt;h2 className="today-undated-h"&gt;&lt;Icon n="list" size={18} /&gt;Ohne Datum · {undated.length}&lt;/h2&gt;
+              {undated.length &gt; 0 &amp;&amp; &lt;button type="button" className="link" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; { <span class="cstat-no" title="statement not covered" >setTaskFilter({ noDate: true }); <span class="cstat-no" title="statement not covered" >s</span>etView('aufgaben'); }</span>}&gt;Alle ansehen&lt;/button&gt;}
+            &lt;/div&gt;
+            &lt;p className="muted small" style={{ marginTop: -4 }}&gt;Offene Aufgaben ohne Wiedervorlage. Sie sind noch nicht erledigt, nur nirgends fällig.&lt;/p&gt;
+            {undated.length === 0 &amp;&amp; &lt;div className="card pd-empty"&gt;&lt;span&gt;Keine Aufgabe ohne Datum. Alles hat einen Termin.&lt;/span&gt;&lt;/div&gt;}
+            {undated.slice(0, UNDATED_MAX).map((c) =&gt; render(c))}
+            {undated.length &gt; UNDATED_MAX &amp;&amp; &lt;button type="button" className="ib txt" style={{ alignSelf: 'flex-start', minHeight: 44 }} onClick={() =&gt; { setTaskFilter({ noDate: true }); setView('aufgaben'); }}&gt;Alle {undated.length} ohne Datum anzeigen&lt;Icon n="arrowRight" size={18} /&gt;&lt;/button&gt;}
+          &lt;/section&gt;
+        &lt;/div&gt;
+&nbsp;
+        &lt;WeekPanel cards={cards} tasks={tasks} annOpen={annOpen} overdue={tasks.filter((c) =&gt; c.due_date &amp;&amp; c.due_date &lt; t)} <span class="fstat-no" title="function not covered" >onOverdue={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setTab(mineNow.length ? 'mine' : 'follow')} /&gt;</span>
+      &lt;/div&gt;
+    &lt;/&gt;
+  );
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    

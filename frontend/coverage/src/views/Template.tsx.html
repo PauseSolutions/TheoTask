@@ -1,0 +1,486 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/views/Template.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/views</a> Template.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">68% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>51/75</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">75% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>27/36</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">54.83% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>17/31</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">88.09% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>37/42</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line medium'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-yes">16x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">51x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">119x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">68x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">51x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useState } from 'react';
+import type { EmailTemplate } from '../../../shared/types.ts';
+import { api } from '../api.ts';
+import { useApp, Chip } from '../ctx.tsx';
+import { BLUE, today, addDays, WEEKDAY_NAMES } from '../util.ts';
+import { buildMail } from '../mail.ts';
+import MailEditor from '../MailEditor.tsx';
+import WhoAmI from '../WhoAmI.tsx';
+&nbsp;
+const DEFAULT = { head: 'Liebe Geschwister,\n\nhier die Ansagen für die kommende Zeit:', item: '• {titel}, Ansage am {ansage}\n{text}', foot: 'Herzliche Grüße' };
+&nbsp;
+// Das Ereignis, mit dem der Browser das Installieren anbietet (nicht in allen Typdateien enthalten)
+interface InstallPromptEvent extends Event { prompt: () =&gt; Promise&lt;void&gt;; userChoice: Promise&lt;unknown&gt; }
+&nbsp;
+// Als App installieren: Chrome/Edge bieten einen Knopf, Safari (Mac und iPhone) geht über das Teilen-Menü
+function InstallCard() {
+  const [ev, setEv] = useState&lt;InstallPromptEvent | null&gt;(null);
+  const [done, setDone] = useState(false);
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (window.navigator as Navigator &amp; { standalone?: boolean }).standalone;
+  useEffect(() =&gt; {
+    const <span class="fstat-no" title="function not covered" >on = (e</span>: Event) =&gt; { <span class="cstat-no" title="statement not covered" >e.preventDefault(); <span class="cstat-no" title="statement not covered" >s</span>etEv(e as InstallPromptEvent); }</span>;
+    window.addEventListener('beforeinstallprompt', on);
+    window.addEventListener(<span class="fstat-no" title="function not covered" >'appinstalled', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >setDone(true))</span>;
+    return () =&gt; window.removeEventListener('beforeinstallprompt', on);
+  }, []);
+  const secure = window.isSecureContext;
+  return (
+    &lt;section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}&gt;
+      &lt;div&gt;&lt;h2 style={{ fontSize: 17, fontWeight: 700 }}&gt;Als App installieren&lt;/h2&gt;
+        &lt;p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}&gt;Dann startet das Cockpit wie eine App mit eigenem Symbol und ohne Browserleiste, auf Mac, iPhone und iPad.&lt;/p&gt;&lt;/div&gt;
+      {standalone || done ? <span class="branch-0 cbranch-no" title="branch not covered" >&lt;div className="banner"&gt;Du nutzt das Cockpit schon als App.&lt;/div&gt; : (</span>
+        &lt;&gt;
+          {ev &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;div&gt;&lt;button type="button" className="btn pri" onClick={<span class="fstat-no" title="function not covered" >as</span>ync () =&gt; { <span class="cstat-no" title="statement not covered" >ev.prompt(); <span class="cstat-no" title="statement not covered" >a</span>wait ev.userChoice; <span class="cstat-no" title="statement not covered" >s</span>etEv(null); }</span>}&gt;App jetzt installieren&lt;/button&gt;&lt;/div&gt;}</span>
+          &lt;div className="col" style={{ gap: 8, fontSize: 14, lineHeight: 1.55 }}&gt;
+            &lt;div&gt;&lt;strong&gt;iPhone und iPad (Safari):&lt;/strong&gt; Teilen-Symbol antippen, dann „Zum Home-Bildschirm“ und „Hinzufügen“.&lt;/div&gt;
+            &lt;div&gt;&lt;strong&gt;Mac (Safari):&lt;/strong&gt; Menü „Ablage“, dann „Zum Dock hinzufügen“.&lt;/div&gt;
+            &lt;div&gt;&lt;strong&gt;Mac oder Windows (Chrome, Edge):&lt;/strong&gt; Symbol „Installieren“ rechts in der Adresszeile oder der Knopf oben.&lt;/div&gt;
+          &lt;/div&gt;
+          {!secure &amp;&amp; &lt;p className="muted small" style={{ lineHeight: 1.5 }}&gt;Hinweis: Diese Adresse ist nicht verschlüsselt (kein HTTPS). Das Symbol auf dem Home-Bildschirm klappt trotzdem, das Zwischenspeichern der Oberfläche für schnelleren Start geht aber erst mit HTTPS, wie auf deinem Server im Proxmox-Container.&lt;/p&gt;}
+        &lt;/&gt;
+      )}
+    &lt;/section&gt;
+  );
+}
+&nbsp;
+export default function Template() {
+  const { template, reload, cards, meeting_day: md } = useApp();
+  const { followup, congregation } = useApp();
+  const [cong, setCong] = useState(congregation || <span class="branch-1 cbranch-no" title="branch not covered" >'')</span>;
+  const [congSaved, setCongSaved] = useState('');
+  useEffect(() =&gt; { setCong(congregation || <span class="branch-1 cbranch-no" title="branch not covered" >'')</span>; }, [congregation]);
+  const saveCong = async () =&gt; { await api.put('/api/settings/congregation', { name: cong.trim() }); await reload(); setCongSaved('Gespeichert.'); <span class="fstat-no" title="function not covered" >setTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setCongSaved(''),</span> 2500); };
+  const [fu, setFu] = useState(followup || <span class="branch-1 cbranch-no" title="branch not covered" >{ subject: '', one: '', many: '' })</span>;
+  const [fuSaved, setFuSaved] = useState('');
+  useEffect(() =&gt; { <span class="missing-if-branch" title="else path not taken" >E</span>if (followup) setFu(followup); }, [followup]);
+  const saveFu = <span class="fstat-no" title="function not covered" >as</span>ync () =&gt; { <span class="cstat-no" title="statement not covered" >await api.put('/api/settings/followup_template', fu); <span class="cstat-no" title="statement not covered" >a</span>wait reload(); <span class="cstat-no" title="statement not covered" >s</span>etFuSaved('Gespeichert.'); <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >s</span>etTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setFuSaved(''),</span> 2500); }</span>;
+  const setDay = async (day: number) =&gt; { await api.put('/api/settings/meeting_day', { day }); await reload(); };
+  const [t, setT] = useState(template || <span class="branch-1 cbranch-no" title="branch not covered" >DEFAULT)</span>;
+  const [saved, setSaved] = useState('');
+  useEffect(() =&gt; { <span class="missing-if-branch" title="else path not taken" >E</span>if (template) setT(template); }, [template]);
+&nbsp;
+  const sample = (() =&gt; {
+    const real = cards.filter((c) =&gt; c.kind === 'ann' &amp;&amp; !c.archived).slice(0, 2);
+    return real.length ? real : [
+      { title: 'Beispiel einer Bekanntmachung', announce_date: addDays(today(), 7), note: 'Ein Satz mit mehr Details.' },
+      { title: 'Noch ein Beispiel', announce_date: addDays(today(), 14), note: '' },
+    ];
+  })();
+  const save = <span class="fstat-no" title="function not covered" >as</span>ync () =&gt; { <span class="cstat-no" title="statement not covered" >await api.put('/api/settings/email_template', t); <span class="cstat-no" title="statement not covered" >a</span>wait reload(); <span class="cstat-no" title="statement not covered" >s</span>etSaved('Gespeichert.'); <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >s</span>etTimeout(()</span> =&gt; <span class="cstat-no" title="statement not covered" >setSaved(''),</span> 2500); }</span>;
+  const [rev, setRev] = useState(0); // erzwingt neues Laden der Editoren nach „Standardvorlage laden“
+  const field = (k: keyof EmailTemplate, label: string) =&gt; (
+    &lt;div className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}&gt;{label}
+      &lt;MailEditor key={`${k}-${rev}`} value={t[k]} label={label} <span class="fstat-no" title="function not covered" >onChange={(v</span>) =&gt; <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >setT((o</span>) =&gt; (<span class="cstat-no" title="statement not covered" >{ ...o, [k]: v })</span>)} /&gt;</span>
+    &lt;/div&gt;
+  );
+  return (
+    &lt;&gt;
+    &lt;section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}&gt;
+      &lt;div&gt;&lt;h2 style={{ fontSize: 17, fontWeight: 700 }}&gt;Name der Versammlung&lt;/h2&gt;
+        &lt;p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}&gt;Erscheint auf der Anmeldeseite, in der Kopfzeile und im Fenstertitel. Das letzte Wort wird farbig hervorgehoben.&lt;/p&gt;&lt;/div&gt;
+      &lt;div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}&gt;
+        &lt;input className="inp" aria-label="Name der Versammlung" maxLength={60} value={cong} onChange={(e) =&gt; setCong(e.target.value)} style={{ flex: 1, minWidth: 0 }} /&gt;
+        &lt;button className="btn pri" onClick={saveCong} disabled={!cong.trim() || cong.trim() === congregation}&gt;Speichern&lt;/button&gt;
+      &lt;/div&gt;
+      {congSaved &amp;&amp; &lt;div className="banner" style={{ padding: '6px 12px', alignSelf: 'flex-start' }}&gt;{congSaved}&lt;/div&gt;}
+    &lt;/section&gt;
+    &lt;div style={{ marginBottom: 20 }}&gt;&lt;WhoAmI /&gt;&lt;/div&gt;
+    &lt;InstallCard /&gt;
+    &lt;section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}&gt;
+      &lt;div&gt;&lt;h2 style={{ fontSize: 17, fontWeight: 700 }}&gt;Wann ist Zusammenkunft?&lt;/h2&gt;
+        &lt;p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}&gt;Bekanntmachungen werden immer unter der Woche zur Zusammenkunft angesagt. Neue bekommen automatisch den nächsten Termin, und beim Archivieren gelten sie als an diesem Tag angesagt.&lt;/p&gt;&lt;/div&gt;
+      &lt;div className="seg" role="group" aria-label="Tag der Zusammenkunft" style={{ flexWrap: 'wrap', alignSelf: 'flex-start' }}&gt;
+        {[1, 2, 3, 4, 5, 6, 0].map((d) =&gt; &lt;button key={d} type="button" className={md === d ? 'on' : ''} aria-pressed={md === d} onClick={() =&gt; setDay(d)}&gt;{WEEKDAY_NAMES[d]}&lt;/button&gt;)}
+      &lt;/div&gt;
+    &lt;/section&gt;
+    &lt;section className="card col" style={{ padding: 20, gap: 12, marginBottom: 20 }}&gt;
+      &lt;div&gt;&lt;h2 style={{ fontSize: 17, fontWeight: 700 }}&gt;Nachfragen bei Beteiligten&lt;/h2&gt;
+        &lt;p className="muted" style={{ fontSize: 14, marginTop: 2, lineHeight: 1.5 }}&gt;Du fragst pro Person nach, wie ihre Aufgaben stehen. Hat sie nur eine, gilt die erste Vorlage, bei mehreren die zweite. Du kannst den Text vor dem Senden noch ändern.&lt;/p&gt;&lt;/div&gt;
+      &lt;label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}&gt;Nachricht bei einer Aufgabe
+        &lt;textarea className="ta" style={{ minHeight: 130 }} maxLength={5000} value={fu.one} <span class="fstat-no" title="function not covered" >onChange={(e</span>) =&gt; <span class="cstat-no" title="statement not covered" >setFu({ ...fu, one: e.target.value })} /&gt;</span>&lt;/label&gt;
+      &lt;label className="col" style={{ gap: 6, fontSize: 14, fontWeight: 600 }}&gt;Nachricht bei mehreren Aufgaben
+        &lt;textarea className="ta" style={{ minHeight: 160 }} maxLength={5000} value={fu.many} <span class="fstat-no" title="function not covered" >onChange={(e</span>) =&gt; <span class="cstat-no" title="statement not covered" >setFu({ ...fu, many: e.target.value })} /&gt;</span>&lt;/label&gt;
+      &lt;div className="row" style={{ gap: 6 }}&gt;{['{name}', '{aufgabe}', '{liste}', '{ich}'].map((p) =&gt; &lt;Chip key={p} c={BLUE}&gt;{p}&lt;/Chip&gt;)}&lt;span className="muted small"&gt;Name, die eine Aufgabe, Liste aller gewählten Aufgaben, dein Name&lt;/span&gt;&lt;/div&gt;
+      &lt;div className="row" style={{ gap: 10 }}&gt;&lt;button className="btn pri" onClick={saveFu} disabled={!fu.one.trim() || !fu.many.trim()}&gt;Speichern&lt;/button&gt;{fuSaved &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;span className="banner" style={{ padding: '6px 12px' }}&gt;{fuSaved}&lt;/span&gt;}&lt;/div&gt;</span>
+    &lt;/section&gt;
+    &lt;div className="row" style={{ alignItems: 'flex-start', gap: 20 }}&gt;
+      &lt;section className="card col" style={{ flex: '1 1 380px', minWidth: 0, padding: 20, gap: 16 }}&gt;
+        {field('head', 'Anfang der E-Mail')}
+        {field('item', 'Zeile je Bekanntmachung')}
+        {field('foot', 'Ende der E-Mail')}
+        &lt;div&gt;
+          &lt;div className="muted small" style={{ fontWeight: 700, marginBottom: 8 }}&gt;Platzhalter für die Zeile&lt;/div&gt;
+          &lt;div className="row" style={{ gap: 6 }}&gt;{['{titel}', '{ansage}', '{text}'].map((p) =&gt; &lt;Chip key={p} c={BLUE}&gt;{p}&lt;/Chip&gt;)}&lt;/div&gt;
+          &lt;p className="muted small" style={{ marginTop: 8, lineHeight: 1.5 }}&gt;Leere Platzhalter fallen samt ihrer Zeile weg. Mit F, K und U machst du Text fett, kursiv oder unterstrichen, das bleibt in der E-Mail erhalten.&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div className="row" style={{ gap: 10 }}&gt;
+          &lt;button className="btn pri" onClick={save}&gt;Vorlage speichern&lt;/button&gt;
+          &lt;button className="btn" <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; { <span class="cstat-no" title="statement not covered" >setT(DEFAULT); <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >s</span>etRev((r</span>) =&gt; <span class="cstat-no" title="statement not covered" >r + 1)</span>; }</span>}&gt;Standardvorlage laden&lt;/button&gt;
+          &lt;span className="muted small"&gt;{saved}&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section className="card" style={{ flex: '1 1 380px', minWidth: 0, padding: 20, background: '#FAF9F6' }}&gt;
+        &lt;h2 style={{ fontSize: 17, fontWeight: 700 }}&gt;Vorschau&lt;/h2&gt;
+        &lt;p className="muted small" style={{ margin: '2px 0 12px' }}&gt;Mit {sample.length} aktuellen Bekanntmachungen&lt;/p&gt;
+        &lt;div className="rt mail-prev" dangerouslySetInnerHTML={{ __html: buildMail(t, sample).html }} /&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+    &lt;/&gt;
+  );
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    

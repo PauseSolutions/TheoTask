@@ -1,0 +1,429 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/util.ts</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../prettify.css" />
+    <link rel="stylesheet" href="../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../index.html">All files</a> / <a href="index.html">src</a> util.ts</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">97.56% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>120/123</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">88.18% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>97/110</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">94.28% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>33/35</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>76/76</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">4364x</span>
+<span class="cline-any cline-yes">4364x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1690x</span>
+<span class="cline-any cline-yes">5152x</span>
+<span class="cline-any cline-yes">2478x</span>
+<span class="cline-any cline-yes">452x</span>
+<span class="cline-any cline-yes">520x</span>
+<span class="cline-any cline-yes">147x</span>
+<span class="cline-any cline-yes">73x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">84x</span>
+<span class="cline-any cline-yes">1003x</span>
+<span class="cline-any cline-yes">188x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">196x</span>
+<span class="cline-any cline-yes">196x</span>
+<span class="cline-any cline-yes">196x</span>
+<span class="cline-any cline-yes">196x</span>
+<span class="cline-any cline-yes">196x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">58x</span>
+<span class="cline-any cline-yes">58x</span>
+<span class="cline-any cline-yes">57x</span>
+<span class="cline-any cline-yes">56x</span>
+<span class="cline-any cline-yes">55x</span>
+<span class="cline-any cline-yes">54x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">46x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">59x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">612x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">133x</span>
+<span class="cline-any cline-yes">133x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">598x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">312x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">95x</span>
+<span class="cline-any cline-yes">95x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">40x</span>
+<span class="cline-any cline-yes">95x</span>
+<span class="cline-any cline-yes">95x</span>
+<span class="cline-any cline-yes">95x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import type { Card, IsoDate, Person, Subtask, TaskStatus } from '../../shared/types.ts';
+&nbsp;
+export const iso = (d: Date): IsoDate =&gt; {
+  const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return z.toISOString().slice(0, 10);
+};
+export const today = () =&gt; iso(new Date());
+const at = (s: string) =&gt; new Date(s + 'T12:00:00');
+export const addDays = (s: string, n: number): IsoDate =&gt; { const d = at(s); d.setDate(d.getDate() + n); return iso(d); };
+export const diff = (s: string): number =&gt; Math.round((at(s).getTime() - at(today()).getTime()) / 864e5);
+export const fmt = (s: string | null | undefined): string =&gt; (s ? at(s).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
+export const rel = (n: number): string =&gt; (n &lt; 0 ? `seit ${-n} T. überfällig` : n === 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`);
+export const dayLabel = (s: string | null | undefined): string =&gt; (s ? `${fmt(s)}, ${rel(diff(s))}` : 'keine');
+// Donnerstag der laufenden Woche (Woche beginnt am Montag)
+export const WEEKDAY_NAMES = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+// Tag der Zusammenkunft in der laufenden Woche (Woche beginnt am Montag); day: 0 = Sonntag ... 6 = Samstag
+export const meetingOfWeek = (day = 4): IsoDate =&gt; addDays(today(), ((day + 6) % 7) - ((new Date().getDay() + 6) % 7));
+// Sonntag der laufenden Woche: alles bis dahin ist "diese Woche" (oder überfällig), danach "später"
+export const endOfWeek = (): IsoDate =&gt; addDays(today(), 6 - ((new Date().getDay() + 6) % 7));
+// Die nächsten Zusammenkünfte ab heute (heute zählt mit)
+export const nextMeetings = (day = 4, n = 4): IsoDate[] =&gt; { const first = addDays(today(), (day - new Date().getDay() + 7) % 7); return Array.from({ length: n }, (_, i) =&gt; addDays(first, 7 * i)); };
+export const fmtShort = (s: string | null | undefined): string =&gt; (s ? at(s).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }).replace(',', '') : <span class="branch-1 cbranch-no" title="branch not covered" >'');</span>
+export const daysUntilMonday = (): number =&gt; { const d = (new Date().getDay() + 6) % 7; return 7 - d; };
+export const addMonths = (s: string, m: number): IsoDate =&gt; {
+  const d = at(s);
+  const y = d.getFullYear() + Math.floor((d.getMonth() + m) / 12);
+  const mo = (((d.getMonth() + m) % 12) + 12) % 12;
+  const last = new Date(y, mo + 1, 0).getDate();
+  return iso(new Date(y, mo, Math.min(d.getDate(), last), 12));
+};
+// Restzeit bis zu einem Enddatum: "noch 3 Monate und 12 Tage"
+export function remaining(end: string | null | undefined): { text: string; warn: boolean } | null {
+  if (!end) return null;
+  const n = diff(end);
+  if (n &lt; 0) return { text: `seit ${-n} ${-n === 1 ? 'Tag' : 'Tagen'} abgelaufen`, warn: true };
+  if (n === 0) return { text: 'endet heute', warn: true };
+  const t = today();
+  let months = (at(end).getFullYear() - at(t).getFullYear()) * 12 + (at(end).getMonth() - at(t).getMonth());
+  <span class="missing-if-branch" title="if path not taken" >I</span>if (months &gt; 0 &amp;&amp; addMonths(t, months) &gt; end) <span class="cstat-no" title="statement not covered" >months -= 1;</span>
+  months = Math.max(0, months);
+  const days = n - (months ? diff(addMonths(t, months)) : 0);
+  const parts: string[] = [];
+  if (months) parts.push(`${months} ${months === 1 ? 'Monat' : 'Monate'}`);
+  if (days || !months) parts.push(`${days} ${days === 1 ? 'Tag' : 'Tage'}`);
+  return { text: `noch ${parts.join(' und ')}`, warn: n &lt;= 14 };
+}
+export function ago(ts: string): string {
+  const d = Math.floor((Date.now() - new Date(ts).getTime()) / 864e5);
+  if (d &lt;= 0) return 'heute';
+  if (d === 1) return 'gestern';
+  if (d &lt; 14) return `vor ${d} Tagen`;
+  if (d &lt; 60) return `vor ${Math.floor(d / 7)} Wochen`;
+  return `vor ${Math.floor(d / 30)} Monaten`;
+}
+// Lesbarer Titel aus einem Link: "wol.jw.org · Ermunternde Hirtenbesuche"
+export function prettyTitle(t: string): string {
+  if (!/^https?:\/\//.test(t)) return t;
+  try {
+    const u = new URL(t);
+    const last = decodeURIComponent(u.pathname.split('/').filter(Boolean).pop() || '').replace(/[-_]+/g, ' ').trim();
+    const nice = last ? (last[0] ?? <span class="branch-1 cbranch-no" title="branch not covered" >'')</span>.toUpperCase() + last.slice(1) : '';
+    return nice ? `${u.hostname.replace(/^www\./, '')} · ${nice}` : u.hostname.replace(/^www\./, '');
+  } catch { return t; }
+}
+export const stamp = (ts: string): string =&gt; new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+&nbsp;
+// Farben als Paar: [Hintergrund, Schrift]
+export type Tone = readonly [string, string];
+export const STATUS: Record&lt;TaskStatus, readonly [string, string, string]&gt; = {
+  offen: ['Offen', '#ECEBE6', '#3D434B'],
+  gefragt: ['Nachgefragt', '#E8EFFC', '#1F4E9E'],
+  erledigt: ['Done', '#E1F0F1', '#0B5258'],
+};
+export const WARN: Tone = ['#FFF1E0', '#8A4200'];
+export const GREY: Tone = ['#ECEBE6', '#3D434B'];
+export const BLUE: Tone = ['#E8EFFC', '#1F4E9E'];
+export const TEAL: Tone = ['#E1F0F1', '#0B5258'];
+export const PALETTE: Tone[] = [TEAL, BLUE, WARN, ['#F1E8F8', '#6A2C91'], ['#EAF0DA', '#455A12'], GREY];
+&nbsp;
+export const fileLabel = (n: number): string =&gt; (n === 1 ? '1 Anhang' : `${n} Anhänge`);
+export const fmtSize = (b: number): string =&gt; (b &lt; 1024 ? `${b} B` : b &lt; 1048576 ? `${Math.round(b / 1024)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+&nbsp;
+export const annKey = (c: Pick&lt;Card, 'announce_date'&gt;): string =&gt; c.announce_date || '9999-12-31';
+&nbsp;
+// Teilaufgaben (Schritte): der erste offene Schritt ist dran. Wer dran ist, bestimmt, wo die Aufgabe auftaucht.
+export const currentStep = (c: Pick&lt;Card, 'subtasks'&gt;): Subtask | null =&gt; (c.subtasks || <span class="branch-1 cbranch-no" title="branch not covered" >[])</span>.find((s) =&gt; !s.done) || null;
+export const stepInfo = (c: Pick&lt;Card, 'subtasks'&gt;) =&gt; {
+  const st = c.subtasks || <span class="branch-1 cbranch-no" title="branch not covered" >[];</span>
+  if (!st.length) return null;
+  const i = st.findIndex((s) =&gt; !s.done);
+  return { total: st.length, done: st.filter((s) =&gt; s.done).length, current: i &lt; 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >null </span>: st[i], index: i &lt; 0 ? <span class="branch-0 cbranch-no" title="branch not covered" >st.length </span>: i, all: i &lt; 0 };
+};
+export const taskPeople = (c: Pick&lt;Card, 'subtasks' | 'person_ids'&gt;): number[] =&gt; { const cur = currentStep(c); return cur &amp;&amp; cur.person_ids.length ? cur.person_ids : c.person_ids; };
+&nbsp;
+// Diskret-Modus: vertrauliche Aufgaben zeigen in Übersichten keinen Titel, keine Notiz, keine Schritte, nur Person und Frist
+export const isHidden = (c: Pick&lt;Card, 'kind' | 'confidential'&gt;, discreet: boolean | undefined): boolean =&gt; !!discreet &amp;&amp; c.kind === 'task' &amp;&amp; !!c.confidential;
+export const HIDDEN_TITLE = 'Vertraulich';
+&nbsp;
+// Suche auf der aktuellen Seite: Titel, Notiz, Bezug, Link und Namen der Beteiligten. Verborgene vertrauliche Aufgaben bleiben unauffindbar.
+export const cardMatches = (c: Card, q: string | null | undefined, people: Person[] = [], discreet = false): boolean =&gt; {
+  const t = (q || '').trim().toLowerCase();
+  if (!t) return true;
+  if (isHidden(c, discreet)) return false;
+  const names = [...(c.person_ids || <span class="branch-1 cbranch-no" title="branch not covered" >[]), .</span>..(c.subtasks || <span class="branch-1 cbranch-no" title="branch not covered" >[])</span>.<span class="fstat-no" title="function not covered" >flatMap((s</span>) =&gt; <span class="cstat-no" title="statement not covered" >s.person_ids || [])</span>].map((id) =&gt; people.find((p) =&gt; p.id === id)?.name || <span class="branch-1 cbranch-no" title="branch not covered" >'')</span>.join(' ');
+  const steps = (c.subtasks || <span class="branch-1 cbranch-no" title="branch not covered" >[])</span>.<span class="fstat-no" title="function not covered" >map((s</span>) =&gt; <span class="cstat-no" title="statement not covered" >s.title)</span>.join(' ');
+  const note = String(c.note || '').replace(/&lt;[^&gt;]*&gt;/g, ' ');
+  return `${c.title} ${note} ${c.ref || ''} ${c.url || ''} ${names} ${steps}`.toLowerCase().includes(t);
+};
+&nbsp;
+// Text eines Fehlers für die Anzeige (Fehler der Schnittstelle tragen schon einen lesbaren Text)
+export const errMsg = (e: unknown): string =&gt; (e instanceof Error ? e.message : String(e));
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../sorter.js"></script>
+        <script src="../block-navigation.js"></script>
+    </body>
+</html>
+    

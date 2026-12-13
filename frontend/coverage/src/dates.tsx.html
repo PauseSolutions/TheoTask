@@ -1,0 +1,633 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/dates.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../prettify.css" />
+    <link rel="stylesheet" href="../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../index.html">All files</a> / <a href="index.html">src</a> dates.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">88.27% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>128/145</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">83.48% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>91/109</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">80% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>56/70</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">95.34% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>82/86</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a>
+<a name='L90'></a><a href='#L90'>90</a>
+<a name='L91'></a><a href='#L91'>91</a>
+<a name='L92'></a><a href='#L92'>92</a>
+<a name='L93'></a><a href='#L93'>93</a>
+<a name='L94'></a><a href='#L94'>94</a>
+<a name='L95'></a><a href='#L95'>95</a>
+<a name='L96'></a><a href='#L96'>96</a>
+<a name='L97'></a><a href='#L97'>97</a>
+<a name='L98'></a><a href='#L98'>98</a>
+<a name='L99'></a><a href='#L99'>99</a>
+<a name='L100'></a><a href='#L100'>100</a>
+<a name='L101'></a><a href='#L101'>101</a>
+<a name='L102'></a><a href='#L102'>102</a>
+<a name='L103'></a><a href='#L103'>103</a>
+<a name='L104'></a><a href='#L104'>104</a>
+<a name='L105'></a><a href='#L105'>105</a>
+<a name='L106'></a><a href='#L106'>106</a>
+<a name='L107'></a><a href='#L107'>107</a>
+<a name='L108'></a><a href='#L108'>108</a>
+<a name='L109'></a><a href='#L109'>109</a>
+<a name='L110'></a><a href='#L110'>110</a>
+<a name='L111'></a><a href='#L111'>111</a>
+<a name='L112'></a><a href='#L112'>112</a>
+<a name='L113'></a><a href='#L113'>113</a>
+<a name='L114'></a><a href='#L114'>114</a>
+<a name='L115'></a><a href='#L115'>115</a>
+<a name='L116'></a><a href='#L116'>116</a>
+<a name='L117'></a><a href='#L117'>117</a>
+<a name='L118'></a><a href='#L118'>118</a>
+<a name='L119'></a><a href='#L119'>119</a>
+<a name='L120'></a><a href='#L120'>120</a>
+<a name='L121'></a><a href='#L121'>121</a>
+<a name='L122'></a><a href='#L122'>122</a>
+<a name='L123'></a><a href='#L123'>123</a>
+<a name='L124'></a><a href='#L124'>124</a>
+<a name='L125'></a><a href='#L125'>125</a>
+<a name='L126'></a><a href='#L126'>126</a>
+<a name='L127'></a><a href='#L127'>127</a>
+<a name='L128'></a><a href='#L128'>128</a>
+<a name='L129'></a><a href='#L129'>129</a>
+<a name='L130'></a><a href='#L130'>130</a>
+<a name='L131'></a><a href='#L131'>131</a>
+<a name='L132'></a><a href='#L132'>132</a>
+<a name='L133'></a><a href='#L133'>133</a>
+<a name='L134'></a><a href='#L134'>134</a>
+<a name='L135'></a><a href='#L135'>135</a>
+<a name='L136'></a><a href='#L136'>136</a>
+<a name='L137'></a><a href='#L137'>137</a>
+<a name='L138'></a><a href='#L138'>138</a>
+<a name='L139'></a><a href='#L139'>139</a>
+<a name='L140'></a><a href='#L140'>140</a>
+<a name='L141'></a><a href='#L141'>141</a>
+<a name='L142'></a><a href='#L142'>142</a>
+<a name='L143'></a><a href='#L143'>143</a>
+<a name='L144'></a><a href='#L144'>144</a>
+<a name='L145'></a><a href='#L145'>145</a>
+<a name='L146'></a><a href='#L146'>146</a>
+<a name='L147'></a><a href='#L147'>147</a>
+<a name='L148'></a><a href='#L148'>148</a>
+<a name='L149'></a><a href='#L149'>149</a>
+<a name='L150'></a><a href='#L150'>150</a>
+<a name='L151'></a><a href='#L151'>151</a>
+<a name='L152'></a><a href='#L152'>152</a>
+<a name='L153'></a><a href='#L153'>153</a>
+<a name='L154'></a><a href='#L154'>154</a>
+<a name='L155'></a><a href='#L155'>155</a>
+<a name='L156'></a><a href='#L156'>156</a>
+<a name='L157'></a><a href='#L157'>157</a>
+<a name='L158'></a><a href='#L158'>158</a>
+<a name='L159'></a><a href='#L159'>159</a>
+<a name='L160'></a><a href='#L160'>160</a>
+<a name='L161'></a><a href='#L161'>161</a>
+<a name='L162'></a><a href='#L162'>162</a>
+<a name='L163'></a><a href='#L163'>163</a>
+<a name='L164'></a><a href='#L164'>164</a>
+<a name='L165'></a><a href='#L165'>165</a>
+<a name='L166'></a><a href='#L166'>166</a>
+<a name='L167'></a><a href='#L167'>167</a>
+<a name='L168'></a><a href='#L168'>168</a>
+<a name='L169'></a><a href='#L169'>169</a>
+<a name='L170'></a><a href='#L170'>170</a>
+<a name='L171'></a><a href='#L171'>171</a>
+<a name='L172'></a><a href='#L172'>172</a>
+<a name='L173'></a><a href='#L173'>173</a>
+<a name='L174'></a><a href='#L174'>174</a>
+<a name='L175'></a><a href='#L175'>175</a>
+<a name='L176'></a><a href='#L176'>176</a>
+<a name='L177'></a><a href='#L177'>177</a>
+<a name='L178'></a><a href='#L178'>178</a>
+<a name='L179'></a><a href='#L179'>179</a>
+<a name='L180'></a><a href='#L180'>180</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">154x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">31x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">68x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">216x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">49x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">231x</span>
+<span class="cline-any cline-yes">216x</span>
+<span class="cline-any cline-yes">216x</span>
+<span class="cline-any cline-yes">231x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">219x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">928x</span>
+<span class="cline-any cline-yes">928x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">219x</span>
+<span class="cline-any cline-yes">219x</span>
+<span class="cline-any cline-yes">219x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-yes">291x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">291x</span>
+<span class="cline-any cline-yes">291x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-yes">291x</span>
+<span class="cline-any cline-yes">13x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">979x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">329x</span>
+<span class="cline-any cline-yes">329x</span>
+<span class="cline-any cline-yes">535x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">55x</span>
+<span class="cline-any cline-yes">55x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon, IconButton } from './icons.tsx';
+import { today, addDays, addMonths, daysUntilMonday, fmt, fmtShort, diff, rel, nextMeetings } from './util.ts';
+&nbsp;
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+&nbsp;
+// Schnellwahl: [Beschriftung, () =&gt; ISO-Datum]
+export type Preset = [label: string, get: () =&gt; string];
+export const PRESETS: Record&lt;'follow' | 'ann' | 'start' | 'event' | 'mail' | 'end', Preset[]&gt; = {
+  follow: [['Morgen', () =&gt; addDays(today(), 1)], ['In 3 Tagen', () =&gt; addDays(today(), 3)], ['Nächste Woche', () =&gt; addDays(today(), daysUntilMonday())], ['In 2 Wochen', () =&gt; addDays(today(), 14)], ['In 1 Monat', () =&gt; addMonths(today(), 1)]],
+  ann: [[<span class="fstat-no" title="function not covered" >'Heute', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >today()]</span>, [<span class="fstat-no" title="function not covered" >'Morgen', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addDays(today(), 1)]</span>, [<span class="fstat-no" title="function not covered" >'Nächste Woche', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addDays(today(), daysUntilMonday())]</span>, [<span class="fstat-no" title="function not covered" >'In 2 Wochen', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addDays(today(), 14)]</span>, [<span class="fstat-no" title="function not covered" >'In 4 Wochen', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addDays(today(), 28)]</span>],
+  start: [['Heute', () =&gt; today()], ['Morgen', () =&gt; addDays(today(), 1)], ['Nächste Woche', () =&gt; addDays(today(), daysUntilMonday())], ['In 2 Wochen', () =&gt; addDays(today(), 14)], ['In 1 Monat', () =&gt; addMonths(today(), 1)]],
+  event: [['Heute', () =&gt; today()], ['Morgen', () =&gt; addDays(today(), 1)], ['Nächste Woche', () =&gt; addDays(today(), daysUntilMonday())], ['In 2 Wochen', () =&gt; addDays(today(), 14)], ['In 1 Monat', () =&gt; addMonths(today(), 1)]],
+  mail: [[<span class="fstat-no" title="function not covered" >'Heute', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >today()]</span>, [<span class="fstat-no" title="function not covered" >'Morgen', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addDays(today(), 1)]</span>, [<span class="fstat-no" title="function not covered" >'In 3 Tagen', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addDays(today(), 3)]</span>, [<span class="fstat-no" title="function not covered" >'In 1 Woche', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addDays(today(), 7)]</span>],
+  end: [[<span class="fstat-no" title="function not covered" >'In 1 Monat', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addMonths(today(), 1)]</span>, [<span class="fstat-no" title="function not covered" >'In 3 Monaten', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addMonths(today(), 3)]</span>, [<span class="fstat-no" title="function not covered" >'In 6 Monaten', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addMonths(today(), 6)]</span>, [<span class="fstat-no" title="function not covered" >'In 1 Jahr', ()</span> =&gt; <span class="cstat-no" title="statement not covered" >addMonths(today(), 12)]</span>],
+};
+&nbsp;
+// Schnellwahl für Bekanntmachungen: die nächsten Zusammenkünfte
+export const annPresets = (day: number): Preset[] =&gt; nextMeetings(day, 4).map((iso, i) =&gt; [i === 0 ? (iso === today() ? <span class="branch-0 cbranch-no" title="branch not covered" >'Heute (Zusammenkunft)' </span>: 'Nächste Zusammenkunft') : i === 1 ? 'Übernächste' : `In ${i} Wochen`, () =&gt; iso]);
+&nbsp;
+// Monatskalender, Woche beginnt am Montag; mark = Wochentag (0 = So), der hervorgehoben wird
+export function Calendar({ value, onPick, mark }: { value?: string | null; onPick: (iso: string) =&gt; void; mark?: number }) {
+  const [ym, setYm] = useState((value || <span class="branch-1 cbranch-no" title="branch not covered" >today()</span>).slice(0, 7));
+  const [y = 0, m = 1] = ym.split('-').map(Number);
+  const lead = (new Date(y, m - 1, 1, 12).getDay() + 6) % 7;
+  const days = new Date(y, m, 0).getDate();
+  const t = today();
+  const shift = (n: number) =&gt; { const d = new Date(y, m - 1 + n, 1, 12); setYm(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); };
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) =&gt; i + 1)];
+  return (
+    &lt;div className="cal" role="group" aria-label="Kalender"&gt;
+      &lt;div className="cal-head"&gt;
+        &lt;IconButton icon="chevL" label="Vorheriger Monat" onClick={() =&gt; shift(-1)} /&gt;
+        &lt;div className="cal-title"&gt;{MONTHS[m - 1]} {y}&lt;/div&gt;
+        &lt;IconButton icon="chevR" label="Nächster Monat" onClick={() =&gt; shift(1)} /&gt;
+      &lt;/div&gt;
+      &lt;div className="cal-grid"&gt;
+        {WD.map((d) =&gt; &lt;div key={d} className="cal-wd"&gt;{d}&lt;/div&gt;)}
+        {cells.map((d, i) =&gt; {
+          if (!d) return &lt;div key={`e${i}`} /&gt;;
+          const iso = `${ym}-${String(d).padStart(2, '0')}`;
+          const cls = ['cal-day', iso === value ? 'sel' : '', iso === t ? 'today' : '', iso &lt; t ? 'past' : '', (i % 7) &gt; 4 ? 'we' : '', mark !== undefined &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >new Date(`${iso}T12:00:00`).getDay() === mark </span>? <span class="branch-0 cbranch-no" title="branch not covered" >'mark' </span>: ''].join(' ');
+          return &lt;button key={iso} type="button" className={cls} aria-label={fmt(iso)} aria-pressed={iso === value} onClick={() =&gt; onPick(iso)}&gt;{d}&lt;/button&gt;;
+        })}
+      &lt;/div&gt;
+      &lt;div className="cal-foot"&gt;
+        &lt;button type="button" className="link" onClick={() =&gt; { setYm(t.slice(0, 7)); onPick(t); }}&gt;Heute&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  );
+}
+&nbsp;
+function QuickChips({ presets, value, onPick, onClear }: { presets: Preset[]; value: string | null | undefined; onPick: (iso: string) =&gt; void; onClear: (() =&gt; void) | null }) {
+  return (
+    &lt;div className="qchips"&gt;
+      {onClear &amp;&amp; &lt;button type="button" className="qchip" onClick={onClear} aria-label="Datum entfernen"&gt;&lt;span className="q1" style={{ display: 'flex', alignItems: 'center', gap: 6 }}&gt;&lt;Icon n="x" size={14} /&gt;Kein Datum&lt;/span&gt;&lt;span className="q2"&gt;entfernen&lt;/span&gt;&lt;/button&gt;}
+      {presets.map(([label, get]) =&gt; {
+        const iso = get();
+        return (
+          &lt;button key={label} type="button" className={`qchip ${iso === value ? 'on' : ''}`} onClick={() =&gt; onPick(iso)}&gt;
+            &lt;span className="q1"&gt;{label}&lt;/span&gt;&lt;span className="q2"&gt;{fmtShort(iso)}&lt;/span&gt;
+          &lt;/button&gt;
+        );
+      })}
+    &lt;/div&gt;
+  );
+}
+&nbsp;
+// Datumsfeld: Schnellwahl mit einem Tipp, Tag für Tag verschieben, Kalender bei Bedarf.
+export function DateField({ value, onChange, presets = PRESETS.follow, clearable = true, startOpen = false, mark }: {
+  value: string | null | undefined; onChange: (iso: string | null) =&gt; void; presets?: Preset[]; clearable?: boolean; startOpen?: boolean; mark?: number;
+}) {
+  const [open, setOpen] = useState(startOpen);
+  const pick = (v: string | null) =&gt; { onChange(v); setOpen(false); };
+  return (
+    &lt;div className="datef"&gt;
+      &lt;div className="datef-bar"&gt;
+        {value &amp;&amp; &lt;IconButton icon="chevL" label="Einen Tag früher" onClick={() =&gt; onChange(addDays(value, -1))} /&gt;}
+        &lt;button type="button" className={`datef-main ${value ? '' : 'empty'}`} aria-expanded={open} <span class="fstat-no" title="function not covered" >onClick={()</span> =&gt; <span class="cstat-no" title="statement not covered" >setOpen(!open)}&gt;</span>
+          &lt;Icon n="calendar" size={20} /&gt;
+          {value ? (
+            &lt;span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.2, minWidth: 0 }}&gt;
+              &lt;strong style={{ whiteSpace: 'nowrap' }}&gt;{fmt(value)}&lt;/strong&gt;
+              &lt;span className="muted small" style={{ whiteSpace: 'nowrap' }}&gt;{rel(diff(value))}&lt;/span&gt;
+            &lt;/span&gt;
+          ) : &lt;span&gt;Datum wählen&lt;/span&gt;}
+          &lt;Icon n="chevD" size={16} style={{ marginLeft: 'auto', transform: open ? <span class="branch-0 cbranch-no" title="branch not covered" >'rotate(180deg)' </span>: 'none' }} /&gt;
+        &lt;/button&gt;
+        {value &amp;&amp; &lt;IconButton icon="chevR" label="Einen Tag später" onClick={() =&gt; onChange(addDays(value, 1))} /&gt;}
+      &lt;/div&gt;
+      &lt;QuickChips presets={presets} value={value} onPick={pick} onClear={value &amp;&amp; clearable ? () =&gt; pick(null) : null} /&gt;
+      {open &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >&lt;Calendar value={value} onPick={pick} mark={mark} /&gt;}</span>
+    &lt;/div&gt;
+  );
+}
+&nbsp;
+// Kleiner Aufklapp-Container, schließt bei Klick daneben oder Esc
+export function Popover({ trigger, children, align = 'right', up = false, wide = false, block = false }: {
+  trigger: (s: { open: boolean; toggle: () =&gt; void }) =&gt; ReactNode;
+  children: (s: { close: () =&gt; void }) =&gt; ReactNode;
+  align?: 'left' | 'right'; up?: boolean; wide?: boolean; block?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState({ dx: 0, up: false });
+  const ref = useRef&lt;HTMLSpanElement&gt;(null);
+  const popRef = useRef&lt;HTMLDivElement&gt;(null);
+  const dxRef = useRef(0);
+  // Nach dem Öffnen prüfen, ob das Fenster aus dem Bild ragt (z. B. Knopf ganz links auf dem Handy): seitlich zurückschieben, bei Platzmangel unten nach oben aufklappen
+  useLayoutEffect(() =&gt; {
+    if (!open || !popRef.current) { dxRef.current = 0; setPlace({ dx: 0, up: false }); return undefined; }
+    const measure = () =&gt; {
+      const el = popRef.current;
+      <span class="missing-if-branch" title="if path not taken" >I</span>if (!el) <span class="cstat-no" title="statement not covered" >return;</span>
+      // Platz oben und unten vom Knopf aus rechnen, nicht von der aktuellen Lage: so stimmt es auch, wenn das Fenster wächst (Kalender aufklappen)
+      const r = el.getBoundingClientRect();
+      const trig = ref.current?.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth, vh = window.innerHeight;
+      const M = 8, bar = vw &lt;= 900 ? 84 : <span class="branch-1 cbranch-no" title="branch not covered" >0; // unten die Tableiste</span>
+      let dx = 0;
+      const left = r.left - dxRef.current, right = r.right - dxRef.current;
+      if (left &lt; M) dx = M - left; else <span class="cstat-no" title="statement not covered" ><span class="missing-if-branch" title="else path not taken" >E</span>if (right &gt; vw - M) <span class="cstat-no" title="statement not covered" >dx = vw - M - right;</span></span>
+      const below = trig ? vh - bar - trig.bottom - 6 : <span class="branch-1 cbranch-no" title="branch not covered" >Infinity;</span>
+      const above = trig ? trig.top - 6 - M : <span class="branch-1 cbranch-no" title="branch not covered" >0;</span>
+      const flip = !up &amp;&amp; !!trig &amp;&amp; r.height &gt; below &amp;&amp; <span class="branch-3 cbranch-no" title="branch not covered" >r.height &lt;= above;</span>
+      dxRef.current = dx;
+      setPlace((o) =&gt; (o.dx === dx &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >o.up === flip </span>? <span class="branch-0 cbranch-no" title="branch not covered" >o </span>: { dx, up: flip }));
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? <span class="branch-0 cbranch-no" title="branch not covered" >new ResizeObserver(measure) </span>: null;
+    ro?.observe(popRef.current);
+    return () =&gt; ro?.disconnect();
+  }, [open, up]);
+  useEffect(() =&gt; {
+    if (!open) return undefined;
+    const away = (e: Event) =&gt; { if (ref.current &amp;&amp; !ref.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) =&gt; { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('touchstart', away);
+    document.addEventListener('keydown', esc, true);
+    return () =&gt; { document.removeEventListener('mousedown', away); document.removeEventListener('touchstart', away); document.removeEventListener('keydown', esc, true); };
+  }, [open]);
+  return (
+    &lt;span className={`popwrap ${block ? 'block' : ''}`} ref={ref}&gt;
+      {trigger({ open, toggle: () =&gt; setOpen(!open) })}
+      {open &amp;&amp; &lt;div ref={popRef} className={`pop ${align} ${wide ? 'wide' : ''} ${up || place.up ? <span class="branch-0 cbranch-no" title="branch not covered" >'up' </span>: ''}`} style={place.dx ? { transform: `translateX(${place.dx}px)` } : undefined} role="dialog"&gt;{children({ close: () =&gt; setOpen(false) })}&lt;/div&gt;}
+    &lt;/span&gt;
+  );
+}
+&nbsp;
+// Wiedervorlage in zwei Tipps: Uhr-Symbol, dann Zeitpunkt
+export function SnoozeButton({ text, align, value, onPick, mark, presets = PRESETS.follow, label = 'Wiedervorlage setzen', icon = 'clock', removeLabel = 'Wiedervorlage entfernen' }: {
+  text?: string; align?: 'left' | 'right'; value?: string | null; onPick: (iso: string | null) =&gt; void; mark?: number; presets?: Preset[];
+  label?: string; icon?: string; removeLabel?: string;
+}) {
+  const [cal, setCal] = useState(false);
+  return (
+    &lt;Popover align={align} trigger={({ toggle, open }) =&gt; (text
+      ? &lt;button type="button" className={`ib txt ${open ? 'on' : ''}`} style={{ minHeight: 44 }} aria-label={label} aria-expanded={open} onClick={() =&gt; { setCal(false); toggle(); }}&gt;&lt;Icon n={icon} size={18} /&gt;{text}&lt;/button&gt;
+      : &lt;IconButton icon={icon} label={label} onClick={() =&gt; { setCal(false); toggle(); }} pressed={open} /&gt;)}&gt;
+      {({ close }) =&gt; (
+        &lt;div className="col" style={{ gap: 2 }}&gt;
+          &lt;div className="lbl" style={{ margin: '4px 8px 6px' }}&gt;{label}&lt;/div&gt;
+          {presets.map(([l, get]) =&gt; {
+            const iso = get();
+            return (
+              &lt;button key={l} type="button" className="prow" onClick={() =&gt; { onPick(iso); close(); }}&gt;
+                &lt;span&gt;{l}&lt;/span&gt;&lt;span className="muted small"&gt;{fmtShort(iso)}&lt;/span&gt;
+              &lt;/button&gt;
+            );
+          })}
+          &lt;button type="button" className="prow" onClick={() =&gt; setCal(!cal)}&gt;&lt;span&gt;&lt;Icon n="calendar" size={16} style={{ display: 'inline-block', verticalAlign: '-3px', marginRight: 8 }} /&gt;Datum wählen&lt;/span&gt;&lt;/button&gt;
+          {cal &amp;&amp; &lt;Calendar value={value} mark={mark} onPick={(v) =&gt; { onPick(v); close(); }} /&gt;}
+          {value &amp;&amp; &lt;button type="button" className="prow" onClick={() =&gt; { onPick(null); close(); }}&gt;&lt;span className="muted"&gt;{removeLabel}&lt;/span&gt;&lt;/button&gt;}
+        &lt;/div&gt;
+      )}
+    &lt;/Popover&gt;
+  );
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../sorter.js"></script>
+        <script src="../block-navigation.js"></script>
+    </body>
+</html>
+    

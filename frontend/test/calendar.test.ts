@@ -1,5 +1,5 @@
 // Tests für die Kalender-Logik
-import { test, describe } from 'node:test';
+import { test, describe } from 'vitest';
 import assert from 'node:assert/strict';
 import { card, project } from './factory.ts';
 import { monthGrid, ymAdd, monthTitle, daysInMonth, eventSpan, eventDays, eventDayInfo, calendarItems, clampEnd, splitEvents, projectSpan, spanDays } from '../src/calendar.ts';

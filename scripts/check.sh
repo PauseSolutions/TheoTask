@@ -28,7 +28,7 @@ step "Backend: Tests (Login, Aufgaben, Schritte, Anhänge, Sicherung ...)"
 (cd backend && npm test --silent 2>&1 | grep -E "^(not ok|# (tests|pass|fail))" ; test "${PIPESTATUS[0]}" -eq 0)
 
 step "Frontend: Tests"
-(cd frontend && npm test --silent 2>&1 | grep -E "^(not ok|# (tests|pass|fail))" ; test "${PIPESTATUS[0]}" -eq 0)
+(cd frontend && npm test 2>&1 | grep -E "(FAIL|✗|×|Test Files|Tests  )" ; test "${PIPESTATUS[0]}" -eq 0)
 
 step "Frontend: Build"
 (cd frontend && npm run build --silent >/dev/null)

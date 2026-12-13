@@ -1,0 +1,360 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/views/Projects.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="../../theme.js"></script>
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        
+        <label class="theme-select quiet">
+            Theme
+            <select id="themeSelect" autocomplete="off">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="legacy">Legacy</option>
+            </select>
+        </label>
+
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/views</a> Projects.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">81.53% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>53/65</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">67.39% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>31/46</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">75.86% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>22/29</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">86.84% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>33/38</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a>
+<a name='L70'></a><a href='#L70'>70</a>
+<a name='L71'></a><a href='#L71'>71</a>
+<a name='L72'></a><a href='#L72'>72</a>
+<a name='L73'></a><a href='#L73'>73</a>
+<a name='L74'></a><a href='#L74'>74</a>
+<a name='L75'></a><a href='#L75'>75</a>
+<a name='L76'></a><a href='#L76'>76</a>
+<a name='L77'></a><a href='#L77'>77</a>
+<a name='L78'></a><a href='#L78'>78</a>
+<a name='L79'></a><a href='#L79'>79</a>
+<a name='L80'></a><a href='#L80'>80</a>
+<a name='L81'></a><a href='#L81'>81</a>
+<a name='L82'></a><a href='#L82'>82</a>
+<a name='L83'></a><a href='#L83'>83</a>
+<a name='L84'></a><a href='#L84'>84</a>
+<a name='L85'></a><a href='#L85'>85</a>
+<a name='L86'></a><a href='#L86'>86</a>
+<a name='L87'></a><a href='#L87'>87</a>
+<a name='L88'></a><a href='#L88'>88</a>
+<a name='L89'></a><a href='#L89'>89</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">36x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">21x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { useState, type FormEvent } from 'react';
+import type { Project } from '../../../shared/types.ts';
+import { api } from '../api.ts';
+import { useApp, Chip, Empty } from '../ctx.tsx';
+import { Icon } from '../icons.tsx';
+import { SnoozeButton, PRESETS } from '../dates.tsx';
+import ProjectCard from './projects/ProjectCard.tsx';
+import { periodText } from './projects/parts.tsx';
+import { TEAL, errMsg } from '../util.ts';
+&nbsp;
+export default function Projects() {
+  const { projects, cards, reload, setView, setTaskFilter, toast } = useApp();
+  const [name, setName] = useState('');
+  const [start, setStart] = useState&lt;string | null&gt;(null);
+  const [end, setEnd] = useState&lt;string | null&gt;(null);
+  const [showArch, setShowArch] = useState(false);
+  const [err, setErr] = useState('');
+&nbsp;
+  const run = async (fn: () =&gt; Promise&lt;unknown&gt;) =&gt; { setErr(''); try { await fn(); await reload(); return true; } catch (e) { setErr(errMsg(e)); return false; } };
+  const stats = (p: Project) =&gt; ({
+    open: cards.filter((c) =&gt; c.kind === 'task' &amp;&amp; !c.archived &amp;&amp; c.project_id === p.id).length,
+    done: cards.filter((c) =&gt; c.kind === 'task' &amp;&amp; c.archived &amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >c.project_id === p.id)</span>.length,
+  });
+  const active = projects.filter((p) =&gt; !p.archived);
+  const arch = projects.filter((p) =&gt; p.archived);
+&nbsp;
+  const create = async (e: FormEvent) =&gt; {
+    e.preventDefault();
+    const n = name.trim();
+    <span class="missing-if-branch" title="if path not taken" >I</span>if (!n) <span class="cstat-no" title="statement not covered" >return;</span>
+    const ok = await run(async () =&gt; { await api.post('/api/projects', { name: n, start_date: start, end_date: end }); });
+    if (ok) { setName(''); setStart(null); setEnd(null); toast({ text: `Projekt „${n}“ angelegt` }); }
+  };
+  const archive = async (p: Project) =&gt; {
+    await run(() =&gt; api.patch(`/api/projects/${p.id}`, { archived: !p.archived }));
+    toast({
+      text: p.archived ? <span class="branch-0 cbranch-no" title="branch not covered" >`„${p.name}“ wiederhergestellt` </span>: `„${p.name}“ archiviert`, action: 'Rückgängig',
+      onAction: <span class="fstat-no" title="function not covered" >as</span>ync () =&gt; { <span class="cstat-no" title="statement not covered" >await api.patch(`/api/projects/${p.id}`, { archived: p.archived }); <span class="cstat-no" title="statement not covered" >a</span>wait reload(); }</span>,
+    });
+  };
+  const remove = <span class="fstat-no" title="function not covered" >as</span>ync (p: Project) =&gt; {
+    const ok = <span class="cstat-no" title="statement not covered" >await <span class="fstat-no" title="function not covered" >run(()</span> =&gt; <span class="cstat-no" title="statement not covered" >api.del(`/api/projects/${p.id}`))</span>;</span>
+<span class="cstat-no" title="statement not covered" >    if (ok) <span class="cstat-no" title="statement not covered" >toast({ text: `„${p.name}“ gelöscht` });</span></span>
+  };
+  const card = (p: Project, i: number) =&gt; (
+    &lt;ProjectCard key={p.id} p={p} index={i} stats={stats(p)} extra={{ notes: cards.filter((c) =&gt; c.kind === 'info' &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >c.project_id === p.id)</span>.length, events: cards.filter((c) =&gt; c.kind === 'event' &amp;&amp; <span class="branch-1 cbranch-no" title="branch not covered" >c.project_id === p.id)</span>.length }}
+      onOpen={() =&gt; setView('projekt', p.id)}
+<span class="fstat-no" title="function not covered" >      onChange={(p</span>art: Record&lt;string, unknown&gt;) =&gt; <span class="cstat-no" title="statement not covered" ><span class="fstat-no" title="function not covered" >run(()</span> =&gt; <span class="cstat-no" title="statement not covered" >api.patch(`/api/projects/${p.id}`, part))</span>}</span>
+      onArchive={() =&gt; archive(p)} <span class="fstat-no" title="function not covered" >onDelete={()</span> =&gt; <span class="cstat-no" title="statement not covered" >remove(p)}</span>
+      onTasks={() =&gt; { setTaskFilter({ project: p.id }); setView('aufgaben'); }} /&gt;
+  );
+&nbsp;
+  return (
+    &lt;&gt;
+      &lt;form className="addbar addbar-wrap" onSubmit={create}&gt;
+        &lt;Icon n="briefcase" size={22} style={{ color: '#0B5258' }} /&gt;
+        &lt;input aria-label="Neues Projekt" placeholder="Neues Projekt, zum Beispiel Dienstkomitee, dann Enter" value={name} onChange={(e) =&gt; setName(e.target.value)} maxLength={80} /&gt;
+        {(start || end) &amp;&amp; &lt;Chip c={TEAL}&gt;&lt;Icon n="calendar" size={14} /&gt;{periodText({ start_date: start, end_date: end })}&lt;/Chip&gt;}
+        &lt;SnoozeButton text="Beginn" value={start} presets={PRESETS.start} label="Beginn (optional)" icon="flag" removeLabel="Beginn entfernen" onPick={(d) =&gt; { setStart(d); <span class="missing-if-branch" title="if path not taken" >I</span>if (d &amp;&amp; end &amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >end &lt; d)</span> <span class="cstat-no" title="statement not covered" >setEnd(null); }</span>} /&gt;
+        &lt;SnoozeButton text="Ende" value={end} presets={PRESETS.end} label="Ende (optional)" icon="calendar" removeLabel="Ende entfernen" <span class="fstat-no" title="function not covered" >onPick={(d</span>) =&gt; <span class="cstat-no" title="statement not covered" >setEnd(start &amp;&amp; d &amp;&amp; d &lt; start ? start : d)} /&gt;</span>
+        &lt;button className="ib go txt" type="submit" style={{ minHeight: 48, padding: '0 20px' }} disabled={!name.trim()}&gt;&lt;Icon n="check" size={20} /&gt;Anlegen&lt;/button&gt;
+      &lt;/form&gt;
+      &lt;p className="muted small" style={{ marginTop: -10, lineHeight: 1.5 }}&gt;Beginn und Ende sind freiwillig und stehen im Kalender. Ohne Ende läuft ein Projekt dauerhaft, mit Ende siehst du die Restzeit in Monaten und Tagen. Beides kannst du jederzeit ändern.&lt;/p&gt;
+      {err &amp;&amp; &lt;div className="err" role="alert"&gt;{err}&lt;/div&gt;}
+&nbsp;
+      {projects.length === 0 &amp;&amp; (
+        &lt;section className="card col" style={{ padding: '44px 24px', alignItems: 'center', textAlign: 'center', gap: 12 }}&gt;
+          &lt;span style={{ width: 84, height: 84, borderRadius: 24, background: '#E1F0F1', color: '#0B5258', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}&gt;&lt;Icon n="briefcase" size={42} /&gt;&lt;/span&gt;
+          &lt;h2 style={{ fontSize: 20, fontWeight: 700 }}&gt;Noch keine Projekte&lt;/h2&gt;
+          &lt;p className="muted" style={{ fontSize: 15, lineHeight: 1.55, maxWidth: 460 }}&gt;Projekte bündeln Aufgaben, zum Beispiel „Dienstkomitee“ oder „Essen für den Kreisaufseher“. Aufgaben gehen auch ganz ohne Projekt.&lt;/p&gt;
+        &lt;/section&gt;
+      )}
+&nbsp;
+      {active.length &gt; 0 &amp;&amp; &lt;div className="agrid"&gt;{active.map((p, i) =&gt; card(p, i))}&lt;/div&gt;}
+&nbsp;
+      {arch.length &gt; 0 &amp;&amp; (
+        &lt;section className="col" style={{ gap: 12 }}&gt;
+          &lt;button type="button" className="link" style={{ alignSelf: 'flex-start' }} aria-expanded={showArch} onClick={() =&gt; setShowArch(!showArch)}&gt;
+            {showArch ? 'Archivierte Projekte ausblenden' : `Archivierte Projekte anzeigen · ${arch.length}`}
+          &lt;/button&gt;
+          {showArch &amp;&amp; &lt;div className="agrid"&gt;{arch.map((p, i) =&gt; card(p, active.length + i))}&lt;/div&gt;}
+        &lt;/section&gt;
+      )}
+      {projects.length &gt; 0 &amp;&amp; active.length === 0 &amp;&amp; <span class="branch-2 cbranch-no" title="branch not covered" >&lt;Empty&gt;Alle Projekte sind archiviert.&lt;/Empty&gt;}</span>
+    &lt;/&gt;
+  );
+}
+&nbsp;
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
+                at 2026-12-13T06:40:30.534Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    
