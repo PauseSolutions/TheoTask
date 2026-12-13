@@ -27,7 +27,9 @@ export function Calendar({ value, onPick, mark }: { value?: string | null; onPic
   const days = new Date(y, m, 0).getDate();
   const t = today();
   const shift = (n: number) => { const d = new Date(y, m - 1 + n, 1, 12); setYm(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); };
+  // Immer sechs Wochenzeilen: so bleibt der Kalender in jedem Monat gleich hoch und die Knöpfe wandern beim Blättern nicht
   const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
+  while (cells.length < 42) cells.push(null);
   return (
     <div className="cal" role="group" aria-label="Kalender">
       <div className="cal-head">
@@ -38,7 +40,7 @@ export function Calendar({ value, onPick, mark }: { value?: string | null; onPic
       <div className="cal-grid">
         {WD.map((d) => <div key={d} className="cal-wd">{d}</div>)}
         {cells.map((d, i) => {
-          if (!d) return <div key={`e${i}`} />;
+          if (!d) return <div key={`e${i}`} className="cal-day" aria-hidden="true" style={{ visibility: 'hidden' }} />;
           const iso = `${ym}-${String(d).padStart(2, '0')}`;
           const cls = ['cal-day', iso === value ? 'sel' : '', iso === t ? 'today' : '', iso < t ? 'past' : '', (i % 7) > 4 ? 'we' : '', mark !== undefined && new Date(`${iso}T12:00:00`).getDay() === mark ? 'mark' : ''].join(' ');
           return <button key={iso} type="button" className={cls} aria-label={fmt(iso)} aria-pressed={iso === value} onClick={() => onPick(iso)}>{d}</button>;
@@ -102,38 +104,53 @@ export function Popover({ trigger, children, align = 'right', up = false, wide =
   align?: 'left' | 'right'; up?: boolean; wide?: boolean; block?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState({ dx: 0, up: false });
+  // Lage: am Computer hängt das Fenster per CSS am Knopf (dx = seitlich zurückgeschoben, up = nach oben).
+  // Auf dem Handy liegt es fest im Bild (fixed, damit nichts es verdeckt oder abschneidet), aber direkt am Knopf: darunter, bei Platzmangel darüber.
+  type Place = { dx: number; up: boolean; fixed?: { left: number; width: number; top?: number; bottom?: number; maxH: number } };
+  const [place, setPlace] = useState<Place>({ dx: 0, up: false });
   const ref = useRef<HTMLSpanElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const dxRef = useRef(0);
-  // Nach dem Öffnen prüfen, ob das Fenster aus dem Bild ragt (z. B. Knopf ganz links auf dem Handy): seitlich zurückschieben, bei Platzmangel unten nach oben aufklappen
   useLayoutEffect(() => {
     if (!open || !popRef.current) { dxRef.current = 0; setPlace({ dx: 0, up: false }); return undefined; }
     const measure = () => {
       const el = popRef.current;
       if (!el) return;
-      // Platz oben und unten vom Knopf aus rechnen, nicht von der aktuellen Lage: so stimmt es auch, wenn das Fenster wächst (Kalender aufklappen)
-      const r = el.getBoundingClientRect();
       const trig = ref.current?.getBoundingClientRect();
       const vw = document.documentElement.clientWidth, vh = window.innerHeight;
-      const M = 8, bar = vw <= 900 ? 84 : 0; // unten die Tableiste
-      let dx = 0;
-      const left = r.left - dxRef.current, right = r.right - dxRef.current;
-      if (left < M) dx = M - left; else if (right > vw - M) dx = vw - M - right;
-      const below = trig ? vh - bar - trig.bottom - 6 : Infinity;
-      const above = trig ? trig.top - 6 - M : 0;
-      const flip = !up && !!trig && r.height > below && r.height <= above;
-      dxRef.current = dx;
-      setPlace((o) => (o.dx === dx && o.up === flip ? o : { dx, up: flip }));
+      const M = 8;
+      let next: Place;
+      if (vw <= 900 && trig) {
+        const bar = 84; // unten die Tableiste
+        const width = Math.min(wide ? 380 : 320, vw - 2 * M);
+        const left = Math.max(M, Math.min(align === 'left' ? trig.left : trig.right - width, vw - M - width));
+        const h = el.scrollHeight + 2; // natürliche Höhe, auch wenn das Fenster gerade gekürzt ist
+        const below = vh - bar - trig.bottom - 6, above = trig.top - 6 - M;
+        const flip = !up && h > below && above > below;
+        const room = Math.max(120, Math.floor(flip ? above : below));
+        next = { dx: 0, up: flip, fixed: { left, width, maxH: room, ...(flip ? { bottom: vh - trig.top + 6 } : { top: trig.bottom + 6 }) } };
+      } else {
+        // Platz oben und unten vom Knopf aus rechnen, nicht von der aktuellen Lage: so stimmt es auch, wenn das Fenster wächst (Kalender aufklappen)
+        const r = el.getBoundingClientRect();
+        let dx = 0;
+        const left = r.left - dxRef.current, right = r.right - dxRef.current;
+        if (left < M) dx = M - left; else if (right > vw - M) dx = vw - M - right;
+        const below = trig ? vh - trig.bottom - 6 : Infinity;
+        const above = trig ? trig.top - 6 - M : 0;
+        next = { dx, up: !up && !!trig && r.height > below && r.height <= above };
+      }
+      dxRef.current = next.dx;
+      setPlace((o) => (JSON.stringify(o) === JSON.stringify(next) ? o : next));
     };
     measure();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(popRef.current);
-    // Baut die Seite hinter dem offenen Fenster noch einmal um (Knopf rutscht), neu rechnen
+    // Baut die Seite hinter dem offenen Fenster noch einmal um (Knopf rutscht) oder scrollt sie, neu rechnen
     if (ro) { ro.observe(document.body); if (ref.current) ro.observe(ref.current); }
     window.addEventListener('resize', measure);
-    return () => { ro?.disconnect(); window.removeEventListener('resize', measure); };
-  }, [open, up]);
+    window.addEventListener('scroll', measure, true);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
+  }, [open, up, align, wide]);
   useEffect(() => {
     if (!open) return undefined;
     const away = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
@@ -146,7 +163,7 @@ export function Popover({ trigger, children, align = 'right', up = false, wide =
   return (
     <span className={`popwrap ${block ? 'block' : ''}`} ref={ref}>
       {trigger({ open, toggle: () => setOpen(!open) })}
-      {open && <div ref={popRef} className={`pop ${align} ${wide ? 'wide' : ''} ${up || place.up ? 'up' : ''}`} style={place.dx ? { transform: `translateX(${place.dx}px)` } : undefined} role="dialog">{children({ close: () => setOpen(false) })}</div>}
+      {open && <div ref={popRef} className={`pop ${align} ${wide ? 'wide' : ''} ${up || place.up ? 'up' : ''}`} style={place.fixed ? { position: 'fixed', left: place.fixed.left, width: place.fixed.width, top: place.fixed.top, bottom: place.fixed.bottom, maxHeight: place.fixed.maxH, overflowY: 'auto' } : place.dx ? { transform: `translateX(${place.dx}px)` } : undefined} role="dialog">{children({ close: () => setOpen(false) })}</div>}
     </span>
   );
 }

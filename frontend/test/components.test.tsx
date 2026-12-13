@@ -132,6 +132,13 @@ describe('Datum wählen', () => {
     await user().click(screen.getByRole('button', { name: 'Heute' }));
     expect(pick).toHaveBeenLastCalledWith('2026-12-11');
   });
+  test('Kalender hat in jedem Monat dieselbe Höhe: immer 42 Tagesfelder, damit beim Blättern nichts wandert', async () => {
+    renderApp(<Calendar value="2026-02-10" onPick={vi.fn()} />); // Februar 2026 füllt nur vier Wochen
+    const count = () => document.querySelectorAll('.cal-grid .cal-day').length;
+    expect(count()).toBe(42);
+    for (let i = 0; i < 6; i++) { await user().click(screen.getByRole('button', { name: 'Nächster Monat' })); expect(count()).toBe(42); }
+    expect(document.querySelectorAll('.cal-grid button.cal-day').length).toBeGreaterThanOrEqual(28); // nur echte Tage sind Knöpfe, die Füllfelder nicht
+  });
   test('Kalender: die Woche beginnt am Montag, der Tag des Werts ist markiert', () => {
     renderApp(<Calendar value="2026-12-11" onPick={vi.fn()} />);
     const days = screen.getAllByText(/^(Mo|Di|Mi|Do|Fr|Sa|So)$/).map((e) => e.textContent);

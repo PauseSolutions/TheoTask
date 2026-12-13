@@ -420,6 +420,35 @@ describe('Datumsfenster sind überall heil', () => {
       await page.keyboard.press('Escape');
     });
   }
+  // Beim Blättern durch die Monate darf sich nichts bewegen (sonst tippt man daneben), und das Fenster hängt dicht am Knopf
+  for (const w of [1280, 390]) {
+    test(`Kalender bleibt beim Blättern an derselben Stelle und sitzt am Knopf bei ${w}px`, async () => {
+      await page.setViewportSize({ width: w, height: 900 });
+      await goto('projekte', '.gcard');
+      const trig = 'form.addbar button[aria-label="Beginn (optional)"]';
+      await page.locator(trig).first().scrollIntoViewIfNeeded();
+      await openCal(trig);
+      await page.waitForTimeout(300);
+      const geo = () => page.evaluate(() => {
+        const q = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+        const n = q('.cal button[aria-label="Nächster Monat"]'), p = q('.cal button[aria-label="Vorheriger Monat"]'), pop = q('.pop');
+        return { nx: Math.round(n.left), ny: Math.round(n.top), px: Math.round(p.left), py: Math.round(p.top), h: Math.round(pop.height) };
+      });
+      const first = await geo();
+      for (let i = 0; i < 14; i++) {
+        await page.locator('.cal button[aria-label="Nächster Monat"]').click();
+        const g = await geo();
+        assert.deepEqual(g, first, `Monat ${i + 1} weiter: Knöpfe oder Fenster haben sich bewegt (${JSON.stringify(first)} → ${JSON.stringify(g)})`);
+      }
+      // Abstand zum Knopf, der das Fenster geöffnet hat
+      const gap = await page.evaluate((t) => {
+        const a = document.querySelector(t)!.getBoundingClientRect(), p = document.querySelector('.pop')!.getBoundingClientRect();
+        return Math.min(Math.abs(p.top - a.bottom), Math.abs(a.top - p.bottom));
+      }, trig);
+      assert.ok(gap <= 24, `Fenster sitzt ${Math.round(gap)}px vom Knopf entfernt`);
+      await page.keyboard.press('Escape');
+    });
+  }
   test('Zurück auf Standardbreite', async () => { await page.setViewportSize({ width: 1280, height: 900 }); });
 });
 

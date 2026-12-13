@@ -1,7 +1,7 @@
 /* Handy-Feinheiten, Personenauswahl, Aufgaben-Filter, Bild-Anhänge, Heute am Handy, Verschieben-Tasten */
-/* Handy: Aufklappfenster als Blatt am unteren Rand, nie aus dem Bild; Verschieben-Tasten ordentlich in einem Raster nebeneinander */
+/* Handy: Aufklappfenster direkt am Knopf, nie aus dem Bild; Verschieben-Tasten ordentlich in einem Raster nebeneinander */
 @media (max-width:900px){
-  .pop:not(.usermenu .pop){position:fixed;left:8px;right:8px;top:auto !important;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:calc(100dvh - 90px - env(safe-area-inset-top));overflow-y:auto;transform:none !important;z-index:70;box-shadow:0 -8px 40px rgba(0,0,0,.28)}
+  .pop:not(.usermenu .pop){position:fixed;transform:none !important;z-index:70;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.28)} /* Lage (am Knopf, oben oder unten) rechnet Popover in dates.tsx */
   .entry-foot{padding-left:0}
   .entry-push{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
   .entry-push > span:first-child{grid-column:1/-1}
