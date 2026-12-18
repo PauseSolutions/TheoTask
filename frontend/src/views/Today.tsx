@@ -5,7 +5,7 @@ import WhoAmI from '../WhoAmI.tsx';
 import Entry from '../Entry.tsx';
 import { taskPeople } from '../util.ts';
 import { Icon } from '../icons.tsx';
-import { WARN, GREY, BLUE, TEAL, PALETTE, today, diff, annKey, type Tone } from '../util.ts';
+import { WARN, GREY, BLUE, TEAL, today, diff, annKey, type Tone } from '../util.ts';
 
 const UNDATED_MAX = 5;
 import Onboarding from './today/Onboarding.tsx';
@@ -14,7 +14,7 @@ import { Tile, Sun } from './today/parts.tsx';
 
 export default function Today() {
   const { cards, people, user, me, setView, openFollowUp, setTaskFilter } = useApp();
-  const [tab, setTab] = useState<'mine' | 'follow' | 'ann' | 'wait' | null>(null);
+  const [tab, setTab] = useState<'mine' | 'follow' | 'ann' | null>(null);
   const t = today();
   const h = new Date().getHours();
   const hello = h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
@@ -28,7 +28,6 @@ export default function Today() {
   const dueNow = tasks.filter((c) => c.due_date && c.due_date <= t).sort(byDue);
   const mineNow = dueNow.filter(isMine);
   const follow = dueNow.filter((c) => !isMine(c));
-  const waiting = tasks.filter((c) => c.status === 'gefragt' && !isMine(c));
   const annOpen = cards.filter((c) => c.kind === 'ann' && !c.archived).sort((a, b) => annKey(a).localeCompare(annKey(b)));
   const annSoon = annOpen.filter((c) => diff(annKey(c)) <= 3);
   // Offene Aufgaben ohne Datum: nirgends fällig, aber noch zu erledigen. Älteste zuerst, damit nichts liegen bleibt.
@@ -36,12 +35,11 @@ export default function Today() {
   const doneToday = cards.filter((c) => c.archived && c.done_on === t).length;
   const need = mineNow.length + follow.length + annSoon.length;
 
-  type TabKey = 'mine' | 'follow' | 'ann' | 'wait';
+  type TabKey = 'mine' | 'follow' | 'ann';
   const tabs: { k: TabKey; icon: string; tone: Tone; label: string; short: string; sub: string; items: Card[]; hot?: boolean }[] = [
     { k: 'mine', icon: 'tasks', tone: mineNow.length ? WARN : TEAL, label: 'Für mich', short: 'Für mich', sub: 'was du selbst erledigst', items: mineNow, hot: true },
     { k: 'follow', icon: 'clock', tone: follow.length ? WARN : TEAL, label: 'Nachfassen', short: 'Nachfassen', sub: 'bei anderen nachhaken', items: follow, hot: true },
     { k: 'ann', icon: 'megaphone', tone: BLUE, label: 'Bekanntmachungen', short: 'Ansagen', sub: 'in den nächsten Tagen', items: annSoon },
-    { k: 'wait', icon: 'repeat', tone: PALETTE[4] ?? GREY, label: 'Wartet auf Antwort', short: 'Wartet', sub: 'nachgefragt', items: waiting },
   ];
   const active = tabs.find((x) => x.k === (tab || (tabs.find((x2) => x2.items.length) || tabs[0])?.k)) ?? tabs[0]!;
 
@@ -85,7 +83,7 @@ export default function Today() {
             ))}
           </div>
           <div className="col" style={{ gap: 12 }}>
-            {(active.k === 'follow' || active.k === 'wait')
+            {active.k === 'follow'
               ? groupByPerson(active.items).map(([pid, list]) => {
                 const pn = people.find((p) => p.id === pid);
                 const col = pid ? personColor(people, pid) : GREY;

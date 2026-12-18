@@ -37,10 +37,11 @@ describe('Heute', () => {
     expect(screen.getByText(/Hier ist noch alles leer/)).toBeInTheDocument();
     expect(screen.getAllByText(/^SCHRITT \d$/i)).toHaveLength(3);
   });
-  test('Vier Kacheln mit den richtigen Zahlen, die erste mit Inhalt ist offen', () => {
+  test('Drei Kacheln mit den richtigen Zahlen (kein „Wartet auf Antwort“), die erste mit Inhalt ist offen', () => {
     renderApp(<Today />, { cards });
     const tiles = screen.getAllByRole('button').filter((b) => b.classList.contains('tile'));
-    expect(tiles.map((t) => within(t).getByText(/^\d+$/).textContent)).toEqual(['2', '1', '1', '1']);
+    expect(tiles.map((t) => within(t).getByText(/^\d+$/).textContent)).toEqual(['2', '1', '1']);
+    expect(screen.queryByText(/Wartet auf Antwort/)).toBeNull();
     expect(tiles[0]).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Meine überfällige' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Von Max fällig' })).toBeNull();
