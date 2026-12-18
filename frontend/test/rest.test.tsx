@@ -154,7 +154,7 @@ describe('Einstellungen', () => {
 });
 
 describe('Sicherung', () => {
-  const status = { files: [{ name: 'theotask-2026-12-10T03-00-00.zip', size: 2048, created: '2026-12-10T03:00:00.000Z', kind: 'auto' }], last_export: null, counts: { cards: 12, people: 5, projects: 2, attachments: 3 } };
+  const status = { keep: 14, files: [{ name: 'theotask-2026-12-10T03-00-00.zip', size: 2048, created: '2026-12-10T03:00:00.000Z', kind: 'auto' }], last_export: null, counts: { cards: 12, people: 5, projects: 2, attachments: 3 } };
   test('Zeigt Zahlen, warnt, wenn nie heruntergeladen wurde, und listet automatische Sicherungen', async () => {
     m.get.mockResolvedValue(status);
     renderApp(<Backup />);
@@ -163,6 +163,23 @@ describe('Sicherung', () => {
     expect(screen.getByText(/Noch nie heruntergeladen/)).toBeInTheDocument();
     expect(screen.getByText(/2 KB/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute('href', '/api/backup/files/theotask-2026-12-10T03-00-00.zip');
+  });
+  test('Anzahl der behaltenen Sicherungen: Auswahl zeigt den Stand und speichert die Änderung', async () => {
+    m.get.mockResolvedValue({ ...status, keep: 20 });
+    m.put.mockResolvedValue({ ...status, keep: 30 });
+    renderApp(<Backup />);
+    const sel = await screen.findByRole('combobox', { name: 'Wie viele Sicherungen behalten' });
+    expect(sel).toHaveValue('20'); // auch ein Wert außerhalb der Vorschläge wird angezeigt
+    await user().selectOptions(sel, '30');
+    expect(m.put).toHaveBeenCalledWith('/api/backup/settings', { keep: 30 });
+    expect(await screen.findByText('Es bleiben die letzten 30 Sicherungen.')).toBeInTheDocument();
+  });
+  test('Anzahl behalten: Fehler vom Server wird angezeigt', async () => {
+    m.get.mockResolvedValue(status);
+    m.put.mockRejectedValue(new Error('Bitte eine Zahl von 1 bis 90 wählen.'));
+    renderApp(<Backup />);
+    await user().selectOptions(await screen.findByRole('combobox', { name: 'Wie viele Sicherungen behalten' }), '7');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bitte eine Zahl von 1 bis 90');
   });
   test('„Jetzt sichern“ legt eine Sicherung an', async () => {
     m.get.mockResolvedValue(status); m.post.mockResolvedValue(status);

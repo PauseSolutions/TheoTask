@@ -297,6 +297,18 @@ describe('Anhänge', () => {
 });
 
 describe('Sicherung', () => {
+  test('Anzahl der behaltenen Sicherungen: Standard 14, einstellbar von 1 bis 90, Ungültiges wird abgelehnt, ältere werden gelöscht', async () => {
+    assert.equal((await api.get('/api/backup/status')).json.keep, 14);
+    for (const bad of [0, 91, -1, 2.5, '7', null, undefined]) assert.equal((await api.put('/api/backup/settings', { keep: bad })).status, 400, String(bad));
+    assert.equal((await api.put('/api/backup/settings', {})).status, 400);
+    const r = await api.put('/api/backup/settings', { keep: 2 });
+    assert.equal(r.status, 200); assert.equal(r.json.keep, 2);
+    assert.equal((await api.get('/api/backup/status')).json.keep, 2, 'bleibt gespeichert');
+    for (let i = 0; i < 3; i++) { assert.equal((await api.post('/api/backup/create')).status, 201); await new Promise((res) => setTimeout(res, 1100)); }
+    const auto = (await api.get('/api/backup/status')).json.files.filter((f: { kind: string }) => f.kind === 'auto');
+    assert.equal(auto.length, 2, 'nur die letzten zwei bleiben');
+    assert.equal((await api.put('/api/backup/settings', { keep: 14 })).json.keep, 14);
+  });
   test('Export enthält die Daten, Einspielen braucht das Passwort und stellt den Stand wieder her', async () => {
     const keep = await newTask({ title: 'Bleibt nach dem Einspielen' });
     const keepPr = (await api.post('/api/projects', { name: 'Sicherungs-Projekt', start_date: addDays(2), end_date: addDays(40) })).json;

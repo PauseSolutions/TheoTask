@@ -63,4 +63,4 @@ export interface Bootstrap {
 }
 export interface AuthStatus { hasUsers: boolean; user: User | null; congregation: string }
 export interface BackupFileInfo { name: string; size: number; created: IsoTime; kind: 'auto' | 'vor-import' }
-export interface BackupStatus { files: BackupFileInfo[]; last_export: IsoTime | null; counts: { cards: number; people: number; projects: number; attachments: number } }
+export interface BackupStatus { files: BackupFileInfo[]; keep: number; last_export: IsoTime | null; counts: { cards: number; people: number; projects: number; attachments: number } }

@@ -3,18 +3,25 @@ import multer from 'multer';
 import fs from 'node:fs';
 import path from 'node:path';
 import { q } from '../db.ts';
-import { createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME } from '../backup.ts';
+import { createBackupFile, importBackup, listBackups, writeBackup, BACKUP_NAME, KEEP_DEFAULT, KEEP_MIN, KEEP_MAX, validKeep } from '../backup.ts';
 import { verifyPassword, lockedFor, recordFail, recordSuccess } from '../auth.ts';
 import { UPLOAD_DIR, BACKUP_DIR, TMP_DIR } from '../config.ts';
 import { wrap, bad } from '../http.ts';
 
 const importUpload = multer({ dest: TMP_DIR, limits: { fileSize: 2 * 1024 ** 3, files: 1, fields: 5 } });
 
+// Wie viele automatische Sicherungen bleiben: Einstellung des Servers (nicht Teil einer Sicherung)
+const getKeep = async (): Promise<number> => {
+  const v = (await q("SELECT value FROM settings WHERE key='backup_keep'"))[0]?.value?.keep;
+  return validKeep(v) ? v : KEEP_DEFAULT;
+};
+
 export default function backupRoutes(app: Express): void {
   let importing = false;
 
   const backupStatus = async () => ({
     files: listBackups(BACKUP_DIR),
+    keep: await getKeep(),
     last_export: (await q("SELECT value FROM settings WHERE key='last_export'"))[0]?.value?.at || null,
     counts: (await q(`SELECT
       (SELECT count(*)::int FROM cards) AS cards, (SELECT count(*)::int FROM people) AS people,
@@ -31,8 +38,16 @@ export default function backupRoutes(app: Express): void {
     await q("INSERT INTO settings(key, value) VALUES ('last_export', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ at: new Date().toISOString() })]);
   }));
 
+  // Anzahl der Sicherungen, die der Server behält. Überzählige ältere werden erst bei der nächsten Sicherung gelöscht.
+  app.put('/api/backup/settings', wrap(async (req, res) => {
+    const keep = req.body?.keep;
+    if (!validKeep(keep)) return bad(res, `Bitte eine Zahl von ${KEEP_MIN} bis ${KEEP_MAX} wählen.`);
+    await q("INSERT INTO settings(key, value) VALUES ('backup_keep', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [JSON.stringify({ keep })]);
+    res.json(await backupStatus());
+  }));
+
   app.post('/api/backup/create', wrap(async (req, res) => {
-    await createBackupFile(BACKUP_DIR, UPLOAD_DIR);
+    await createBackupFile(BACKUP_DIR, UPLOAD_DIR, 'theotask', await getKeep());
     res.status(201).json(await backupStatus());
   }));
 
@@ -83,7 +98,7 @@ export default function backupRoutes(app: Express): void {
 async function autoBackupTick() {
   try {
     const last = listBackups(BACKUP_DIR).find((b) => b.kind === 'auto');
-    if (!last || Date.now() - Date.parse(last.created) > 20 * 3600 * 1000) await createBackupFile(BACKUP_DIR, UPLOAD_DIR);
+    if (!last || Date.now() - Date.parse(last.created) > 20 * 3600 * 1000) await createBackupFile(BACKUP_DIR, UPLOAD_DIR, 'theotask', await getKeep());
   } catch (e) {
     console.error('Automatische Sicherung fehlgeschlagen:', e instanceof Error ? e.message : e);
   }

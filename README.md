@@ -22,7 +22,7 @@ Personen, Archiv und Excel-Export. Die Oberfläche folgt dem UX-Design-Prototyp.
 | Browser | Strenge CSP (nur eigene Skripte, keine externen Schriften oder Dienste), `X-Frame-Options: DENY`, kein Referrer |
 | Netz | Im Container lauscht Node auf Port 3000, erreichbar nur für deinen Proxy (`ALLOW_FROM`), PostgreSQL nur lokal mit Passwort, HTTPS macht der Proxy |
 | Dienst | Eigener Systembenutzer ohne Shell, systemd-Härtung (nur der Upload-Ordner ist beschreibbar) |
-| Sicherung | In der App unter **Sicherung**: ZIP mit allen Daten und Anhängen herunterladen, wieder einspielen (Passwort-Abfrage, automatische Sicherheitskopie davor). Dazu täglich automatisch auf dem Server (14 Stück) und zusätzlich per Cron ein Datenbank-Dump nach `/var/backups/theotask`. Zugänge und Passwörter sind nicht in der Sicherung |
+| Sicherung | In der App unter **Sicherung**: ZIP mit allen Daten und Anhängen herunterladen, wieder einspielen (Passwort-Abfrage, automatische Sicherheitskopie davor). Dazu täglich automatisch auf dem Server (Standard 14 Stück, einstellbar von 1 bis 90) und zusätzlich per Cron ein Datenbank-Dump nach `/var/backups/theotask`. Zugänge und Passwörter sind nicht in der Sicherung |
 
 Nicht eingebaut, bewusst: Selbstregistrierung, „Passwort vergessen“-Mail (Zurücksetzen nur auf dem Server),
 Rollen und Rechte (alle Zugänge sehen alles), Verschlüsselung ruhender Daten (dafür Proxmox/ZFS-Verschlüsselung nutzen).

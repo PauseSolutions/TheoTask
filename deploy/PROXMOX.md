@@ -128,7 +128,7 @@ Auf dem Mac in der App unter **Sicherung** „Sicherung herunterladen (ZIP)“, 
 | Einstellungen ändern | `nano /etc/theotask.env`, dann `systemctl restart theotask` |
 | Sicherung von Hand | `theotask-backup` (Datenbank und Anhänge nach `/var/backups/theotask`) |
 
-Sicherungen: Die App legt täglich eine ZIP-Sicherung unter `/var/lib/theotask/backups` an (letzte 14), dazu läuft täglich
+Sicherungen: Die App legt täglich eine ZIP-Sicherung unter `/var/lib/theotask/backups` an (Standard: die letzten 14, in der App unter Sicherung einstellbar), dazu läuft täglich
 `theotask-backup`. Beides liegt im selben Container. Zusätzlich sollte der Container in Proxmox gesichert werden
 (Rechenzentrum, Sicherung, Zeitplan), oder die ZIP-Sicherung wird regelmäßig heruntergeladen.
 

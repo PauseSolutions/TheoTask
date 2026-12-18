@@ -26,6 +26,11 @@ export default function Backup() {
     try { setSt(await api.post<BackupStatus>('/api/backup/create')); setMsg('Sicherung auf dem Server angelegt.'); } catch (e) { setErr(errMsg(e)); }
   }
 
+  async function keepChange(keep: number) {
+    setErr(''); setMsg('');
+    try { setSt(await api.put<BackupStatus>('/api/backup/settings', { keep })); setMsg(`Es bleiben die letzten ${keep} Sicherungen.`); } catch (e) { setErr(errMsg(e)); }
+  }
+
   async function removeFile(name: string) {
     setErr(''); setMsg('');
     try { setSt(await api.del<BackupStatus>(`/api/backup/files/${name}`)); setDelName(null); setMsg('Sicherung gelöscht.'); } catch (e) { setErr(errMsg(e)); }
@@ -61,9 +66,15 @@ export default function Backup() {
       <section className="card col" style={{ padding: '18px 20px', gap: 12 }}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div><h2 style={{ fontSize: 17, fontWeight: 700 }}>Automatische Sicherungen auf dem Server</h2>
-            <p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Einmal täglich, die letzten 14 bleiben. Sie liegen auf demselben Rechner wie die App, ersetzen also keine Kopie an anderer Stelle.</p></div>
+            <p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Einmal täglich. Sie liegen auf demselben Rechner wie die App, ersetzen also keine Kopie an anderer Stelle.</p></div>
           <button className="btn" onClick={createNow}>Jetzt sichern</button>
         </div>
+        {st && <label className="row" style={{ gap: 10, fontSize: 15, fontWeight: 600 }}>Aufbewahren:
+          <select className="inp" style={{ width: 'auto', minHeight: 44 }} aria-label="Wie viele Sicherungen behalten" value={st.keep} onChange={(e) => keepChange(Number(e.target.value))}>
+            {[...new Set([3, 7, 14, 30, 60, 90, st.keep])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n === 1 ? 'Nur die letzte' : `Die letzten ${n}`}</option>)}
+          </select>
+          <span className="muted small" style={{ fontWeight: 400 }}>Ältere werden bei der nächsten Sicherung gelöscht.</span>
+        </label>}
         {st && st.files.length === 0 && <p className="muted" style={{ fontSize: 15 }}>Noch keine automatische Sicherung. Die erste entsteht kurz nach dem Start.</p>}
         {st && st.files.map((f) => (
           <div key={f.name} className="row" style={{ justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid #EEECE6' }}>

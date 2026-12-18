@@ -93,12 +93,16 @@ export function listBackups(dir: string): BackupFileInfo[] {
     .sort((a, b) => b.created.localeCompare(a.created));
 }
 
+// So viele automatische Sicherungen bleiben (einstellbar auf der Seite Sicherung); Sicherheitskopien vor Importen: die letzten 5
+export const KEEP_DEFAULT = 14, KEEP_MIN = 1, KEEP_MAX = 90;
+export const validKeep = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= KEEP_MIN && (n as number) <= KEEP_MAX;
+
 function prune(dir: string, prefix: string, keep: number): void {
   const old = listBackups(dir).filter((b) => b.name.startsWith(prefix)).slice(keep);
   for (const b of old) fs.unlinkSync(path.join(dir, b.name));
 }
 
-export async function createBackupFile(dir: string, uploadDir: string, prefix = 'theotask'): Promise<string> {
+export async function createBackupFile(dir: string, uploadDir: string, prefix = 'theotask', keep = KEEP_DEFAULT): Promise<string> {
   fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const name = `${prefix}-${stamp()}.zip`;
   const tmp = path.join(dir, `${name}.part`);
@@ -109,7 +113,7 @@ export async function createBackupFile(dir: string, uploadDir: string, prefix = 
     fs.rmSync(tmp, { force: true });
     throw e;
   }
-  prune(dir, prefix, prefix === 'theotask' ? 14 : 5);
+  prune(dir, prefix, prefix === 'theotask' ? keep : 5);
   return name;
 }
 
