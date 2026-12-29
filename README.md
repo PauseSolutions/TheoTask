@@ -49,6 +49,12 @@ scripts/mac-service.sh install     # einrichten und starten, auch zum Aktualisie
 scripts/mac-service.sh status      # läuft es?   (weiter: restart | stop | log)
 ```
 
+## Windows-App (eigene Installation für einen Windows-Rechner)
+
+Ordner `desktop/`: Ein Installer (`Cockpit-Setup-<Version>.exe`), der Cockpit samt eigener Datenbank auf einem Windows-10/11-Rechner einrichtet (Electron-Fenster, Node 22 und PostgreSQL 16 sind eingebaut, alles nur lokal erreichbar, startet leer, Zugang wird beim ersten Start angelegt). Die Daten liegen in `%APPDATA%\Cockpit`.
+Bauen: auf GitHub unter **Actions → Windows-Installer → Run workflow**, danach die Datei unter **Artifacts** herunterladen. Lokal (Linux/macOS mit `makensis`, `unzip`, `xz`): `cd desktop && npm ci && npm run dist`.
+Der Installer ist nicht signiert (Windows zeigt „Unbekannter Herausgeber“: Weitere Informationen → Trotzdem ausführen). Test der Start-Abfolge unter Linux: `cd desktop && npm test` (braucht PostgreSQL).
+
 ## Installation im Proxmox-LXC
 
 Komplette Anleitung mit Proxy-Beispielen (nginx, Caddy, Nginx Proxy Manager, Traefik), Update, Sicherung und Fehlersuche:

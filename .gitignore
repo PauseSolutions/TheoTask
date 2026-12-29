@@ -5,3 +5,8 @@ uploads/
 .pgdata/
 *.log
 backups/
+
+# Windows-Installer: heruntergeladene und gebaute Dateien
+desktop/.cache/
+desktop/build/
+desktop/dist/

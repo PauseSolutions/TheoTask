@@ -43,3 +43,8 @@ Diese Regeln gelten für jede Sitzung und jeden, der an diesem Repository arbeit
 - Gemeinsame Typen (Karte, Person, Projekt, ...) stehen in `shared/types.ts`, Server und Oberfläche benutzen dieselben.
 - Der Server läuft ohne Build direkt mit Node (ab 22.18). Darum nur „löschbare“ TypeScript-Syntax: keine `enum`, keine `namespace`, keine Parameter-Eigenschaften im Konstruktor. Relative Importe enden auf `.ts` bzw. `.tsx`, Typen werden mit `import type` geholt.
 - Rückfallpunkt vor der Umstellung auf TypeScript: Commit `ec17273` (Stand vom 12.12.2026, auf `main` bis zum Abschluss der Umstellung).
+
+## Windows-App (`desktop/`)
+- Eigenständiger Installer (Electron + Node + PostgreSQL), gebaut per GitHub Actions „Windows-Installer“ oder `cd desktop && npm run dist`. Code-Änderungen an Server/Oberfläche kommen beim nächsten Bau automatisch mit.
+- `desktop/lib/stack.cjs` startet Datenbank und Server; Test: `cd desktop && npm test` (Linux mit PostgreSQL, nicht Teil von `check.sh`, weil der Mac das nicht hat).
+- Auf Windows ist nichts davon automatisch getestet. Änderungen am Installer sagt man dem Nutzer ehrlich als „ungetestet auf Windows“.

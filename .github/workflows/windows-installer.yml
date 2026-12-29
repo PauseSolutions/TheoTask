@@ -1,0 +1,29 @@
+# Baut den Windows-Installer (Cockpit-Setup-<Version>.exe) und legt ihn als Download beim Lauf ab:
+# GitHub → Actions → „Windows-Installer“ → Run workflow → nach dem Lauf unten unter „Artifacts“.
+name: Windows-Installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Programme für den Installer
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq nsis unzip xz-utils
+      - name: Oberfläche bauen
+        run: npm ci --no-audit --no-fund && npm run build
+        working-directory: frontend
+      - name: Windows-Installer bauen
+        run: npm ci --no-audit --no-fund && npm run dist
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cockpit-Setup-Windows
+          path: desktop/dist/Cockpit-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30

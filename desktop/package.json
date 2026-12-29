@@ -1,0 +1,51 @@
+{
+  "name": "cockpit-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cockpit für Windows: Fenster, Server und Datenbank in einem Installer",
+  "main": "main.cjs",
+  "license": "UNLICENSED",
+  "scripts": {
+    "prepare-bundle": "node scripts/prepare.mjs",
+    "dist": "node scripts/prepare.mjs && electron-builder --win dir --x64 --publish never && node scripts/installer.mjs",
+    "test": "node --test test/*.test.mjs",
+    "icon": "node scripts/icon.mjs"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "de.pause-it.cockpit",
+    "productName": "Cockpit",
+    "copyright": "Alle Rechte vorbehalten",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "lib/**",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/resources",
+        "to": "."
+      }
+    ],
+    "icon": "assets/icon.png",
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "asar": true
+  }
+}

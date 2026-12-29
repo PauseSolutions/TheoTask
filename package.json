@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Nur Werkzeuge für die Entwicklung (Code-Prüfung). Die App selbst liegt in backend/ und frontend/.",
   "scripts": {
-    "lint": "eslint backend/src backend/test backend/layout frontend/src frontend/test shared",
+    "lint": "eslint backend/src backend/test backend/layout frontend/src frontend/test shared desktop/main.cjs desktop/lib desktop/scripts desktop/test",
     "typecheck": "tsc -p backend && tsc -p frontend"
   },
   "devDependencies": {

@@ -7,7 +7,7 @@ import react from 'eslint-plugin-react';
 import hooks from 'eslint-plugin-react-hooks';
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', 'frontend/dist/**', 'screenshots/**', 'frontend/public/**'] },
+  { ignores: ['**/node_modules/**', 'frontend/dist/**', 'screenshots/**', 'frontend/public/**', 'desktop/dist/**', 'desktop/build/**', 'desktop/.cache/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -18,6 +18,11 @@ export default tseslint.config(
       'no-control-regex': 'off', // \x00-\x1f in Dateinamen-Filtern ist Absicht
       '@typescript-eslint/no-namespace': 'off', // express.d.ts erweitert die Anfrage
     },
+  },
+  {
+    files: ['desktop/**/*.{cjs,mjs}'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' }, // .cjs-Dateien (Electron) nutzen require
   },
   {
     files: ['backend/**/*.ts'],
