@@ -1,10 +1,11 @@
 # Baut den Windows-Installer (Cockpit-Setup-<Version>.exe) und legt ihn als Download beim Lauf ab:
-# GitHub → Actions → „Windows-Installer“ → Run workflow → nach dem Lauf unten unter „Artifacts“.
+# GitHub → Actions → „Windows-Installer“ → Run workflow. Danach liegt die .exe direkt unter „Releases“ (rechts auf der Startseite des Repos),
+# zusätzlich als ZIP beim Lauf unter „Artifacts“.
 name: Windows-Installer
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # nötig, um die Veröffentlichung (Release) mit der .exe anzulegen
 jobs:
   installer:
     runs-on: ubuntu-24.04
@@ -27,3 +28,10 @@ jobs:
           path: desktop/dist/Cockpit-Setup-*.exe
           if-no-files-found: error
           retention-days: 30
+      - name: Release mit der .exe anlegen (zum direkten Herunterladen)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./desktop/package.json').version")
+          TAG="windows-v${VERSION}-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" desktop/dist/Cockpit-Setup-*.exe --target "$GITHUB_SHA" --title "Cockpit für Windows ${VERSION} (Bau ${GITHUB_RUN_NUMBER})" --notes "Installer für Windows 10/11 (64 Bit). Nicht signiert: bei der Windows-Warnung auf „Weitere Informationen“ und „Trotzdem ausführen“ klicken. Daten liegen in %APPDATA%\\Cockpit."
