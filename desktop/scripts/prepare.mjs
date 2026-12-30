@@ -46,7 +46,9 @@ if (!fs.existsSync(path.join(dist, 'index.html'))) {
 }
 fs.cpSync(dist, path.join(out, 'server', 'frontend', 'dist'), { recursive: true });
 
-// 3. Server als EINE Datei (statt tausender Paketdateien). Liegt dort, wo der Server die Oberfläche erwartet (../../frontend/dist).
+// 3. Server als EINE Datei. Braucht die Pakete des Servers zum Einbinden; auf einem frisch ausgecheckten Rechner sind sie noch nicht da.
+if (!fs.existsSync(path.join(root, 'backend', 'node_modules', 'express'))) sh('npm', ['ci', '--no-audit', '--no-fund'], { cwd: path.join(root, 'backend') });
+// Liegt dort, wo der Server die Oberfläche erwartet (../../frontend/dist).
 await build({
   entryPoints: [path.join(root, 'backend', 'src', 'index.ts')],
   outfile: path.join(out, 'server', 'backend', 'src', 'server.mjs'),
