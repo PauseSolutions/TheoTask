@@ -37,9 +37,10 @@ const ping = (port) => new Promise((resolve) => {
 });
 
 // opts: pgBin (Ordner mit initdb, pg_ctl), nodeBin (node.exe), serverDir (Ordner mit backend/ und frontend/dist), dataDir (Daten des Benutzers),
+//       serverEntry (Startdatei im backend-Ordner),
 //       spawnOpts (nur für Tests: z. B. uid/gid), log (Funktion)
 async function startStack(opts) {
-  const { pgBin, nodeBin, serverDir, dataDir, spawnOpts = {}, log = () => {} } = opts;
+  const { pgBin, nodeBin, serverDir, dataDir, spawnOpts = {}, log = () => {}, serverEntry = 'src/server.mjs' } = opts;
   const pgData = path.join(dataDir, 'db');
   const cfgFile = path.join(dataDir, 'stack.json');
   fs.mkdirSync(dataDir, { recursive: true });
@@ -71,7 +72,7 @@ async function startStack(opts) {
   const uploads = path.join(dataDir, 'uploads');
   const backups = path.join(dataDir, 'backups');
   log('Cockpit startet …');
-  const server = spawn(nodeBin, ['src/index.ts'], {
+  const server = spawn(nodeBin, [serverEntry], {
     cwd: path.join(serverDir, 'backend'),
     env: {
       PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, TMP: process.env.TMP,
